@@ -12,6 +12,7 @@ collect.py  ──►  data/raw/*.jsonl  ──►  preprocess.py  ──►  da
 ## 1. Setup (Windows)
 
 ```powershell
+git clone https://github.com/logineomar/social-media-monitoring.git
 cd social-media-monitoring
 python -m venv .venv
 .venv\Scripts\activate
@@ -22,12 +23,16 @@ copy .env.example .env        # then paste your API keys into .env
 | Source | Key needed? | How to get it |
 |---|---|---|
 | Google News RSS | No | Works right away |
-| Reddit (PRAW) | Yes, free | reddit.com/prefs/apps → *create app* → type **script** → copy the client id (under the app name) and the secret |
+| Reddit (PRAW) | Yes, free | reddit.com/prefs/apps → *create app* → type **script** → copy the client id (under the app name) and the secret. Reddit has tightened API access, so new apps may have to request approval first. Allow a few days. |
 | YouTube Data API v3 | Yes, free | console.cloud.google.com → new project → enable *YouTube Data API v3* → Credentials → *API key* |
 | NewsAPI | Optional, free | newsapi.org/register |
 | X (Twitter) | Skipped | The API is paid |
 
 A source whose key is missing is skipped with a warning, and the other sources still run.
+
+**SSL error (`CERTIFICATE_VERIFY_FAILED`)?** This usually happens on Windows when antivirus or a proxy
+inspects HTTPS traffic. The project includes `truststore`, which makes Python use the Windows
+certificate store, so a fresh `pip install -r requirements.txt` fixes it.
 
 ## 2. Choose the brand
 
@@ -39,9 +44,17 @@ The project monitors **Emirates (the airline)**. The settings are in `config.jso
 ```
 
 `keywords` are the search terms sent to each source. "Emirates" on its own is too ambiguous: it also means
-the country, the bank (Emirates NBD) and Arsenal's stadium. Under `preprocessing.relevance`, a mention is
-kept only if it names the brand (`must_contain_any`) and doesn't contain an unrelated phrase
-(`exclude_if_contains`). `min_date` drops old articles. To monitor a different brand, change these four settings.
+the country, the bank (Emirates NBD) and Arsenal's stadium. Other settings under `preprocessing`:
+
+| Setting | What it does |
+|---|---|
+| `relevance.must_contain_any` | A mention is kept only if it names the brand (whole-word match after normalization) |
+| `relevance.exclude_if_contains` | ...and doesn't contain an unrelated phrase such as `emirates stadium` or `team emirates` |
+| `min_date` | Drops mentions older than this date (news search also returns articles from years ago) |
+| `brand_stopwords` | Brand-name words removed from `tokens_nostop` (they appear in every mention, so they don't help topics) |
+| `keep_languages`, `min_tokens` | Language filter and minimum length |
+
+To monitor a different brand, change `brand`, `keywords`, `relevance` and `brand_stopwords`.
 
 ## 3. Run
 
@@ -56,18 +69,24 @@ duplicates. Run collection on several days to build a time series.
 
 ## 4. Output for teammates: `data/processed/mentions.csv`
 
+**The data is not on GitHub** (`data/` is listed in `.gitignore`). To get it, either run `python collect.py` and
+`python preprocess.py` yourself (news works without any keys), or ask Lujayn for `mentions.csv`.
+
 | Column | Meaning | Who uses it |
 |---|---|---|
 | `id`, `source`, `kind` | unique id; `reddit` / `youtube` / `news_rss` / `newsapi`; `post` / `comment` / `video` / `article` | all |
 | `channel` | subreddit, YouTube channel or news outlet: **where** the audience talks | MT (platform stats) |
 | `created_at` | post time, ISO-8601 UTC | MT (activity by time), MI (spike alerts) |
-| `engagement` | upvotes or likes | MT |
-| `author`, `url`, `title`, `keyword`, `brand` | metadata | all |
+| `engagement` | upvotes or likes (always 0 for news) | MT |
+| `author`, `url`, `title`, `keyword`, `brand` | metadata; `keyword` is the search term that found the mention | all |
+| `collected_at` | when we downloaded it (UTC) | reference |
+| `extra` | source-specific fields as JSON, e.g. `parent_post_id` for Reddit comments | reference |
 | `text_raw` | original text | reference |
-| `text_clean` | links, HTML, @users and emojis removed; **case and punctuation kept** | **MI: feed this to the sentiment model** |
-| `text_norm` | `text_clean` lower-cased, with Arabic normalized | MT (NER, keywords) |
+| `text_clean` | links, HTML, @users and emojis removed; **case and punctuation kept** | **MI: sentiment model input. MT: NER input** (NER needs capital letters) |
+| `text_norm` | `text_clean` lower-cased, with Arabic normalized (أ/إ/آ→ا, ة→ه, ى→ي, no diacritics or elongation) | MT (keyword search and counts) |
 | `tokens` | all word tokens (space-separated in the CSV, a list in the JSONL) | MT |
-| `tokens_nostop` | tokens without stopwords, numbers or the brand name | **MT: LDA / BERTopic / keywords** |
+| `tokens_nostop` | tokens without stopwords, numbers or `brand_stopwords` | **MT: LDA and keyword extraction** (BERTopic works better on `text_clean`) |
+| `n_tokens` | number of tokens | stats |
 | `lang` | `ar`, `en` or `mixed` | MI (choose the model), MT |
 
 The CSV is saved as UTF-8 with a BOM, so Arabic displays correctly in Excel. To load it in Python:
@@ -78,8 +97,9 @@ The CSV is saved as UTF-8 with a BOM, so Arabic displays correctly in Excel. To 
 ```
 smm/collectors/      reddit.py, youtube.py, news.py   (one file per source)
 smm/preprocessing/   cleaning.py → language.py → normalize.py → tokenize.py → dedup.py
-                     pipeline.py runs them in order
+                     pipeline.py runs them in order, plus the date and relevance filters
 smm/stats.py         counts per source, language, channel and keyword
 tests/               85 unit tests (no internet or API keys needed)
 docs/methodology.md  data sources, collection method and preprocessing steps (for the report)
+reports/stats.md     counts per source, language and channel from the latest preprocess.py run
 ```

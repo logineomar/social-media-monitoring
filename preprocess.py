@@ -32,8 +32,9 @@ def main() -> None:
     if not raw:
         raise SystemExit(f"No .jsonl files in {args.input}. Run collect.py first.")
 
-    # Brand names appear in every mention: useless as topic words, so treat them as stopwords.
-    brand_words = {w for k in cfg["keywords"] for w in normalize_text(k).split()}
+    # The brand name appears in every mention, so it is useless as a topic word.
+    # Only the words listed in config are removed (not "airline", "fly" etc. from the search keywords).
+    brand_words = {w for k in pcfg.get("brand_stopwords", [cfg["brand"]]) for w in normalize_text(k).split()}
     processed, report = preprocess_records(
         raw, keep_languages=pcfg.get("keep_languages", ["ar", "en", "mixed"]),
         min_tokens=pcfg.get("min_tokens", 2), remove_emoji=pcfg.get("remove_emojis", True),

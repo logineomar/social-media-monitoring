@@ -47,6 +47,12 @@
     "min_tokens": 2,
     "remove_emojis": true,
     "min_date": "2025-01-01",
+    "brand_stopwords": [
+      "emirates",
+      "الإمارات",
+      "إيميريتس",
+      "اميريتس"
+    ],
     "relevance": {
       "must_contain_any": [
         "emirates",

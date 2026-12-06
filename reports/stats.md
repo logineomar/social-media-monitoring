@@ -69,8 +69,11 @@ Average tokens per mention: **11.2**
 
 | Token | Count |
 |---|---|
+| طيران | 95 |
+| airline | 43 |
 | class | 21 |
 | first | 19 |
+| fly | 17 |
 | dubai | 16 |
 | دبي | 16 |
 | flights | 15 |
@@ -96,6 +99,3 @@ Average tokens per mention: **11.2**
 | بوينغ | 6 |
 | رحله | 6 |
 | العام | 6 |
-| expand | 5 |
-| group | 5 |
-| starlink | 5 |
