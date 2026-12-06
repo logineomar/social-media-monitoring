@@ -4,10 +4,15 @@
 
 | Source | Access method | What we collect | Limits |
 |---|---|---|---|
-| Reddit | Official API via **PRAW** (read-only) | Posts that contain the brand name (exact-phrase search) plus their top comments | About 100 requests per minute; search returns up to about 1000 results |
-| YouTube | **YouTube Data API v3** over REST | Videos that match the brand (title and description) plus their comments | 10,000 quota units per day (one search costs 100 units) |
+| YouTube | **YouTube Data API v3** over REST | The most relevant videos per keyword published since 2025, plus up to 100 comments each | 10,000 quota units per day (one search costs 100 units) |
 | News | **Google News RSS** (no key), any extra RSS feeds, and optional **NewsAPI** | Headlines and summaries from Arabic and English outlets | RSS returns up to 100 items per query; the free NewsAPI plan covers about the last month |
+| Reddit | Not used (collector implemented, turned off) | Posts and comments via the official API (PRAW) | Since 2025 new API apps need Reddit's approval |
 | X / Twitter | Not used | n/a | The API is paid |
+
+**Why no Reddit:** since 2025 Reddit only allows new Data API apps after a request is approved under
+its Responsible Builder Policy, and approval is aimed mainly at moderation tools. The Reddit collector is
+implemented and unit-tested, and can be enabled in `config.json` if access is granted. YouTube
+comments provide the customer-opinion data that Reddit would have added.
 
 Every source is searched with each brand keyword in both Arabic and English. Google News is
 queried in two locales, `en-US` and `ar-SA`, to reach both audiences.
@@ -96,12 +101,12 @@ Mention counts for each source are written to `reports/stats.md` on every `prepr
 | Removed: duplicate text | 40 |
 | **Clean mentions** | **2,012** (1,748 English, 264 Arabic) |
 
-By source: 1,727 YouTube comments, 34 YouTube videos and 251 news articles. Reddit is not yet
-included because API access is pending approval. See `reports/stats.md` for the latest run.
+By source: 1,727 YouTube comments, 34 YouTube videos and 251 news articles. Reddit is not used
+(see section 1). See `reports/stats.md` for the latest run.
 
 ## 6. Limitations and future work
 
-* X/Twitter is not covered (paid API), so social conversation is limited to Reddit and YouTube.
+* X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments only.
 * Duplicate detection is exact after normalization; near-duplicates (minor edits) could be caught
   with MinHash or embedding similarity.
 * Dialectal Arabic (Gulf or Egyptian) is normalized only at the spelling level; there is no dialect-specific stemming.

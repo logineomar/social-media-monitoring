@@ -1,7 +1,7 @@
 # Social Media Monitoring: Data Collection & Preprocessing
 
 Part 1 of the NLP project (owner: **Lujayn**). This part collects brand mentions from
-Reddit, YouTube and news. It then cleans them and hands a single tidy dataset to the topic
+YouTube and news. It then cleans them and hands a single tidy dataset to the topic
 analysis (MT) and sentiment analysis (MI) parts.
 
 ```
@@ -23,12 +23,19 @@ copy .env.example .env        # then paste your API keys into .env
 | Source | Key needed? | How to get it |
 |---|---|---|
 | Google News RSS | No | Works right away |
-| Reddit (PRAW) | Yes, free | reddit.com/prefs/apps → *create app* → type **script** → copy the client id (under the app name) and the secret. Reddit has tightened API access, so new apps may have to request approval first. Allow a few days. |
 | YouTube Data API v3 | Yes, free | console.cloud.google.com → new project → enable *YouTube Data API v3* → Credentials → *API key* |
 | NewsAPI | Optional, free | newsapi.org/register |
+| Reddit | **Off** | Since 2025 Reddit only allows new API apps after approval. See "Reddit (turned off)" below |
 | X (Twitter) | Skipped | The API is paid |
 
-A source whose key is missing is skipped with a warning, and the other sources still run.
+Only `YOUTUBE_API_KEY` is needed; leave the `REDDIT_*` lines in `.env` empty. A source whose key is
+missing is skipped with a warning, and the other sources still run.
+
+**Reddit (turned off).** Since 2025 Reddit requires an approved request (Responsible Builder Policy)
+before a new Data API app can be created, and approval is aimed mainly at moderation tools. The
+collector (`smm/collectors/reddit.py`) is written and tested, so if access is granted later: put the
+client id and secret in `.env`, set `"reddit": {"enabled": true}` in `config.json`, and run
+`python collect.py --sources reddit`.
 
 **SSL error (`CERTIFICATE_VERIFY_FAILED`)?** This usually happens on Windows when antivirus or a proxy
 inspects HTTPS traffic. The project includes `truststore`, which makes Python use the Windows
@@ -59,7 +66,7 @@ To monitor a different brand, change `brand`, `keywords`, `relevance` and `brand
 ## 3. Run
 
 ```powershell
-python collect.py                 # all sources (or: --sources news reddit)
+python collect.py                 # YouTube + news (or only one: --sources youtube)
 python preprocess.py              # cleans everything in data/raw/
 python -m pytest -v               # run the tests
 ```

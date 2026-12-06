@@ -6,7 +6,7 @@
     "طيران الإمارات"
   ],
   "reddit": {
-    "enabled": true,
+    "enabled": false,
     "subreddit": "all",
     "limit_per_keyword": 100,
     "time_filter": "year",
