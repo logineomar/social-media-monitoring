@@ -1,0 +1,71 @@
+{
+  "brand": "Emirates",
+  "keywords": [
+    "Emirates airline",
+    "Fly Emirates",
+    "طيران الإمارات"
+  ],
+  "reddit": {
+    "enabled": true,
+    "subreddit": "all",
+    "limit_per_keyword": 100,
+    "time_filter": "year",
+    "include_comments": true,
+    "comments_per_post": 20
+  },
+  "youtube": {
+    "enabled": true,
+    "max_videos_per_keyword": 10,
+    "max_comments_per_video": 100
+  },
+  "news": {
+    "enabled": true,
+    "google_news_locales": [
+      [
+        "en",
+        "US"
+      ],
+      [
+        "ar",
+        "SA"
+      ]
+    ],
+    "extra_rss_feeds": [],
+    "use_newsapi": true,
+    "newsapi_languages": [
+      "en",
+      "ar"
+    ],
+    "newsapi_page_size": 100
+  },
+  "preprocessing": {
+    "keep_languages": [
+      "ar",
+      "en",
+      "mixed"
+    ],
+    "min_tokens": 2,
+    "remove_emojis": true,
+    "min_date": "2025-01-01",
+    "relevance": {
+      "must_contain_any": [
+        "emirates",
+        "طيران الإمارات",
+        "الإمارات للطيران",
+        "فلاي امارات",
+        "إيميريتس",
+        "اميريتس"
+      ],
+      "exclude_if_contains": [
+        "team emirates",
+        "emirates stadium",
+        "emirates cup",
+        "emirates nbd",
+        "emirates islamic",
+        "emirates post",
+        "emirates draw",
+        "emirates road"
+      ]
+    }
+  }
+}
