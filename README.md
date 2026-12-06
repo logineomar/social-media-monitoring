@@ -76,8 +76,10 @@ duplicates. Run collection on several days to build a time series.
 
 ## 4. Output for teammates: `data/processed/mentions.csv`
 
-**The data is not on GitHub** (`data/` is listed in `.gitignore`). To get it, either run `python collect.py` and
-`python preprocess.py` yourself (news works without any keys), or ask Lujayn for `mentions.csv`.
+**The cleaned dataset is in the repository** (`data/processed/mentions.csv` and `.jsonl`). Run `git pull`
+to get the latest version after each collection. The raw files in `data/raw/` stay local.
+
+**Keep this repository private:** the dataset contains YouTube usernames and comments.
 
 | Column | Meaning | Who uses it |
 |---|---|---|
