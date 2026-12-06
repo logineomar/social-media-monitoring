@@ -2,7 +2,9 @@
 
 raw mentions
   -> remove duplicate ids
-  -> clean (links, HTML, @users, emojis)          -> text_clean  (for sentiment models)
+  -> light clean (links, HTML, @users only)       -> text_sentiment (for transformer sentiment models:
+                                                     emojis, punctuation, case and all words kept)
+  -> clean (links, HTML, @users, emojis)          -> text_clean  (for NER / BERTopic)
   -> detect language                              -> lang
   -> normalize Arabic + English                   -> text_norm   (for topics / keywords)
   -> tokenize, remove stopwords                   -> tokens
@@ -27,6 +29,9 @@ def preprocess_one(rec: dict, remove_emoji: bool = True, extra_stopwords: set | 
     return {
         **{k: v for k, v in rec.items() if k != "text"},
         "text_raw": rec.get("text", ""),
+        # Transformers bring their own tokenizer and learned from emojis and punctuation
+        # ("love it 😍!!!"), so the sentiment column only removes noise that carries no opinion.
+        "text_sentiment": clean_text(rec.get("text", ""), remove_emoji=False),
         "text_clean": text_clean,
         "text_norm": text_norm,
         "lang": detect_language(text_clean),

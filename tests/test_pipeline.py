@@ -100,3 +100,10 @@ def test_comments_inherit_relevance_from_their_video():
                                                       "exclude_if_contains": ["team emirates"]})
     assert sorted(r["id"] for r in out) == ["c1", "v1"]
     assert report["input"] == report["output"] + sum(report["removed"].values())
+
+
+def test_sentiment_column_keeps_emojis_punctuation_and_words():
+    out, _ = preprocess_records([rec("s1", "@bob NOT good at all!!! 😡 https://t.co/x #fail")])
+    r = out[0]
+    assert r["text_sentiment"] == "NOT good at all!!! 😡 fail"   # only the link and @user removed
+    assert "😡" not in r["text_clean"]

@@ -43,9 +43,12 @@ queried in two locales, `en-US` and `ar-SA`, to reach both audiences.
 | 9 | Relevance filter | The normalized text must contain a brand name as a **whole word** (`emirates`, `طيران الإمارات`, `إيميريتس`...) and none of the excluded phrases (`team emirates`, `emirates stadium`, `emirates nbd`...). A **YouTube comment** is also kept when the video it belongs to passes this check | "UAE Team Emirates wins stage" → removed; "the crew were so friendly" under an Emirates review → kept |
 | 10 | Remove duplicate text | A fingerprint (SHA-1) of the normalized text without punctuation or spaces catches reposts and syndicated headlines; the earliest copy is kept | |
 
-**Design decision:** two cleaned text columns are produced. `text_clean` keeps case and
-punctuation because transformer sentiment models use them ("GREAT!!!" is stronger than "great").
-`text_norm` and the token columns are aggressively normalized for topic modeling and keyword counts.
+**Design decision:** each later task gets the level of cleaning it needs. Transformer sentiment
+models have their own tokenizer and learned from emojis, punctuation and case ("love it 😍!!!" is
+stronger than "love it"; removing "not" flips the meaning). So `text_sentiment` only removes links,
+HTML and @usernames, and keeps everything else. `text_clean` also removes emojis, for NER and
+BERTopic. `text_norm` and the token columns are aggressively normalized for topic modeling and
+keyword counts.
 
 **Relevance issue found during testing:** "Emirates" is ambiguous. News search for the brand
 also returned articles about the country (الإمارات), a cycling team, Arsenal's stadium and football-shirt
@@ -72,7 +75,7 @@ method classified all of them correctly, and these headlines are now regression 
 
 ## 4. Testing
 
-`python -m pytest -v` runs 87 tests in under 1 second, with no internet needed:
+`python -m pytest -v` runs 88 tests in under 1 second, with no internet needed:
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
   characters, non-string input, and preservation of Arabic text.

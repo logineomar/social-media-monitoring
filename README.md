@@ -81,18 +81,19 @@ duplicates. Run collection on several days to build a time series.
 
 | Column | Meaning | Who uses it |
 |---|---|---|
-| `id`, `source`, `kind` | unique id; `reddit` / `youtube` / `news_rss` / `newsapi`; `post` / `comment` / `video` / `article` | all |
-| `channel` | subreddit, YouTube channel or news outlet: **where** the audience talks | MT (platform stats) |
+| `id`, `source`, `kind` | unique id; `youtube` / `news_rss` / `newsapi`; `comment` / `video` / `article` | all |
+| `channel` | YouTube channel or news outlet: **where** the audience talks | MT (platform stats) |
 | `created_at` | post time, ISO-8601 UTC | MT (activity by time), MI (spike alerts) |
 | `engagement` | upvotes or likes (always 0 for news) | MT |
 | `author`, `url`, `title`, `keyword`, `brand` | metadata; `keyword` is the search term that found the mention | all |
 | `collected_at` | when we downloaded it (UTC) | reference |
-| `extra` | source-specific fields as JSON, e.g. `parent_post_id` for Reddit comments | reference |
-| `text_raw` | original text | reference |
-| `text_clean` | links, HTML, @users and emojis removed; **case and punctuation kept** | **MI: sentiment model input. MT: NER input** (NER needs capital letters) |
+| `extra` | source-specific fields as JSON, e.g. `parent_video_id` for YouTube comments | reference |
+| `text_raw` | original text, exactly as collected | reference |
+| `text_sentiment` | only links, HTML and @users removed; **emojis, punctuation, case and every word kept** | **MI: sentiment model input.** Feed it straight to the transformer, which has its own tokenizer |
+| `text_clean` | like `text_sentiment` but emojis also removed | **MT: NER and BERTopic input** (NER needs capital letters) |
 | `text_norm` | `text_clean` lower-cased, with Arabic normalized (أ/إ/آ→ا, ة→ه, ى→ي, no diacritics or elongation) | MT (keyword search and counts) |
 | `tokens` | all word tokens (space-separated in the CSV, a list in the JSONL) | MT |
-| `tokens_nostop` | tokens without stopwords, numbers or `brand_stopwords` | **MT: LDA and keyword extraction** (BERTopic works better on `text_clean`) |
+| `tokens_nostop` | tokens without stopwords, numbers or `brand_stopwords` | **MT: LDA and keyword extraction** (BERTopic works better on `text_clean`). **Not for sentiment:** stopword removal deletes words like "not" |
 | `n_tokens` | number of tokens | stats |
 | `lang` | `ar`, `en` or `mixed` | MI (choose the model), MT |
 
@@ -106,7 +107,7 @@ smm/collectors/      reddit.py, youtube.py, news.py   (one file per source)
 smm/preprocessing/   cleaning.py → language.py → normalize.py → tokenize.py → dedup.py
                      pipeline.py runs them in order, plus the date and relevance filters
 smm/stats.py         counts per source, language, channel and keyword
-tests/               85 unit tests (no internet or API keys needed)
+tests/               88 unit tests (no internet or API keys needed)
 docs/methodology.md  data sources, collection method and preprocessing steps (for the report)
 reports/stats.md     counts per source, language and channel from the latest preprocess.py run
 ```
