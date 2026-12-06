@@ -35,7 +35,7 @@ queried in two locales, `en-US` and `ar-SA`, to reach both audiences.
 | 6 | Stopword removal | Built-in Arabic and English lists (Arabic entries normalized first), plus the brand name (`brand_stopwords` in config) | |
 | 7 | Filtering | Drop texts that are empty after cleaning, have fewer than 2 tokens, or are not in ar/en/mixed | `😂😂` → removed |
 | 8 | Date filter | Drop mentions older than `min_date` (2025-01-01), because news search also returns articles from years ago | |
-| 9 | Relevance filter | The normalized text must contain a brand name as a **whole word** (`emirates`, `طيران الإمارات`, `إيميريتس`...) and none of the excluded phrases (`team emirates`, `emirates stadium`, `emirates nbd`...) | "UAE Team Emirates wins stage" → removed |
+| 9 | Relevance filter | The normalized text must contain a brand name as a **whole word** (`emirates`, `طيران الإمارات`, `إيميريتس`...) and none of the excluded phrases (`team emirates`, `emirates stadium`, `emirates nbd`...). A **YouTube comment** is also kept when the video it belongs to passes this check | "UAE Team Emirates wins stage" → removed; "the crew were so friendly" under an Emirates review → kept |
 | 10 | Remove duplicate text | A fingerprint (SHA-1) of the normalized text without punctuation or spaces catches reposts and syndicated headlines; the earliest copy is kept | |
 
 **Design decision:** two cleaned text columns are produced. `text_clean` keeps case and
@@ -54,9 +54,20 @@ often with 100% confidence. One example: *"Almarai Q2 revenue climbs 11% despite
 Short texts full of brand names and numbers don't give it enough signal. The stopword-profile
 method classified all of them correctly, and these headlines are now regression tests.
 
+**YouTube issues found during the first real run:**
+1. *Search order.* Sorting search results by upload date returned videos posted minutes earlier
+   (mostly Shorts, some about the UAE flag rather than the airline) with almost no comments:
+   30 videos gave only 10 comments. Switching to `order=relevance` limited to videos published since
+   2025 gave videos with real discussion (flight reviews, cabin classes, cabin crew).
+2. *Comments lost by the relevance filter.* People commenting under an Emirates video rarely repeat
+   the name, so 1,575 genuine comments were removed as "not about the brand". Comments now inherit
+   their video's relevance; excluded phrases still remove a comment. A manual check of all 34 videos
+   whose comments are kept confirmed every one is about the airline.
+3. *HTML entities in titles.* The search API returns titles such as `World&#39;s`; they are now unescaped.
+
 ## 4. Testing
 
-`python -m pytest -v` runs 85 tests in under 1 second, with no internet needed:
+`python -m pytest -v` runs 87 tests in under 1 second, with no internet needed:
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
   characters, non-string input, and preservation of Arabic text.
@@ -71,18 +82,22 @@ method classified all of them correctly, and these headlines are now regression 
 
 Mention counts for each source are written to `reports/stats.md` on every `preprocess.py` run.
 
-## 5. First results (news only, 6 Dec 2026, brand "Emirates")
+## 5. Results (6 Dec 2026, brand "Emirates")
 
 | Step | Count |
 |---|---|
-| Raw mentions collected (Google News, 3 keywords × en-US / ar-SA) | 404 |
-| Removed: duplicate id | 4 |
+| Raw mentions collected | 3,362 (2,958 YouTube, 404 Google News) |
+| Removed: duplicate id (same video or comment found by two keywords) | 789 |
+| Removed: empty after cleaning | 63 |
+| Removed: fewer than 2 tokens | 108 |
+| Removed: other language | 75 |
 | Removed: older than 2025-01-01 | 94 |
-| Removed: not about the airline | 49 |
-| Removed: duplicate text | 6 |
-| **Clean mentions** | **251** (155 English, 96 Arabic) |
+| Removed: not about the airline | 181 |
+| Removed: duplicate text | 40 |
+| **Clean mentions** | **2,012** (1,748 English, 264 Arabic) |
 
-*Update this table after adding the Reddit and YouTube keys (see `reports/stats.md`).*
+By source: 1,727 YouTube comments, 34 YouTube videos and 251 news articles. Reddit is not yet
+included because API access is pending approval. See `reports/stats.md` for the latest run.
 
 ## 6. Limitations and future work
 

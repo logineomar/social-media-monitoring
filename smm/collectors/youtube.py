@@ -5,6 +5,7 @@ a page of comments costs 1 unit.
 """
 from __future__ import annotations
 
+import html
 import logging
 
 import requests
@@ -18,14 +19,17 @@ API = "https://www.googleapis.com/youtube/v3"
 def video_to_mention(item: dict, brand: str, keyword: str) -> Mention:
     sn = item["snippet"]
     vid = item["id"]["videoId"] if isinstance(item["id"], dict) else item["id"]
+    # search results come HTML-escaped ("World&#39;s"), so unescape before storing
+    title = html.unescape(sn.get("title", ""))
+    description = html.unescape(sn.get("description", ""))
     return Mention(
         id=f"youtube_video_{vid}",
         source="youtube",
         kind="video",
         brand=brand,
         keyword=keyword,
-        title=sn.get("title", ""),
-        text=f"{sn.get('title', '')}\n{sn.get('description', '')}".strip(),
+        title=title,
+        text=f"{title}\n{description}".strip(),
         author=sn.get("channelTitle", ""),
         channel=sn.get("channelTitle", ""),
         url=f"https://www.youtube.com/watch?v={vid}",
@@ -62,13 +66,20 @@ def _get(endpoint: str, params: dict, session: requests.Session) -> dict:
 
 def collect_youtube(brand: str, keywords: list[str], api_key: str,
                     max_videos_per_keyword: int = 10,
-                    max_comments_per_video: int = 100) -> list[Mention]:
+                    max_comments_per_video: int = 100,
+                    order: str = "relevance",
+                    published_after: str | None = "2025-01-01T00:00:00Z") -> list[Mention]:
+    # order="date" returns videos uploaded minutes ago, which have almost no comments;
+    # "relevance" limited to a recent window gives videos with real audience discussion.
     session = requests.Session()
     mentions: list[Mention] = []
     for kw in keywords:
         n_before = len(mentions)
-        data = _get("search", {"part": "snippet", "q": kw, "type": "video", "order": "date",
-                               "maxResults": min(max_videos_per_keyword, 50), "key": api_key}, session)
+        search = {"part": "snippet", "q": kw, "type": "video", "order": order,
+                  "maxResults": min(max_videos_per_keyword, 50), "key": api_key}
+        if published_after:
+            search["publishedAfter"] = published_after
+        data = _get("search", search, session)
         for item in data.get("items", []):
             video = video_to_mention(item, brand, kw)
             mentions.append(video)

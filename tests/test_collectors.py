@@ -84,3 +84,11 @@ def test_youtube_conversion():
         "publishedAt": "2026-10-02T00:00:00Z"}}}}
     c = youtube.comment_to_mention(thread, v, "Almarai", "Almarai")
     assert c.text == "طعمه رائع" and c.engagement == 7 and c.extra["reply_count"] == 2
+
+
+def test_youtube_titles_are_unescaped():
+    item = {"id": {"videoId": "v2"}, "snippet": {"title": "World&#39;s Longest &amp; Best",
+                                                 "description": "A &quot;test&quot;",
+                                                 "publishedAt": "2026-10-01T00:00:00Z"}}
+    v = youtube.video_to_mention(item, "Emirates", "Emirates")
+    assert v.title == "World's Longest & Best" and v.text == "World's Longest & Best\nA \"test\""

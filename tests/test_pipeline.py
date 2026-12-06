@@ -84,3 +84,19 @@ def test_relevance_exclusions_match_whole_words_only():
     rel = {"must_contain_any": ["emirates"], "exclude_if_contains": ["emirates post"]}
     assert is_relevant("emirates posts record profits for third year", **rel)   # 'posts' != 'post'
     assert not is_relevant("emirates post launches new stamps", **rel)
+
+
+def test_comments_inherit_relevance_from_their_video():
+    def yt(id_, kind, text, parent=None):
+        return {"id": id_, "source": "youtube", "kind": kind, "brand": "Emirates", "keyword": "Emirates",
+                "text": text, "created_at": "2026-03-01T00:00:00+00:00",
+                "extra": {"parent_video_id": parent} if parent else {}}
+    recs = [yt("v1", "video", "Emirates A380 first class review"),
+            yt("c1", "comment", "the crew on this flight were so friendly", "v1"),      # kept: video is relevant
+            yt("c2", "comment", "go watch team emirates win the tour today", "v1"),     # excluded phrase
+            yt("v2", "video", "Real Madrid unveils the new home jersey"),
+            yt("c3", "comment", "the crew on that bus were so friendly", "v2")]          # video not relevant
+    out, report = preprocess_records(recs, relevance={"must_contain_any": ["emirates"],
+                                                      "exclude_if_contains": ["team emirates"]})
+    assert sorted(r["id"] for r in out) == ["c1", "v1"]
+    assert report["input"] == report["output"] + sum(report["removed"].values())

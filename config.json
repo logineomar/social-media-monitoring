@@ -15,8 +15,10 @@
   },
   "youtube": {
     "enabled": true,
-    "max_videos_per_keyword": 10,
-    "max_comments_per_video": 100
+    "max_videos_per_keyword": 15,
+    "max_comments_per_video": 100,
+    "order": "relevance",
+    "published_after": "2025-01-01T00:00:00Z"
   },
   "news": {
     "enabled": true,

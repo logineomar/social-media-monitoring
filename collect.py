@@ -59,7 +59,9 @@ def main() -> None:
             c = cfg["youtube"]
             run("youtube", collectors.collect_youtube, brand, kws, keys["YOUTUBE_API_KEY"],
                 max_videos_per_keyword=c["max_videos_per_keyword"],
-                max_comments_per_video=c["max_comments_per_video"])
+                max_comments_per_video=c["max_comments_per_video"],
+                order=c.get("order", "relevance"),
+                published_after=c.get("published_after", "2025-01-01T00:00:00Z"))
         else:
             log.warning("YouTube skipped: YOUTUBE_API_KEY missing in .env")
             summary["youtube"] = "skipped (no key)"

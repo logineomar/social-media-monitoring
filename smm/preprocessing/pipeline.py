@@ -87,9 +87,24 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
         report["removed"]["too_old"] = n - len(processed)
 
     if relevance:
+        must, excl = relevance.get("must_contain_any"), relevance.get("exclude_if_contains")
+        # A comment under a video about the brand is about the brand even when it doesn't
+        # repeat the name ("best crew ever"), so comments inherit their video's relevance.
+        # Videos are judged from the raw records, so a video dropped earlier (e.g. too short)
+        # still counts as context for its comments.
+        relevant_videos = {r["id"] for r in records if r.get("kind") == "video" and
+                           is_relevant(normalize_text(clean_text(r.get("text", ""))), must, excl)}
+
+        def keep(p: dict) -> bool:
+            if is_relevant(p["text_norm"], must, excl):
+                return True
+            parent = (p.get("extra") or {}).get("parent_video_id")
+            if p.get("kind") == "comment" and parent in relevant_videos:
+                return not (excl and any(_has_phrase(p["text_norm"], t) for t in excl))
+            return False
+
         n = len(processed)
-        processed = [p for p in processed if is_relevant(p["text_norm"], relevance.get("must_contain_any"),
-                                                         relevance.get("exclude_if_contains"))]
+        processed = [p for p in processed if keep(p)]
         report["removed"]["not_about_brand"] = n - len(processed)
 
     processed, s = deduplicate(processed, text_key="text_clean", by_id=False, by_text=True)
