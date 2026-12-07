@@ -57,11 +57,16 @@ def main() -> None:
     if "youtube" in args.sources and cfg["youtube"]["enabled"]:
         if keys["YOUTUBE_API_KEY"]:
             c = cfg["youtube"]
-            run("youtube", collectors.collect_youtube, brand, kws, keys["YOUTUBE_API_KEY"],
+            # extra_keywords are YouTube-only searches (e.g. Arabic review phrases that
+            # would return almost nothing as exact-phrase news searches).
+            yt_kws = kws + [k for k in c.get("extra_keywords", []) if k not in kws]
+            run("youtube", collectors.collect_youtube, brand, yt_kws, keys["YOUTUBE_API_KEY"],
                 max_videos_per_keyword=c["max_videos_per_keyword"],
                 max_comments_per_video=c["max_comments_per_video"],
                 order=c.get("order", "relevance"),
-                published_after=c.get("published_after", "2025-01-01T00:00:00Z"))
+                published_after=c.get("published_after", "2025-01-01T00:00:00Z"),
+                include_replies=c.get("include_replies", True),
+                arabic_locale=c.get("arabic_locale"))
         else:
             log.warning("YouTube skipped: YOUTUBE_API_KEY missing in .env")
             summary["youtube"] = "skipped (no key)"
@@ -71,9 +76,14 @@ def main() -> None:
         run("news_rss", collectors.collect_google_news, brand, kws, c["google_news_locales"])
         if c.get("extra_rss_feeds"):
             run("news_feeds", collectors.collect_rss_feeds, brand, kws, c["extra_rss_feeds"])
-        if c.get("use_newsapi") and keys["NEWSAPI_KEY"]:
-            run("newsapi", collectors.collect_newsapi, brand, kws, keys["NEWSAPI_KEY"],
-                languages=c["newsapi_languages"], page_size=c["newsapi_page_size"])
+        if c.get("use_newsapi"):
+            if keys["NEWSAPI_KEY"]:
+                run("newsapi", collectors.collect_newsapi, brand, kws, keys["NEWSAPI_KEY"],
+                    languages=c["newsapi_languages"], page_size=c["newsapi_page_size"])
+            else:
+                # Google News RSS gives headlines only; NewsAPI adds article descriptions.
+                log.warning("NewsAPI skipped: NEWSAPI_KEY missing in .env (news will be headlines only)")
+                summary["newsapi"] = "skipped (no key)"
 
     print("\nMentions collected per source:")
     print(json.dumps(summary, indent=2, ensure_ascii=False))

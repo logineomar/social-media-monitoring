@@ -24,7 +24,7 @@ copy .env.example .env        # then paste your API keys into .env
 |---|---|---|
 | Google News RSS | No | Works right away |
 | YouTube Data API v3 | Yes, free | console.cloud.google.com → new project → enable *YouTube Data API v3* → Credentials → *API key* |
-| NewsAPI | Optional, free | newsapi.org/register |
+| NewsAPI | Recommended, free | newsapi.org/register. Without it, news is **headlines only**: Google News RSS has no article text |
 | Reddit | **Off** | Since 2025 Reddit only allows new API apps after approval. See "Reddit (turned off)" below |
 | X (Twitter) | Skipped | The API is paid |
 
@@ -50,7 +50,9 @@ The project monitors **Emirates (the airline)**. The settings are in `config.jso
 "keywords": ["Emirates airline", "Fly Emirates", "طيران الإمارات"]
 ```
 
-`keywords` are the search terms sent to each source. "Emirates" on its own is too ambiguous: it also means
+`keywords` are the search terms sent to each source. `youtube.extra_keywords` are extra YouTube-only
+searches (Arabic review phrases), and Arabic-script keywords are searched with `youtube.arabic_locale`
+(`relevanceLanguage=ar`, `regionCode=AE`) to reach more Arabic-speaking viewers. "Emirates" on its own is too ambiguous: it also means
 the country, the bank (Emirates NBD) and Arsenal's stadium. Other settings under `preprocessing`:
 
 | Setting | What it does |
@@ -74,6 +76,16 @@ python -m pytest -v               # run the tests
 Each run of `collect.py` writes new timestamped files, and `preprocess.py` merges them and removes
 duplicates. Run collection on several days to build a time series.
 
+**Daily collection (Windows Task Scheduler).** `scripts/run_daily.ps1` runs `collect.py` and then
+`preprocess.py`, and logs to `logs/`. Register it once from the repo folder:
+
+```powershell
+schtasks /Create /SC DAILY /ST 09:00 /TN "SMM daily collect" /TR "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PWD\scripts\run_daily.ps1`""
+```
+
+YouTube quota per run is about 800 of the free 10,000 units/day (5 searches × 100, plus statistics
+and comment pages), so a daily run is safe.
+
 ## 4. Output for teammates: `data/processed/mentions.csv`
 
 **The cleaned dataset is in the repository** (`data/processed/mentions.csv` and `.jsonl`). Run `git pull`
@@ -83,13 +95,13 @@ to get the latest version after each collection. The raw files in `data/raw/` st
 
 | Column | Meaning | Who uses it |
 |---|---|---|
-| `id`, `source`, `kind` | unique id; `youtube` / `news_rss` / `newsapi`; `comment` / `video` / `article` | all |
+| `id`, `source`, `kind` | unique id; `youtube` / `news_rss` / `newsapi`; `video` / `comment` / `reply` / `article` | all |
 | `channel` | YouTube channel or news outlet: **where** the audience talks | MT (platform stats) |
 | `created_at` | post time, ISO-8601 UTC | MT (activity by time), MI (spike alerts) |
-| `engagement` | upvotes or likes (always 0 for news) | MT |
+| `engagement` | likes (videos, comments and replies; always 0 for news) | MT |
 | `author`, `url`, `title`, `keyword`, `brand` | metadata; `keyword` is the search term that found the mention | all |
 | `collected_at` | when we downloaded it (UTC) | reference |
-| `extra` | source-specific fields as JSON, e.g. `parent_video_id` for YouTube comments | reference |
+| `extra` | source-specific fields as JSON (see below) | MT, MI |
 | `text_raw` | original text, exactly as collected | reference |
 | `text_sentiment` | only links, HTML and @users removed; **emojis, punctuation, case and every word kept** | **MI: sentiment model input.** Feed it straight to the transformer, which has its own tokenizer |
 | `text_clean` | like `text_sentiment` but emojis also removed | **MT: NER and BERTopic input** (NER needs capital letters) |
@@ -98,6 +110,21 @@ to get the latest version after each collection. The raw files in `data/raw/` st
 | `tokens_nostop` | tokens without stopwords, numbers or `brand_stopwords` | **MT: LDA and keyword extraction** (BERTopic works better on `text_clean`). **Not for sentiment:** stopword removal deletes words like "not" |
 | `n_tokens` | number of tokens | stats |
 | `lang` | `ar`, `en` or `mixed` | MI (choose the model), MT |
+
+**YouTube fields in `extra`:**
+
+| Kind | Fields |
+|---|---|
+| `video` | `view_count`, `like_count`, `comment_count` (the video's real totals), `comments_collected` (how many top-level comments we sampled), `channel_id` |
+| `comment` | `parent_video_id`, `reply_count`, `is_creator` |
+| `reply` | `parent_video_id`, `parent_comment_id`, `is_creator` |
+
+`is_creator` is true when the video's own channel wrote the comment or reply (e.g. chapter lists or
+"thanks for watching"). **Filter these out before measuring audience opinion.** The API returns at most 5
+replies per thread, so `reply_count` can be larger than the number of `reply` rows. For audience size use
+`view_count`, not the number of collected comments: comments are capped at `max_comments_per_video`.
+
+To read `extra` from the CSV: `df["extra"].apply(json.loads)`.
 
 The CSV is saved as UTF-8 with a BOM, so Arabic displays correctly in Excel. To load it in Python:
 `pd.read_csv("data/processed/mentions.csv")`.
@@ -109,7 +136,7 @@ smm/collectors/      reddit.py, youtube.py, news.py   (one file per source)
 smm/preprocessing/   cleaning.py → language.py → normalize.py → tokenize.py → dedup.py
                      pipeline.py runs them in order, plus the date and relevance filters
 smm/stats.py         counts per source, language, channel and keyword
-tests/               88 unit tests (no internet or API keys needed)
+tests/               93 unit tests (no internet or API keys needed)
 docs/methodology.md  data sources, collection method and preprocessing steps (for the report)
 reports/stats.md     counts per source, language and channel from the latest preprocess.py run
 ```

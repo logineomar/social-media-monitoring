@@ -16,9 +16,18 @@
   "youtube": {
     "enabled": true,
     "max_videos_per_keyword": 15,
-    "max_comments_per_video": 100,
+    "max_comments_per_video": 300,
     "order": "relevance",
-    "published_after": "2025-01-01T00:00:00Z"
+    "published_after": "2025-01-01T00:00:00Z",
+    "include_replies": true,
+    "extra_keywords": [
+      "تجربة طيران الإمارات",
+      "درجة رجال الأعمال طيران الإمارات"
+    ],
+    "arabic_locale": {
+      "relevanceLanguage": "ar",
+      "regionCode": "AE"
+    }
   },
   "news": {
     "enabled": true,

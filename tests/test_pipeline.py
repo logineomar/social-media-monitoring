@@ -95,10 +95,12 @@ def test_comments_inherit_relevance_from_their_video():
             yt("c1", "comment", "the crew on this flight were so friendly", "v1"),      # kept: video is relevant
             yt("c2", "comment", "go watch team emirates win the tour today", "v1"),     # excluded phrase
             yt("v2", "video", "Real Madrid unveils the new home jersey"),
-            yt("c3", "comment", "the crew on that bus were so friendly", "v2")]          # video not relevant
+            yt("c3", "comment", "the crew on that bus were so friendly", "v2"),          # video not relevant
+            yt("r1", "reply", "same here, they lost my luggage twice", "v1"),           # replies inherit too
+            yt("r2", "reply", "same here, they lost my luggage again", "v2")]
     out, report = preprocess_records(recs, relevance={"must_contain_any": ["emirates"],
                                                       "exclude_if_contains": ["team emirates"]})
-    assert sorted(r["id"] for r in out) == ["c1", "v1"]
+    assert sorted(r["id"] for r in out) == ["c1", "r1", "v1"]
     assert report["input"] == report["output"] + sum(report["removed"].values())
 
 

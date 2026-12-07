@@ -40,7 +40,7 @@ def to_iso(value) -> str:
 class Mention:
     id: str                 # unique within a source, e.g. "reddit_post_abc123"
     source: str             # "reddit" | "youtube" | "news_rss" | "newsapi"
-    kind: str               # "post" | "comment" | "video" | "article"
+    kind: str               # "post" | "comment" | "reply" | "video" | "article"
     brand: str              # brand being monitored
     keyword: str            # search keyword that found this mention
     text: str               # raw text (not cleaned)
@@ -50,7 +50,7 @@ class Mention:
     url: str = ""
     created_at: str = ""    # ISO-8601 UTC, when the mention was posted
     collected_at: str = field(default_factory=utc_now_iso)
-    engagement: int = 0     # upvotes / likes, used for audience analysis
+    engagement: int = 0     # upvotes / likes, used for audience analysis (videos: likes; views in extra)
     extra: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:

@@ -94,7 +94,7 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
     if relevance:
         must, excl = relevance.get("must_contain_any"), relevance.get("exclude_if_contains")
         # A comment under a video about the brand is about the brand even when it doesn't
-        # repeat the name ("best crew ever"), so comments inherit their video's relevance.
+        # repeat the name ("best crew ever"), so comments and replies inherit their video's relevance.
         # Videos are judged from the raw records, so a video dropped earlier (e.g. too short)
         # still counts as context for its comments.
         relevant_videos = {r["id"] for r in records if r.get("kind") == "video" and
@@ -104,7 +104,7 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
             if is_relevant(p["text_norm"], must, excl):
                 return True
             parent = (p.get("extra") or {}).get("parent_video_id")
-            if p.get("kind") == "comment" and parent in relevant_videos:
+            if p.get("kind") in ("comment", "reply") and parent in relevant_videos:
                 return not (excl and any(_has_phrase(p["text_norm"], t) for t in excl))
             return False
 

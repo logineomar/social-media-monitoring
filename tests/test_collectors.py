@@ -92,3 +92,56 @@ def test_youtube_titles_are_unescaped():
                                                  "publishedAt": "2026-10-01T00:00:00Z"}}
     v = youtube.video_to_mention(item, "Emirates", "Emirates")
     assert v.title == "World's Longest & Best" and v.text == "World's Longest & Best\nA \"test\""
+
+
+def _video_with_channel():
+    item = {"id": {"videoId": "v1"}, "snippet": {"title": "Review", "description": "Emirates A380",
+                                                 "channelTitle": "Nonstop Dan", "channelId": "UCdan",
+                                                 "publishedAt": "2026-10-01T00:00:00Z"}}
+    return youtube.video_to_mention(item, "Emirates", "Emirates")
+
+
+def test_youtube_video_statistics():
+    v = _video_with_channel()
+    youtube.add_statistics(v, {"viewCount": "120000", "likeCount": "3400", "commentCount": "812"})
+    assert v.engagement == 3400
+    assert v.extra == {"channel_id": "UCdan", "view_count": 120000, "like_count": 3400, "comment_count": 812}
+
+
+def test_youtube_statistics_hidden_likes():
+    v = _video_with_channel()
+    youtube.add_statistics(v, {"viewCount": "50"})       # likes hidden by the creator
+    assert v.engagement == 0 and v.extra["like_count"] is None and v.extra["view_count"] == 50
+
+
+def test_youtube_thread_with_replies_and_creator_flag():
+    v = _video_with_channel()
+    thread = {"snippet": {"totalReplyCount": 2, "topLevelComment": {"id": "c1", "snippet": {
+        "textOriginal": "Lost my bag on this route", "authorDisplayName": "@sara",
+        "authorChannelId": {"value": "UCsara"}, "likeCount": 4, "publishedAt": "2026-10-02T00:00:00Z"}}},
+        "replies": {"comments": [
+            {"id": "c1.r1", "snippet": {"textOriginal": "Same thing happened to me", "authorDisplayName": "@ali",
+                                        "authorChannelId": {"value": "UCali"}, "likeCount": 1,
+                                        "publishedAt": "2026-10-03T00:00:00Z"}},
+            {"id": "c1.r2", "snippet": {"textOriginal": "Sorry to hear that!", "authorDisplayName": "@NonstopDan",
+                                        "authorChannelId": {"value": "UCdan"},
+                                        "publishedAt": "2026-10-03T01:00:00Z"}}]}}
+    c, r1, r2 = youtube.thread_to_mentions(thread, v, "Emirates", "Emirates")
+    assert c.kind == "comment" and not c.extra["is_creator"]
+    assert r1.kind == "reply" and r1.id == "youtube_reply_c1.r1"
+    assert r1.extra == {"parent_video_id": "youtube_video_v1", "parent_comment_id": "youtube_comment_c1",
+                        "is_creator": False}
+    assert r1.created_at == "2026-10-03T00:00:00+00:00" and r1.engagement == 1
+    assert r2.extra["is_creator"] and r2.engagement == 0
+
+
+def test_youtube_thread_without_replies():
+    thread = {"snippet": {"topLevelComment": {"id": "c2", "snippet": {"textOriginal": "nice"}}}}
+    assert len(youtube.thread_to_mentions(thread, _video_with_channel(), "Emirates", "Emirates")) == 1
+
+
+def test_youtube_arabic_keywords_get_arabic_locale():
+    loc = {"relevanceLanguage": "ar", "regionCode": "AE"}
+    assert youtube.search_locale("تجربة طيران الإمارات", loc) == loc
+    assert youtube.search_locale("Fly Emirates", loc) == {}
+    assert youtube.search_locale("طيران الإمارات", None) == {}
