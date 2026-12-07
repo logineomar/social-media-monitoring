@@ -1,67 +1,67 @@
 # Data collection and preprocessing report
 
-**Raw mentions collected:** 17248  
+**Raw mentions collected:** 33590  
 **Date range:** ['2009-04-30', '2026-12-07']  
-**After preprocessing:** 6911 (10337 removed)
+**After preprocessing:** 7548 (26042 removed)
 
 ## Mentions per source (raw)
 
 | Source | Count |
 |---|---|
-| youtube | 10138 |
-| google_play | 4539 |
-| app_store | 1757 |
-| news_rss | 806 |
-| newsapi | 8 |
+| youtube | 19773 |
+| google_play | 9078 |
+| app_store | 3514 |
+| news_rss | 1209 |
+| newsapi | 16 |
 
 ## Mentions per keyword (raw)
 
 | Keyword | Count |
 |---|---|
-| (none) | 6296 |
-| Fly Emirates | 4159 |
-| Emirates airline | 2735 |
-| درجة رجال الأعمال طيران الإمارات | 1662 |
-| طيران الإمارات | 1656 |
-| تجربة طيران الإمارات | 740 |
+| (none) | 12592 |
+| Fly Emirates | 8224 |
+| Emirates airline | 4983 |
+| درجة رجال الأعمال طيران الإمارات | 3322 |
+| طيران الإمارات | 2989 |
+| تجربة طيران الإمارات | 1480 |
 
 ## Top channels (raw)
 
 | Channel | Count |
 |---|---|
-| Google Play (AE) | 4539 |
-| Emirates | 1969 |
-| Ossy Flies I اوسي يطير | 1453 |
-| Razgriz Flight & Spotting | 802 |
-| Nonstop Dan | 650 |
-| App Store (AE) | 500 |
-| App Store (GB) | 500 |
-| App Store (US) | 500 |
-| Ahmed Show | 485 |
-| Elemer Aviation  | 460 |
-| Luxury Travel Club | 397 |
-| GM Aviation | 366 |
-| Bruna Fava | 360 |
-| Sam Chui | 352 |
-| حكاوي - عمرو عابدين | 331 |
+| Google Play (AE) | 9078 |
+| Emirates | 4181 |
+| Ossy Flies I اوسي يطير | 2904 |
+| Razgriz Flight & Spotting | 1604 |
+| Nonstop Dan | 1402 |
+| App Store (AE) | 1000 |
+| App Store (GB) | 1000 |
+| App Store (US) | 1000 |
+| Ahmed Show | 970 |
+| Bruna Fava | 720 |
+| Sam Chui | 704 |
+| Elemer Aviation  | 690 |
+| حكاوي - عمرو عابدين | 662 |
+| GM Aviation | 549 |
+| The Flip Flop Traveller | 484 |
 
 ## Records removed during preprocessing
 
 | Reason | Count |
 |---|---|
-| duplicate_id | 3610 |
-| empty_after_cleaning | 410 |
-| too_short | 1399 |
-| other_language | 231 |
+| duplicate_id | 19180 |
+| empty_after_cleaning | 439 |
+| too_short | 1460 |
+| other_language | 247 |
 | too_old | 2715 |
-| not_about_brand | 1216 |
-| duplicate_text | 756 |
+| not_about_brand | 1233 |
+| duplicate_text | 768 |
 
 ## Mentions per source (clean)
 
 | Source | Count |
 |---|---|
-| youtube | 4455 |
+| youtube | 5092 |
 | google_play | 1955 |
 | app_store | 253 |
 | news_rss | 247 |
@@ -71,43 +71,43 @@
 
 | Language | Count |
 |---|---|
-| en | 6221 |
-| ar | 688 |
+| en | 6830 |
+| ar | 716 |
 | mixed | 2 |
 
-Average tokens per mention: **14.4**
+Average tokens per mention: **14.5**
 
 ## Most frequent words (stopwords removed)
 
 | Token | Count |
 |---|---|
-| app | 743 |
+| app | 744 |
+| flight | 607 |
 | easy | 547 |
-| flight | 535 |
-| class | 454 |
-| best | 450 |
-| good | 424 |
-| airline | 387 |
-| use | 387 |
-| great | 353 |
-| like | 349 |
-| economy | 334 |
-| first | 332 |
-| love | 323 |
-| one | 315 |
-| experience | 311 |
-| dubai | 301 |
-| fly | 300 |
-| service | 297 |
-| always | 294 |
-| video | 289 |
-| airlines | 269 |
-| business | 240 |
-| time | 234 |
-| much | 208 |
-| nice | 204 |
-| thanks | 203 |
-| thank | 192 |
-| amazing | 180 |
-| flying | 174 |
-| premium | 170 |
+| class | 517 |
+| best | 468 |
+| good | 446 |
+| airline | 404 |
+| use | 396 |
+| first | 395 |
+| like | 392 |
+| great | 366 |
+| dubai | 365 |
+| love | 354 |
+| one | 352 |
+| economy | 345 |
+| experience | 326 |
+| video | 322 |
+| fly | 320 |
+| always | 309 |
+| service | 303 |
+| airlines | 293 |
+| business | 264 |
+| time | 259 |
+| much | 224 |
+| nice | 221 |
+| thanks | 215 |
+| thank | 203 |
+| amazing | 191 |
+| flying | 187 |
+| really | 180 |

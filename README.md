@@ -81,11 +81,13 @@ duplicates. Run collection on several days to build a time series.
 `preprocess.py`, and logs to `logs/`. Register it once from the repo folder:
 
 ```powershell
-schtasks /Create /SC DAILY /ST 09:00 /TN "SMM daily collect" /TR "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PWD\scripts\run_daily.ps1`""
+schtasks /Create /SC DAILY /ST 21:00 /TN "SMM daily collect" /TR "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PWD\scripts\run_daily.ps1`""
 ```
 
 YouTube quota per run is about 800 of the free 10,000 units/day (5 searches × 100, plus statistics
-and comment pages), so a daily run is safe.
+and comment pages), so a daily run is safe. On Lujayn's laptop the task is registered for 21:00 with "run as soon as
+possible after a missed start", so a day when the laptop is off at 9 pm is caught up later. It does not push:
+run `git add data/processed reports; git commit -m "Daily data"; git push` to share new data.
 
 ## 4. Output for teammates: `data/processed/mentions.csv`
 
