@@ -29,6 +29,18 @@
       "regionCode": "AE"
     }
   },
+  "app_reviews": {
+    "enabled": true,
+    "app_store_id": "935307149",
+    "app_store_countries": ["ae", "sa", "eg", "gb", "us"],
+    "app_store_pages": 10,
+    "google_play_id": "com.emirates.ek.android",
+    "google_play_locales": [
+      ["ar", "ae"],
+      ["en", "ae"]
+    ],
+    "google_play_count_per_locale": 3000
+  },
   "news": {
     "enabled": true,
     "google_news_locales": [

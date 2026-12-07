@@ -39,8 +39,8 @@ def to_iso(value) -> str:
 @dataclass
 class Mention:
     id: str                 # unique within a source, e.g. "reddit_post_abc123"
-    source: str             # "reddit" | "youtube" | "news_rss" | "newsapi"
-    kind: str               # "post" | "comment" | "reply" | "video" | "article"
+    source: str             # "reddit" | "youtube" | "news_rss" | "newsapi" | "app_store" | "google_play"
+    kind: str               # "post" | "comment" | "reply" | "video" | "article" | "review"
     brand: str              # brand being monitored
     keyword: str            # search keyword that found this mention
     text: str               # raw text (not cleaned)

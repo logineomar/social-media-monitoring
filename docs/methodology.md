@@ -4,7 +4,8 @@
 
 | Source | Access method | What we collect | Limits |
 |---|---|---|---|
-| YouTube | **YouTube Data API v3** over REST | The most relevant videos per keyword published since 2025, plus up to 100 comments each | 10,000 quota units per day (one search costs 100 units) |
+| YouTube | **YouTube Data API v3** over REST | The most relevant videos per keyword published since 2025 with their view/like/comment counts, up to 300 comments each, and up to 5 replies per comment | 10,000 quota units per day (one search costs 100 units) |
+| App reviews | Apple's public **customer-reviews feed** and the **google-play-scraper** library (no keys) | Reviews of the Emirates app with their 1-5 star rating: App Store in AE, SA, EG, GB and US; Google Play in Arabic and English | App Store: 500 most recent reviews per country. Google Play ignores the country, so one locale per language is enough |
 | News | **Google News RSS** (no key), any extra RSS feeds, and optional **NewsAPI** | Headlines and summaries from Arabic and English outlets | RSS returns up to 100 items per query; the free NewsAPI plan covers about the last month |
 | Reddit | Not used (collector implemented, turned off) | Posts and comments via the official API (PRAW) | Since 2025 new API apps need Reddit's approval |
 | X / Twitter | Not used | n/a | The API is paid |
@@ -109,7 +110,11 @@ By source: 1,727 YouTube comments, 34 YouTube videos and 251 news articles. Redd
 
 ## 6. Limitations and future work
 
-* X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments only.
+* X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments and app reviews only.
+* Arabic customer opinion is scarce in every free source: the Emirates app has only about 50 usable Arabic reviews since 2025
+  (Google Play and App Store together), against more than 2,000 English ones.
+* App reviews are about the app (booking, check-in, Skywards) as well as the airline, and their ratings are skewed
+  positive (about 73% are 5 stars).
 * Duplicate detection is exact after normalization; near-duplicates (minor edits) could be caught
   with MinHash or embedding similarity.
 * Dialectal Arabic (Gulf or Egyptian) is normalized only at the spelling level; there is no dialect-specific stemming.

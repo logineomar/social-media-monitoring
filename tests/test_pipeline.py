@@ -109,3 +109,15 @@ def test_sentiment_column_keeps_emojis_punctuation_and_words():
     r = out[0]
     assert r["text_sentiment"] == "NOT good at all!!! 😡 fail"   # only the link and @user removed
     assert "😡" not in r["text_clean"]
+
+
+def test_app_reviews_are_relevant_without_naming_the_brand():
+    def review(id_, text):
+        return {"id": id_, "source": "google_play", "kind": "review", "brand": "Emirates", "keyword": "",
+                "text": text, "created_at": "2026-11-01T00:00:00+00:00", "extra": {"rating": 1}}
+    recs = [review("r1", "the app keeps crashing at check in"),
+            review("r2", "team emirates jersey is great but this app crashes"),   # excluded phrase
+            {**review("n1", "the app keeps crashing every day"), "kind": "article"}]  # non-reviews still need the brand
+    out, _ = preprocess_records(recs, relevance={"must_contain_any": ["emirates"],
+                                                 "exclude_if_contains": ["team emirates"]})
+    assert [r["id"] for r in out] == ["r1"]

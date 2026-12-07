@@ -145,3 +145,30 @@ def test_youtube_arabic_keywords_get_arabic_locale():
     assert youtube.search_locale("تجربة طيران الإمارات", loc) == loc
     assert youtube.search_locale("Fly Emirates", loc) == {}
     assert youtube.search_locale("طيران الإمارات", None) == {}
+
+
+def test_app_store_review_conversion():
+    from smm.collectors import appstores
+    entry = {"author": {"name": {"label": "Poor16"}}, "updated": {"label": "2026-11-21T10:48:48-07:00"},
+             "im:rating": {"label": "1"}, "im:version": {"label": "18.3.1"}, "id": {"label": "148"},
+             "title": {"label": "Old version vs new"}, "content": {"label": "Bring back the old app"},
+             "im:voteSum": {"label": "3"}}
+    m = appstores.apple_entry_to_mention(entry, "Emirates", "935307149", "ae")
+    assert m.id == "app_store_148" and m.source == "app_store" and m.kind == "review"
+    assert m.text == "Old version vs new\nBring back the old app" and m.channel == "App Store (AE)"
+    assert m.created_at == "2026-11-21T17:48:48+00:00" and m.engagement == 3
+    assert m.extra == {"rating": 1, "app_version": "18.3.1", "country": "ae"}
+    assert appstores.apple_entry_to_mention({"title": {"label": "Emirates"}}, "E", "1", "ae") is None
+
+
+def test_google_play_review_conversion_uses_utc():
+    from datetime import datetime, timezone
+    from smm.collectors import appstores
+    local = datetime(2026, 12, 5, 12, 47, 6)            # naive local time, as the library returns it
+    r = {"reviewId": "abc", "userName": "Stephan", "content": "App keeps crashing!", "score": 1,
+         "thumbsUpCount": 2, "appVersion": "17.3.0", "at": local, "replyContent": "Sorry"}
+    m = appstores.play_review_to_mention(r, "Emirates", "com.emirates.ek.android", "en", "ae")
+    assert m.id == "google_play_abc" and m.channel == "Google Play (AE)" and m.engagement == 2
+    assert m.created_at == local.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+    assert m.extra == {"rating": 1, "app_version": "17.3.0", "lang": "en", "country": "ae",
+                       "developer_replied": True}

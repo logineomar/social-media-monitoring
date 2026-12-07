@@ -103,7 +103,10 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
         def keep(p: dict) -> bool:
             if is_relevant(p["text_norm"], must, excl):
                 return True
-            parent = (p.get("extra") or {}).get("parent_video_id")
+            # Reviews of the brand's own app are about the brand even without naming it.
+            if p.get("kind") == "review":
+                return not (excl and any(_has_phrase(p["text_norm"], t) for t in excl))
+            parent =(p.get("extra") or {}).get("parent_video_id")
             if p.get("kind") in ("comment", "reply") and parent in relevant_videos:
                 return not (excl and any(_has_phrase(p["text_norm"], t) for t in excl))
             return False

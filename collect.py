@@ -3,6 +3,7 @@
 Usage:
     python collect.py                       # all sources in config.json
     python collect.py --sources news reddit # only some sources
+    python collect.py --sources app_reviews # App Store + Google Play reviews (no key needed)
 """
 from __future__ import annotations
 
@@ -21,8 +22,8 @@ log = logging.getLogger("collect")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "config.json"))
-    ap.add_argument("--sources", nargs="+", choices=["reddit", "youtube", "news"],
-                    default=["reddit", "youtube", "news"])
+    ap.add_argument("--sources", nargs="+", choices=["reddit", "youtube", "news", "app_reviews"],
+                    default=["reddit", "youtube", "news", "app_reviews"])
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -84,6 +85,13 @@ def main() -> None:
                 # Google News RSS gives headlines only; NewsAPI adds article descriptions.
                 log.warning("NewsAPI skipped: NEWSAPI_KEY missing in .env (news will be headlines only)")
                 summary["newsapi"] = "skipped (no key)"
+
+    if "app_reviews" in args.sources and cfg.get("app_reviews", {}).get("enabled"):
+        c = cfg["app_reviews"]
+        run("app_store", collectors.collect_app_store, brand, c["app_store_id"],
+            c["app_store_countries"], pages=c.get("app_store_pages", 10))
+        run("google_play", collectors.collect_google_play, brand, c["google_play_id"],
+            c["google_play_locales"], count_per_locale=c.get("google_play_count_per_locale", 500))
 
     print("\nMentions collected per source:")
     print(json.dumps(summary, indent=2, ensure_ascii=False))

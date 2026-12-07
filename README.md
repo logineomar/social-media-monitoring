@@ -23,6 +23,7 @@ copy .env.example .env        # then paste your API keys into .env
 | Source | Key needed? | How to get it |
 |---|---|---|
 | Google News RSS | No | Works right away |
+| App Store and Google Play reviews | No | Works right away |
 | YouTube Data API v3 | Yes, free | console.cloud.google.com → new project → enable *YouTube Data API v3* → Credentials → *API key* |
 | NewsAPI | Recommended, free | newsapi.org/register. Without it, news is **headlines only**: Google News RSS has no article text |
 | Reddit | **Off** | Since 2025 Reddit only allows new API apps after approval. See "Reddit (turned off)" below |
@@ -68,7 +69,7 @@ To monitor a different brand, change `brand`, `keywords`, `relevance` and `brand
 ## 3. Run
 
 ```powershell
-python collect.py                 # YouTube + news (or only one: --sources youtube)
+python collect.py                 # YouTube + news + app reviews (or only one: --sources youtube)
 python preprocess.py              # cleans everything in data/raw/
 python -m pytest -v               # run the tests
 ```
@@ -95,10 +96,10 @@ to get the latest version after each collection. The raw files in `data/raw/` st
 
 | Column | Meaning | Who uses it |
 |---|---|---|
-| `id`, `source`, `kind` | unique id; `youtube` / `news_rss` / `newsapi`; `video` / `comment` / `reply` / `article` | all |
+| `id`, `source`, `kind` | unique id; `youtube` / `news_rss` / `newsapi` / `app_store` / `google_play`; `video` / `comment` / `reply` / `article` / `review` | all |
 | `channel` | YouTube channel or news outlet: **where** the audience talks | MT (platform stats) |
 | `created_at` | post time, ISO-8601 UTC | MT (activity by time), MI (spike alerts) |
-| `engagement` | likes (videos, comments and replies; always 0 for news) | MT |
+| `engagement` | likes (videos, comments, replies), "helpful" votes (reviews); always 0 for news | MT |
 | `author`, `url`, `title`, `keyword`, `brand` | metadata; `keyword` is the search term that found the mention | all |
 | `collected_at` | when we downloaded it (UTC) | reference |
 | `extra` | source-specific fields as JSON (see below) | MT, MI |
@@ -124,6 +125,11 @@ to get the latest version after each collection. The raw files in `data/raw/` st
 replies per thread, so `reply_count` can be larger than the number of `reply` rows. For audience size use
 `view_count`, not the number of collected comments: comments are capped at `max_comments_per_video`.
 
+**App reviews** (`kind = review`) have `extra.rating` (1-5 stars), `app_version` and `country`.
+Reviews are kept even when they don't name the brand, because they are reviews of the Emirates app.
+**MI:** the rating is a ready-made weak label for checking the sentiment model (1-2 negative, 3 neutral,
+4-5 positive), but about 73% are 5 stars, so check per-class scores, not just accuracy.
+
 To read `extra` from the CSV: `df["extra"].apply(json.loads)`.
 
 The CSV is saved as UTF-8 with a BOM, so Arabic displays correctly in Excel. To load it in Python:
@@ -132,11 +138,11 @@ The CSV is saved as UTF-8 with a BOM, so Arabic displays correctly in Excel. To 
 ## 5. Project layout
 
 ```
-smm/collectors/      reddit.py, youtube.py, news.py   (one file per source)
+smm/collectors/      reddit.py, youtube.py, news.py, appstores.py   (one file per source)
 smm/preprocessing/   cleaning.py → language.py → normalize.py → tokenize.py → dedup.py
                      pipeline.py runs them in order, plus the date and relevance filters
 smm/stats.py         counts per source, language, channel and keyword
-tests/               93 unit tests (no internet or API keys needed)
+tests/               96 unit tests (no internet or API keys needed)
 docs/methodology.md  data sources, collection method and preprocessing steps (for the report)
 reports/stats.md     counts per source, language and channel from the latest preprocess.py run
 ```
