@@ -111,6 +111,8 @@ By source: 1,727 YouTube comments, 34 YouTube videos and 251 news articles. Redd
 ## 6. Limitations and future work
 
 * X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments and app reviews only.
+* News text is mostly headlines: Google News RSS has no article body, and the free NewsAPI plan (100 results per search, English only in practice)
+  adds only about one relevant article with a description per run.
 * Arabic customer opinion is scarce in every free source: the Emirates app has only about 50 usable Arabic reviews since 2025
   (Google Play and App Store together), against more than 2,000 English ones.
 * App reviews are about the app (booking, check-in, Skywards) as well as the airline, and their ratings are skewed

@@ -1,8 +1,8 @@
 # Data collection and preprocessing report
 
-**Raw mentions collected:** 16837  
+**Raw mentions collected:** 17248  
 **Date range:** ['2009-04-30', '2026-12-07']  
-**After preprocessing:** 6910 (9927 removed)
+**After preprocessing:** 6911 (10337 removed)
 
 ## Mentions per source (raw)
 
@@ -11,17 +11,18 @@
 | youtube | 10138 |
 | google_play | 4539 |
 | app_store | 1757 |
-| news_rss | 403 |
+| news_rss | 806 |
+| newsapi | 8 |
 
 ## Mentions per keyword (raw)
 
 | Keyword | Count |
 |---|---|
 | (none) | 6296 |
-| Fly Emirates | 4051 |
-| Emirates airline | 2570 |
+| Fly Emirates | 4159 |
+| Emirates airline | 2735 |
 | درجة رجال الأعمال طيران الإمارات | 1662 |
-| طيران الإمارات | 1518 |
+| طيران الإمارات | 1656 |
 | تجربة طيران الإمارات | 740 |
 
 ## Top channels (raw)
@@ -48,12 +49,12 @@
 
 | Reason | Count |
 |---|---|
-| duplicate_id | 3207 |
+| duplicate_id | 3610 |
 | empty_after_cleaning | 410 |
 | too_short | 1399 |
 | other_language | 231 |
 | too_old | 2715 |
-| not_about_brand | 1209 |
+| not_about_brand | 1216 |
 | duplicate_text | 756 |
 
 ## Mentions per source (clean)
@@ -64,16 +65,17 @@
 | google_play | 1955 |
 | app_store | 253 |
 | news_rss | 247 |
+| newsapi | 1 |
 
 ## Mentions per language (clean)
 
 | Language | Count |
 |---|---|
-| en | 6220 |
+| en | 6221 |
 | ar | 688 |
 | mixed | 2 |
 
-Average tokens per mention: **14.3**
+Average tokens per mention: **14.4**
 
 ## Most frequent words (stopwords removed)
 
@@ -85,8 +87,8 @@ Average tokens per mention: **14.3**
 | class | 454 |
 | best | 450 |
 | good | 424 |
+| airline | 387 |
 | use | 387 |
-| airline | 386 |
 | great | 353 |
 | like | 349 |
 | economy | 334 |

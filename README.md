@@ -25,7 +25,7 @@ copy .env.example .env        # then paste your API keys into .env
 | Google News RSS | No | Works right away |
 | App Store and Google Play reviews | No | Works right away |
 | YouTube Data API v3 | Yes, free | console.cloud.google.com → new project → enable *YouTube Data API v3* → Credentials → *API key* |
-| NewsAPI | Recommended, free | newsapi.org/register. Without it, news is **headlines only**: Google News RSS has no article text |
+| NewsAPI | Optional, free | newsapi.org/register. Adds article descriptions, but the free plan returns at most 100 results per search, has almost no Arabic sources, and only about 1 in 8 of its results is about the airline |
 | Reddit | **Off** | Since 2025 Reddit only allows new API apps after approval. See "Reddit (turned off)" below |
 | X (Twitter) | Skipped | The API is paid |
 

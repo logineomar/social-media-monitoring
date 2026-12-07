@@ -83,7 +83,7 @@ def main() -> None:
                     languages=c["newsapi_languages"], page_size=c["newsapi_page_size"])
             else:
                 # Google News RSS gives headlines only; NewsAPI adds article descriptions.
-                log.warning("NewsAPI skipped: NEWSAPI_KEY missing in .env (news will be headlines only)")
+                log.warning("NewsAPI skipped: NEWSAPI_KEY missing in .env (news will be Google News headlines only)")
                 summary["newsapi"] = "skipped (no key)"
 
     if "app_reviews" in args.sources and cfg.get("app_reviews", {}).get("enabled"):

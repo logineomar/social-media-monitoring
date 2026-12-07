@@ -56,8 +56,7 @@
     "extra_rss_feeds": [],
     "use_newsapi": true,
     "newsapi_languages": [
-      "en",
-      "ar"
+      "en"
     ],
     "newsapi_page_size": 100
   },
