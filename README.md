@@ -167,14 +167,34 @@ the same number of rows by design. Use measures that aren't capped:
 Views are dominated by a few viral videos (one Qatar Airways Short has 140 million views), and a video
 found by two searches counts in both. Report views share next to ratings share, not on its own.
 
+### Labelled reviews for the sentiment model: `data/labelled/skytrax_reviews.csv`
+
+**MI:** 1,696 Skytrax passenger reviews of Emirates (689), Etihad (515) and Qatar Airways (492), each
+with a rating, for training and testing the sentiment model. Rebuild it with `python prepare_skytrax.py`
+(it downloads the data once). It is **not** in `mentions.csv`: the reviews are from 2013-2015, so use them
+to measure the model, not as current opinion.
+
+| Column | Meaning |
+|---|---|
+| `text_sentiment`, `text_clean`, `lang` | Same cleaning as `mentions.csv` (all English) |
+| `label` | From the 1-10 `overall_rating`: 1-4 `negative` (543), 5-6 `neutral` (238), 7-10 `positive` (915) |
+| `label_binary` | `recommended`: 1 = would recommend (1,018), 0 = would not (678) |
+| `seat_comfort_rating`, `cabin_staff_rating`, `food_beverages_rating`, `inflight_entertainment_rating`, `value_money_rating` | 1-5 per aspect, for aspect-level checks |
+| `split` | `train` (1,336) or `test` (360). Fixed: the same review is always in the same split. **Report scores on `test` only** |
+| `brand`, `cabin`, `date`, `author_country` | Metadata |
+
+Source: [Skytrax User Reviews Dataset](https://github.com/quankiquanki/skytrax-reviews-dataset)
+(reviews from airlinequality.com, scraped August 2015, released as CC0). Cite it in the report.
+
 ## 5. Project layout
 
 ```
 smm/collectors/      reddit.py, youtube.py, news.py, appstores.py   (one file per source)
 smm/preprocessing/   cleaning.py → language.py → normalize.py → tokenize.py → dedup.py
                      pipeline.py runs them in order, plus the date and relevance filters
-smm/stats.py         counts per source, language, channel and keyword
-tests/               106 unit tests (no internet or API keys needed)
+smm/stats.py         counts per brand, source, language, channel and keyword
+smm/labelled.py      Skytrax labelled reviews (run by prepare_skytrax.py)
+tests/               109 unit tests (no internet or API keys needed)
 docs/methodology.md  data sources, collection method and preprocessing steps (for the report)
 reports/stats.md     counts per source, language and channel from the latest preprocess.py run
 ```

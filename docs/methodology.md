@@ -131,7 +131,7 @@ review times in the computer's local time without a timezone; they are converted
 
 ## 4. Testing
 
-`python -m pytest -v` runs 106 tests in under 2 seconds, with no internet needed:
+`python -m pytest -v` runs 109 tests in under 5 seconds, with no internet needed:
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
   characters, non-string input, and preservation of Arabic text.
@@ -198,6 +198,28 @@ days, so they are **not** share of voice. Measured on uncapped numbers from the 
 Emirates and Qatar Airways share most of the attention, with Etihad well behind on YouTube. These
 are one day's numbers; the daily collection turns them into a trend.
 
+### Labelled evaluation set (Skytrax)
+
+None of the monitoring sources has reliable sentiment labels (app review stars are skewed and about the
+app), so a public labelled dataset is used to measure the sentiment model: the **Skytrax User Reviews
+Dataset** (airlinequality.com passenger reviews, scraped August 2015, CC0). `prepare_skytrax.py` keeps
+the reviews of the three airlines, cleans them with the same pipeline, and adds:
+
+* `label` from the 1-10 overall rating: 1-4 negative, 5-6 neutral, 7-10 positive;
+* `label_binary` from "would recommend";
+* a fixed 80/20 train/test split, decided by a hash of each review's id, so it is the same on every
+  computer and every run.
+
+| Brand | Train | Test | Negative | Neutral | Positive |
+|---|---|---|---|---|---|
+| Emirates | 534 | 155 | 208 | 106 | 375 |
+| Etihad | 416 | 99 | 268 | 51 | 196 |
+| Qatar Airways | 386 | 106 | 67 | 81 | 344 |
+| **Total** | **1,336** | **360** | **543** | **238** | **915** |
+
+The two label types agree: 95% of negative reviews would not recommend the airline, and 97% of
+positive ones would. Exact duplicates and reviews without an overall rating were removed (2 reviews).
+
 ## 6. Limitations and future work
 
 * X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments and app reviews only.
@@ -212,8 +234,9 @@ are one day's numbers; the daily collection turns them into a trend.
 * YouTube comments come mostly from fans of flight-review channels and lean positive. Search by
   relevance favours popular videos, and the API returns at most 5 replies per comment, so long
   arguments are only partly captured.
-* No labelled dataset is used to evaluate sentiment. App review stars are weak labels only; a public
-  labelled set such as the Skytrax airline reviews on Kaggle could serve as a test set.
+* The labelled Skytrax set is English only and from 2013-2015, so it measures the sentiment model on
+  English airline reviews; there is no labelled Arabic test set. Its long, written reviews are also
+  easier than short YouTube comments, so real accuracy on the monitoring data will likely be lower.
 * Duplicate detection is exact after normalization; near-duplicates (minor edits) could be caught
   with MinHash or embedding similarity.
 * Dialectal Arabic (Gulf or Egyptian) is normalized only at the spelling level; there is no dialect-specific stemming.

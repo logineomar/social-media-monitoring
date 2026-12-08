@@ -6,3 +6,4 @@ data/raw/*.jsonl
 # processed data IS shared with the team (the repo is private); raw files stay local
 !data/processed/
 logs/
+data/external/
