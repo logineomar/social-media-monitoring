@@ -1,113 +1,133 @@
 # Data collection and preprocessing report
 
-**Raw mentions collected:** 33590  
-**Date range:** ['2009-04-30', '2026-12-07']  
-**After preprocessing:** 7548 (26042 removed)
+**Raw mentions collected:** 94599  
+**Date range:** ['2009-04-30', '2026-12-08']  
+**After preprocessing:** 20743 (73856 removed)
 
 ## Mentions per source (raw)
 
 | Source | Count |
 |---|---|
-| youtube | 19773 |
-| google_play | 9078 |
-| app_store | 3514 |
-| news_rss | 1209 |
-| newsapi | 16 |
+| youtube | 55812 |
+| google_play | 26184 |
+| app_store | 9014 |
+| news_rss | 3287 |
+| newsapi | 302 |
 
 ## Mentions per keyword (raw)
 
 | Keyword | Count |
 |---|---|
-| (none) | 12592 |
-| Fly Emirates | 8224 |
-| Emirates airline | 4983 |
-| درجة رجال الأعمال طيران الإمارات | 3322 |
-| طيران الإمارات | 2989 |
-| تجربة طيران الإمارات | 1480 |
+| (none) | 35198 |
+| Fly Emirates | 15596 |
+| Emirates airline | 10148 |
+| درجة رجال الأعمال طيران الإمارات | 6818 |
+| طيران الإمارات | 6395 |
+| تجربة طيران الإمارات | 2912 |
+| Qatar Airways | 2664 |
+| Etihad Airways | 2611 |
+| Qatar Airways flight | 2309 |
+| درجة رجال الأعمال القطرية | 2091 |
+| Etihad flight | 1597 |
+| الخطوط الجوية القطرية | 1561 |
+| تجربة الخطوط القطرية | 1561 |
+| درجة رجال الأعمال طيران الاتحاد | 1425 |
+| تجربة طيران الاتحاد | 900 |
+| طيران الاتحاد | 813 |
 
 ## Top channels (raw)
 
 | Channel | Count |
 |---|---|
-| Google Play (AE) | 9078 |
-| Emirates | 4181 |
-| Ossy Flies I اوسي يطير | 2904 |
-| Razgriz Flight & Spotting | 1604 |
-| Nonstop Dan | 1402 |
-| App Store (AE) | 1000 |
-| App Store (GB) | 1000 |
-| App Store (US) | 1000 |
-| Ahmed Show | 970 |
-| Bruna Fava | 720 |
-| Sam Chui | 704 |
-| Elemer Aviation  | 690 |
-| حكاوي - عمرو عابدين | 662 |
-| GM Aviation | 549 |
-| The Flip Flop Traveller | 484 |
+| Google Play (AE) | 26184 |
+| Emirates | 8956 |
+| Ossy Flies I اوسي يطير | 6747 |
+| Razgriz Flight & Spotting | 3207 |
+| App Store (GB) | 2957 |
+| Nonstop Dan | 2810 |
+| App Store (AE) | 2575 |
+| Ahmed Show | 2419 |
+| App Store (US) | 2150 |
+| Luxury Travel Club | 2106 |
+| Lounge Guru | 1771 |
+| Bruna Fava | 1440 |
+| Sam Chui | 1407 |
+| حكاوي - عمرو عابدين | 1324 |
+| Elemer Aviation  | 1278 |
 
 ## Records removed during preprocessing
 
 | Reason | Count |
 |---|---|
-| duplicate_id | 19180 |
-| empty_after_cleaning | 439 |
-| too_short | 1460 |
-| other_language | 247 |
-| too_old | 2715 |
-| not_about_brand | 1233 |
-| duplicate_text | 768 |
+| duplicate_id | 56016 |
+| empty_after_cleaning | 1147 |
+| too_short | 3491 |
+| other_language | 1088 |
+| too_old | 7973 |
+| not_about_brand | 2862 |
+| duplicate_text | 1279 |
+
+## Mentions per brand and source (clean)
+
+| Brand | app_store | google_play | news_rss | newsapi | youtube | Total |
+|---|---|---|---|---|---|---|
+| Emirates | 253 | 1955 | 262 | 1 | 6281 | 8752 |
+| Qatar Airways | 534 | 1524 | 259 | 34 | 3339 | 5690 |
+| Etihad | 714 | 1596 | 233 | 36 | 3722 | 6301 |
+
+These are **sampled** counts: every source has a cap per search, so they are not share of voice on their own. See the README section "Share of voice".
 
 ## Mentions per source (clean)
 
 | Source | Count |
 |---|---|
-| youtube | 5092 |
-| google_play | 1955 |
-| app_store | 253 |
-| news_rss | 247 |
-| newsapi | 1 |
+| youtube | 13342 |
+| google_play | 5075 |
+| app_store | 1501 |
+| news_rss | 754 |
+| newsapi | 71 |
 
 ## Mentions per language (clean)
 
 | Language | Count |
 |---|---|
-| en | 6830 |
-| ar | 716 |
-| mixed | 2 |
+| en | 18181 |
+| ar | 2548 |
+| mixed | 14 |
 
-Average tokens per mention: **14.5**
+Average tokens per mention: **17.4**
 
 ## Most frequent words (stopwords removed)
 
 | Token | Count |
 |---|---|
-| app | 744 |
-| flight | 607 |
-| easy | 547 |
-| class | 517 |
-| best | 468 |
-| good | 446 |
-| airline | 404 |
-| use | 396 |
-| first | 395 |
-| like | 392 |
-| great | 366 |
-| dubai | 365 |
-| love | 354 |
-| one | 352 |
-| economy | 345 |
-| experience | 326 |
-| video | 322 |
-| fly | 320 |
-| always | 309 |
-| service | 303 |
-| airlines | 293 |
-| business | 264 |
-| time | 259 |
-| much | 224 |
-| nice | 221 |
-| thanks | 215 |
-| thank | 203 |
-| amazing | 191 |
-| flying | 187 |
-| really | 180 |
+| app | 3235 |
+| flight | 2022 |
+| airline | 1220 |
+| class | 1127 |
+| good | 1085 |
+| time | 1057 |
+| one | 1048 |
+| like | 1047 |
+| experience | 975 |
+| best | 947 |
+| service | 915 |
+| first | 822 |
+| use | 806 |
+| great | 804 |
+| business | 804 |
+| even | 780 |
+| love | 757 |
+| video | 712 |
+| airlines | 711 |
+| easy | 709 |
+| fly | 677 |
+| always | 644 |
+| flights | 593 |
+| never | 591 |
+| much | 538 |
+| booking | 517 |
+| economy | 513 |
+| really | 511 |
+| nice | 503 |
+| login | 500 |

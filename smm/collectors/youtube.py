@@ -130,7 +130,10 @@ def collect_youtube(brand: str, keywords: list[str], api_key: str,
                     order: str = "relevance",
                     published_after: str | None = "2025-01-01T00:00:00Z",
                     include_replies: bool = True,
-                    arabic_locale: dict | None = None) -> list[Mention]:
+                    arabic_locale: dict | None = None,
+                    metrics: list | None = None) -> list[Mention]:
+    """metrics, if given, receives one row per keyword with YouTube's estimate of how many
+    videos match the search (pageInfo.totalResults): a rough volume signal for share of voice."""
     # order="date" returns videos uploaded minutes ago, which have almost no comments;
     # "relevance" limited to a recent window gives videos with real audience discussion.
     session = requests.Session()
@@ -143,6 +146,9 @@ def collect_youtube(brand: str, keywords: list[str], api_key: str,
         if published_after:
             search["publishedAfter"] = published_after
         data = _get("search", search, session)
+        if metrics is not None:
+            metrics.append({"brand": brand, "source": "youtube", "metric": "search_total_results",
+                            "detail": kw, "value": (data.get("pageInfo") or {}).get("totalResults")})
         videos = [video_to_mention(item, brand, kw) for item in data.get("items", [])]
 
         # Real reach numbers: one call for up to 50 videos (1 quota unit).
@@ -155,6 +161,11 @@ def collect_youtube(brand: str, keywords: list[str], api_key: str,
                     add_statistics(v, by_id.get(vid, {}))
             except requests.HTTPError as e:
                 log.warning("YouTube: video statistics failed (%s)", e.response.status_code)
+        if metrics is not None:
+            # Views of this search's results, from this run: the fair reach comparison between
+            # brands (the dataset itself accumulates different videos over different runs).
+            metrics.append({"brand": brand, "source": "youtube", "metric": "top_videos_views",
+                            "detail": kw, "value": sum(v.extra.get("view_count") or 0 for v in videos)})
 
         for video in videos:
             mentions.append(video)
@@ -177,7 +188,7 @@ def collect_youtube(brand: str, keywords: list[str], api_key: str,
                     mentions.extend(found if include_replies else found[:1])
                     fetched += 1
                 token = page.get("nextPageToken")
-                if not token:
+                if not token or not page.get("items"):   # an empty page must not loop forever
                     break
             # Lets the analysis see how much of a video's discussion was sampled.
             video.extra["comments_collected"] = fetched

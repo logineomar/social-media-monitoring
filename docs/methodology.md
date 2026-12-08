@@ -15,6 +15,12 @@ its Responsible Builder Policy, and approval is aimed mainly at moderation tools
 implemented and unit-tested, and can be enabled in `config.json` if access is granted. YouTube
 comments, their replies and app reviews provide the customer-opinion data that Reddit would have added.
 
+**Competitors.** To measure share of voice, two direct Gulf competitors, **Qatar Airways** and
+**Etihad**, are collected with exactly the same sources, limits and number of searches as Emirates
+(3 keywords in English and Arabic plus 2 Arabic YouTube review phrases per brand, and each brand's own
+app in both stores). Each brand has its own relevance rules; Etihad needs exclusions for Man City's
+Etihad Stadium, Etihad Rail and Al-Ittihad club. Every mention carries the `brand` it was collected for.
+
 Every source is searched with each brand keyword in both Arabic and English. Google News is
 queried in two locales, `en-US` and `ar-SA`, to reach both audiences. YouTube also searches two
 Arabic review phrases (`تجربة طيران الإمارات`, `درجة رجال الأعمال طيران الإمارات`), and every
@@ -31,11 +37,19 @@ Arabic-speaking viewers.
 3. Each run saves one timestamped JSON Lines file per source in `data/raw/`. The raw data is never
    modified, so preprocessing can be re-run at any time.
 4. Failures are isolated. A missing key or an API error skips that one source, and the run continues.
-5. Collection runs **daily** (Windows Task Scheduler, `scripts/run_daily.ps1`, 21:00), followed by
+5. Besides mentions, each run appends **volume metrics** that are not samples to
+   `data/processed/brand_metrics.csv`: each app's total ratings count and average rating (App Store per
+   country, Google Play), Google Play installs, and YouTube's estimated number of matching videos per
+   search. These are what share of voice is measured on (section 5).
+6. Collection runs **daily** (Windows Task Scheduler, `scripts/run_daily.ps1`, 21:00), followed by
    preprocessing. Each run adds new raw files; preprocessing merges all runs and removes repeats, so
    the dataset grows into a time series for spike detection.
 
 ## 3. Preprocessing pipeline (`smm/preprocessing/pipeline.py`)
+
+The pipeline runs **once per brand** (`preprocess_by_brand`), each time with that brand's relevance
+rules and brand stopwords. Duplicates are removed within a brand only, so a video comparing two
+airlines counts once for each of them.
 
 | # | Step | Details | Example |
 |---|---|---|---|
@@ -100,9 +114,24 @@ method classified all of them correctly, and these headlines are now regression 
 Arabia and Egypt were the same 600), so one locale per language is used. `google-play-scraper` returns
 review times in the computer's local time without a timezone; they are converted to UTC.
 
+**Issues found when adding competitors (8 Dec 2026):**
+1. *Brand handles removed before the relevance check.* Cleaning deletes `@usernames`, so
+   "When u don't want to get off @qatarairways" (140 million views) lost the only place it names the
+   brand and was dropped. The relevance filter now reads handles as words.
+2. *Official-channel videos dropped.* Videos on an airline's own channel often don't repeat its name
+   ("A day with us: Cabin crew"). For YouTube videos the filter now also reads the channel name. This is
+   not done for news, where the channel is the outlet ("Emirates News Agency" publishes UAE government
+   news, not airline news). Together with two missing Arabic spellings (`الطيران القطري`, `Qsuite`),
+   these fixes recovered 7 Qatar Airways videos and their comments (4,774 → 5,690 mentions).
+3. *Unfair views comparison.* Summing views over the dataset gave Emirates 74% of views, but Emirates
+   had been collected on two days and each day's search returns some different videos, so it had more
+   videos (60 vs 36). Measured on the same run (15 videos per search, same day), Qatar Airways has the
+   most views. Each run now records the views of each search's results (`top_videos_views`).
+4. *YouTube's search estimate stops at 1,000,000*, so it can't separate the brands on broad searches.
+
 ## 4. Testing
 
-`python -m pytest -v` runs 96 tests in under 1 second, with no internet needed:
+`python -m pytest -v` runs 106 tests in under 2 seconds, with no internet needed:
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
   characters, non-string input, and preservation of Arabic text.
@@ -147,9 +176,33 @@ so comment counts measure the sample, not the audience; `view_count` measures th
 69 three-star, 147 four-star, 1,610 five-star. Mixed-language counts are included in the totals only.
 Reddit is not used (see section 1). See `reports/stats.md` for the latest run.
 
+### Competitors and share of voice (8 Dec 2026)
+
+After adding Qatar Airways and Etihad, the dataset has **20,743 clean mentions**:
+
+| Brand | Videos | Comments | Replies | App reviews | News | Total | Arabic |
+|---|---|---|---|---|---|---|---|
+| Emirates | 60 | 4,850 | 1,371 | 2,208 | 263 | 8,752 | 739 |
+| Qatar Airways | 43 | 2,536 | 760 | 2,058 | 293 | 5,690 | 1,037 |
+| Etihad | 48 | 2,610 | 1,064 | 2,310 | 269 | 6,301 | 772 |
+
+These counts are samples (every source is capped per search) and Emirates has been collected on more
+days, so they are **not** share of voice. Measured on uncapped numbers from the same day:
+
+| Brand | Views of top search results | Share | Store ratings (App Store 5 countries + Google Play) | Share | Google Play stars |
+|---|---|---|---|---|---|
+| Emirates | 348.5 M | 43.1% | 131,297 | 34.6% | 4.80 |
+| Qatar Airways | 371.3 M | 45.9% | 139,136 | 36.7% | 4.11 |
+| Etihad | 88.3 M | 10.9% | 109,008 | 28.7% | 3.55 |
+
+Emirates and Qatar Airways share most of the attention, with Etihad well behind on YouTube. These
+are one day's numbers; the daily collection turns them into a trend.
+
 ## 6. Limitations and future work
 
 * X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments and app reviews only.
+* Share of voice covers YouTube, app stores and news only, and two competitors. Views are dominated by
+  a few viral videos (one Qatar Airways Short has 140 million views), so views share moves a lot from day to day.
 * News text is mostly headlines: Google News RSS has no article body, and the free NewsAPI plan (100 results per search, English only in practice)
   adds only about one relevant article with a description per run.
 * Arabic customer opinion is scarce in every free source: the Emirates app has only about 50 usable Arabic reviews since 2025

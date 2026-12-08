@@ -116,3 +116,33 @@ def collect_google_play(brand: str, app_id: str, locales: list[list[str]],
         log.info("Google Play: %s-%s -> %d reviews", lang, country, len(got))
         out.extend(play_review_to_mention(r, brand, app_id, lang, country) for r in got)
     return out
+
+
+# ---- Store totals (for share of voice) ------------------------------------------------
+# Review collection samples the newest reviews; these are the stores' own running totals,
+# so they compare brands fairly. One row per brand, metric and day.
+
+def app_store_totals(brand: str, app_id: str, countries: list[str]) -> list[dict]:
+    rows = []
+    for country in countries:
+        r = requests.get("https://itunes.apple.com/lookup", params={"id": app_id, "country": country},
+                         headers=HEADERS, timeout=30)
+        r.raise_for_status()
+        results = r.json().get("results", [])
+        if not results:
+            continue
+        app = results[0]
+        rows.append({"brand": brand, "source": "app_store", "metric": "ratings_count",
+                     "detail": country, "value": app.get("userRatingCount")})
+        rows.append({"brand": brand, "source": "app_store", "metric": "average_rating",
+                     "detail": country, "value": app.get("averageUserRating")})
+    return rows
+
+
+def google_play_totals(brand: str, app_id: str) -> list[dict]:
+    from google_play_scraper import app as play_app
+
+    d = play_app(app_id, lang="en", country="ae")
+    return [{"brand": brand, "source": "google_play", "metric": m, "detail": "", "value": d.get(k)}
+            for m, k in (("ratings_count", "ratings"), ("reviews_count", "reviews"),
+                         ("average_rating", "score"), ("installs", "realInstalls"))]

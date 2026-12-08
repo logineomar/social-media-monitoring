@@ -5,6 +5,84 @@
     "Fly Emirates",
     "طيران الإمارات"
   ],
+  "competitors": [
+    {
+      "brand": "Qatar Airways",
+      "keywords": [
+        "Qatar Airways",
+        "Qatar Airways flight",
+        "الخطوط الجوية القطرية"
+      ],
+      "youtube_extra_keywords": [
+        "تجربة الخطوط القطرية",
+        "درجة رجال الأعمال القطرية"
+      ],
+      "relevance": {
+        "must_contain_any": [
+          "qatar airways",
+          "qatarairways",
+          "qsuite",
+          "qsuites",
+          "الطيران القطري",
+          "الخطوط الجوية القطرية",
+          "الخطوط القطرية",
+          "القطرية للطيران"
+        ],
+        "exclude_if_contains": []
+      },
+      "brand_stopwords": [
+        "qatar",
+        "airways",
+        "القطرية"
+      ],
+      "app_store_id": "581264644",
+      "google_play_id": "com.m.qr"
+    },
+    {
+      "brand": "Etihad",
+      "keywords": [
+        "Etihad Airways",
+        "Etihad flight",
+        "طيران الاتحاد"
+      ],
+      "youtube_extra_keywords": [
+        "تجربة طيران الاتحاد",
+        "درجة رجال الأعمال طيران الاتحاد"
+      ],
+      "relevance": {
+        "must_contain_any": [
+          "etihad",
+          "طيران الاتحاد",
+          "الاتحاد للطيران"
+        ],
+        "exclude_if_contains": [
+          "etihad stadium",
+          "etihad campus",
+          "etihad arena",
+          "etihad rail",
+          "etihad park",
+          "etihad towers",
+          "etihad tower",
+          "etihad museum",
+          "etihad credit",
+          "etihad water",
+          "etihad esco",
+          "etihad salam",
+          "قطارات الاتحاد",
+          "الاتحاد للقطارات",
+          "ملعب الاتحاد",
+          "نادي الاتحاد"
+        ]
+      },
+      "brand_stopwords": [
+        "etihad",
+        "airways",
+        "الاتحاد"
+      ],
+      "app_store_id": "988860942",
+      "google_play_id": "com.mttnow.android.etihad"
+    }
+  ],
   "reddit": {
     "enabled": false,
     "subreddit": "all",

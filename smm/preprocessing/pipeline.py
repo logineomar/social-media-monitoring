@@ -46,6 +46,23 @@ def _has_phrase(text_norm: str, phrase: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(normalize_text(phrase))}(?!\w)", text_norm) is not None
 
 
+_AT_HANDLE = re.compile(r"@(?=\w)")
+
+
+def relevance_text(rec: dict) -> str:
+    """The text the relevance filter looks at, which keeps two brand signals that cleaning removes:
+    - @handles: "get off @qatarairways" names the brand, but cleaning deletes @users;
+    - the channel of a YouTube video: the brand's own channel often doesn't repeat its name
+      ("A day with us: Cabin crew"). Only for videos: for news the channel is the outlet, and
+      "Emirates News Agency" must not make every UAE press release an Emirates mention.
+    """
+    raw = rec.get("text", rec.get("text_raw", "")) or ""
+    text = normalize_text(clean_text(_AT_HANDLE.sub("", raw)))
+    if rec.get("kind") == "video" and rec.get("source") == "youtube" and rec.get("channel"):
+        text += " " + normalize_text(rec["channel"])
+    return text
+
+
 def is_relevant(text_norm: str, must_contain_any=None, exclude_if_contains=None) -> bool:
     """Keyword relevance check on normalized text (so Arabic spelling variants still match)."""
     if exclude_if_contains and any(_has_phrase(text_norm, t) for t in exclude_if_contains):
@@ -98,15 +115,15 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
         # Videos are judged from the raw records, so a video dropped earlier (e.g. too short)
         # still counts as context for its comments.
         relevant_videos = {r["id"] for r in records if r.get("kind") == "video" and
-                           is_relevant(normalize_text(clean_text(r.get("text", ""))), must, excl)}
+                           is_relevant(relevance_text(r), must, excl)}
 
         def keep(p: dict) -> bool:
-            if is_relevant(p["text_norm"], must, excl):
+            if is_relevant(relevance_text(p), must, excl):
                 return True
             # Reviews of the brand's own app are about the brand even without naming it.
             if p.get("kind") == "review":
                 return not (excl and any(_has_phrase(p["text_norm"], t) for t in excl))
-            parent =(p.get("extra") or {}).get("parent_video_id")
+            parent = (p.get("extra") or {}).get("parent_video_id")
             if p.get("kind") in ("comment", "reply") and parent in relevant_videos:
                 return not (excl and any(_has_phrase(p["text_norm"], t) for t in excl))
             return False
@@ -120,3 +137,39 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
 
     report["output"] = len(processed)
     return processed, report
+
+
+def preprocess_by_brand(records: list[dict], brands: list[dict], **common) -> tuple[list[dict], dict]:
+    """Run preprocess_records once per brand, each with its own relevance rules and brand
+    stopwords, and combine the results.
+
+    brands: the list from smm.config.brand_configs (the monitored brand first). Records whose
+    brand is not configured are processed with the first brand's settings. Duplicates are
+    removed within a brand only: a video that mentions two brands ("Emirates vs Qatar Airways")
+    counts once for each, which is what share of voice needs. So `id` is unique per brand,
+    and (brand, id) is unique overall.
+    """
+    by_name = {b["brand"]: b for b in brands}
+    groups: dict[str, list[dict]] = {}
+    for r in records:
+        groups.setdefault(r.get("brand") or brands[0]["brand"], []).append(r)
+
+    out: list[dict] = []
+    report: dict = {"input": 0, "removed": {}, "other_languages_dropped": {}, "by_brand": {}}
+    for name in [b["brand"] for b in brands] + sorted(set(groups) - set(by_name)):
+        recs = groups.get(name, [])
+        if not recs:
+            continue
+        b = by_name.get(name, brands[0])
+        # The brand name appears in every mention, so it is useless as a topic word.
+        stop = {w for k in b.get("brand_stopwords") or [name] for w in normalize_text(k).split()}
+        processed, rep = preprocess_records(recs, extra_stopwords=stop, relevance=b.get("relevance"), **common)
+        out.extend(processed)
+        report["input"] += rep["input"]
+        for k, v in rep["removed"].items():
+            report["removed"][k] = report["removed"].get(k, 0) + v
+        for k, v in rep.get("other_languages_dropped", {}).items():
+            report["other_languages_dropped"][k] = report["other_languages_dropped"].get(k, 0) + v
+        report["by_brand"][name] = rep["output"]
+    report["output"] = len(out)
+    return out, report

@@ -66,10 +66,17 @@ the country, the bank (Emirates NBD) and Arsenal's stadium. Other settings under
 
 To monitor a different brand, change `brand`, `keywords`, `relevance` and `brand_stopwords`.
 
+**Competitors.** `competitors` in `config.json` lists the brands Emirates is compared with:
+**Qatar Airways** and **Etihad**. Each entry has the same settings as the main brand (`keywords`,
+`youtube_extra_keywords`, `relevance`, `brand_stopwords`, `app_store_id`, `google_play_id`). Every brand
+is collected with the same sources and limits, and the same number of searches (3 keywords + 2 Arabic
+YouTube phrases), so the numbers can be compared. Etihad needs extra exclusions because the name
+is also Man City's stadium, Etihad Rail and Al-Ittihad club (`ملعب الاتحاد`, `نادي الاتحاد`).
+
 ## 3. Run
 
 ```powershell
-python collect.py                 # YouTube + news + app reviews (or only one: --sources youtube)
+python collect.py                 # all sources, all brands (or: --sources youtube, --brands Emirates)
 python preprocess.py              # cleans everything in data/raw/
 python -m pytest -v               # run the tests
 ```
@@ -84,8 +91,8 @@ duplicates. Run collection on several days to build a time series.
 schtasks /Create /SC DAILY /ST 21:00 /TN "SMM daily collect" /TR "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PWD\scripts\run_daily.ps1`""
 ```
 
-YouTube quota per run is about 800 of the free 10,000 units/day (5 searches × 100, plus statistics
-and comment pages), so a daily run is safe. On Lujayn's laptop the task is registered for 21:00 with "run as soon as
+YouTube quota per run is about 800 units per brand, so about 2,400 of the free 10,000 units/day for
+the three brands (5 searches × 100 each, plus statistics and comment pages). A daily run is safe. On Lujayn's laptop the task is registered for 21:00 with "run as soon as
 possible after a missed start", so a day when the laptop is off at 9 pm is caught up later. It does not push:
 run `git add data/processed reports; git commit -m "Daily data"; git push` to share new data.
 
@@ -98,11 +105,12 @@ to get the latest version after each collection. The raw files in `data/raw/` st
 
 | Column | Meaning | Who uses it |
 |---|---|---|
-| `id`, `source`, `kind` | unique id; `youtube` / `news_rss` / `newsapi` / `app_store` / `google_play`; `video` / `comment` / `reply` / `article` / `review` | all |
+| `brand` | `Emirates`, `Qatar Airways` or `Etihad`: the brand this mention was collected and kept for. **Filter on `brand == "Emirates"` for analysis of Emirates alone** | all |
+| `id`, `source`, `kind` | id, unique **within a brand**: a video about two brands appears once for each, so `(brand, id)` is unique overall; `youtube` / `news_rss` / `newsapi` / `app_store` / `google_play`; `video` / `comment` / `reply` / `article` / `review` | all |
 | `channel` | YouTube channel or news outlet: **where** the audience talks | MT (platform stats) |
 | `created_at` | post time, ISO-8601 UTC | MT (activity by time), MI (spike alerts) |
 | `engagement` | likes (videos, comments, replies), "helpful" votes (reviews); always 0 for news | MT |
-| `author`, `url`, `title`, `keyword`, `brand` | metadata; `keyword` is the search term that found the mention | all |
+| `author`, `url`, `title`, `keyword` | metadata; `keyword` is the search term that found the mention | all |
 | `collected_at` | when we downloaded it (UTC) | reference |
 | `extra` | source-specific fields as JSON (see below) | MT, MI |
 | `text_raw` | original text, exactly as collected | reference |
@@ -128,7 +136,7 @@ replies per thread, so `reply_count` can be larger than the number of `reply` ro
 `view_count`, not the number of collected comments: comments are capped at `max_comments_per_video`.
 
 **App reviews** (`kind = review`) have `extra.rating` (1-5 stars), `app_version` and `country`.
-Reviews are kept even when they don't name the brand, because they are reviews of the Emirates app.
+Reviews are kept even when they don't name the brand, because they are reviews of that brand's own app.
 **MI:** the rating is a ready-made weak label for checking the sentiment model (1-2 negative, 3 neutral,
 4-5 positive), but about 73% are 5 stars, so check per-class scores, not just accuracy.
 
@@ -137,6 +145,28 @@ To read `extra` from the CSV: `df["extra"].apply(json.loads)`.
 The CSV is saved as UTF-8 with a BOM, so Arabic displays correctly in Excel. To load it in Python:
 `pd.read_csv("data/processed/mentions.csv")`.
 
+### Share of voice
+
+Share of voice = a brand's part of all the conversation about the brands being compared. **Don't compute
+it by counting rows in `mentions.csv`:** every source is capped per search (15 videos per keyword,
+300 comments per video, 100 news items per query, the newest reviews), so all three brands get roughly
+the same number of rows by design. Use measures that aren't capped:
+
+| Measure | Where | Why it's fair |
+|---|---|---|
+| **Views of the top videos** | `brand_metrics.csv`: `top_videos_views` (one row per search), summed per brand and day | Same day, same searches, same number of videos (15 per search) for every brand. **Don't** sum `view_count` over the videos in `mentions.csv`: the dataset collects different videos on different days, so the brand collected most often would win |
+| **Store ratings** | `brand_metrics.csv`: `ratings_count` (App Store per country, Google Play) | The stores' own totals, not a sample |
+| **YouTube search volume** | `brand_metrics.csv`: `search_total_results` | YouTube's own estimate, but it **stops at 1,000,000**, so it only separates brands on the narrower Arabic searches |
+| **News articles per day** | `kind == "article"`, count per brand per `created_at` day | Fair once collection has run for a while: each daily run picks up that day's new articles, which stay well under the 100 cap |
+| **Positive / negative share** | MI's sentiment per brand | The share of each brand's mentions that are negative *is* comparable, because it's a ratio |
+
+`data/processed/brand_metrics.csv` gets one row per brand, source, metric and day (columns `date`,
+`collected_at`, `brand`, `source`, `metric`, `detail`, `value`), so it is also a time series.
+`installs` is Google Play's install count and `average_rating` the store's star average.
+
+Views are dominated by a few viral videos (one Qatar Airways Short has 140 million views), and a video
+found by two searches counts in both. Report views share next to ratings share, not on its own.
+
 ## 5. Project layout
 
 ```
@@ -144,7 +174,7 @@ smm/collectors/      reddit.py, youtube.py, news.py, appstores.py   (one file pe
 smm/preprocessing/   cleaning.py → language.py → normalize.py → tokenize.py → dedup.py
                      pipeline.py runs them in order, plus the date and relevance filters
 smm/stats.py         counts per source, language, channel and keyword
-tests/               96 unit tests (no internet or API keys needed)
+tests/               106 unit tests (no internet or API keys needed)
 docs/methodology.md  data sources, collection method and preprocessing steps (for the report)
 reports/stats.md     counts per source, language and channel from the latest preprocess.py run
 ```

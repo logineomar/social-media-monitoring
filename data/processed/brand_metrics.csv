@@ -1,0 +1,68 @@
+﻿date,collected_at,brand,source,metric,detail,value
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,youtube,search_total_results,Qatar Airways,1000000
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,youtube,search_total_results,Qatar Airways flight,1000000
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,youtube,search_total_results,الخطوط الجوية القطرية,684128
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,youtube,search_total_results,تجربة الخطوط القطرية,305473
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,youtube,search_total_results,درجة رجال الأعمال القطرية,1000000
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,ratings_count,ae,2684
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,average_rating,ae,4.70306
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,ratings_count,sa,4627
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,average_rating,sa,4.63281
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,ratings_count,eg,833
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,average_rating,eg,4.73109
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,ratings_count,gb,14254
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,average_rating,gb,4.51809
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,ratings_count,us,47916
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,app_store,average_rating,us,4.66062
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,google_play,ratings_count,,68822
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,google_play,reviews_count,,198
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,google_play,average_rating,,4.1100917
+2026-12-08,2026-12-08T17:08:47+00:00,Qatar Airways,google_play,installs,,15785860
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,youtube,search_total_results,Etihad Airways,1000000
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,youtube,search_total_results,Etihad flight,1000000
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,youtube,search_total_results,طيران الاتحاد,948581
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,youtube,search_total_results,تجربة طيران الاتحاد,294255
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,youtube,search_total_results,درجة رجال الأعمال طيران الاتحاد,768160
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,ratings_count,ae,32104
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,average_rating,ae,4.60365
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,ratings_count,sa,4764
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,average_rating,sa,4.54093
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,ratings_count,eg,798
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,average_rating,eg,4.58145
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,ratings_count,gb,22546
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,average_rating,gb,4.55806
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,ratings_count,us,18171
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,app_store,average_rating,us,4.44345
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,google_play,ratings_count,,30625
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,google_play,reviews_count,,2712
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,google_play,average_rating,,3.5530798
+2026-12-08,2026-12-08T17:08:47+00:00,Etihad,google_play,installs,,4026438
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,ratings_count,ae,15000
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,average_rating,ae,4.66575
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,ratings_count,sa,2155
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,average_rating,sa,4.61346
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,ratings_count,eg,894
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,average_rating,eg,4.81208
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,ratings_count,gb,8256
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,average_rating,gb,4.57364
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,ratings_count,us,9803
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,app_store,average_rating,us,4.52688
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,google_play,ratings_count,,95189
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,google_play,reviews_count,,5459
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,google_play,average_rating,,4.801554
+2026-12-08,2026-12-08T17:09:06+00:00,Emirates,google_play,installs,,11839660
+2026-12-08,2026-12-08T17:10:00+00:00,Emirates,youtube,top_videos_views,Emirates airline,107670019
+2026-12-08,2026-12-08T17:10:00+00:00,Emirates,youtube,top_videos_views,Fly Emirates,131402693
+2026-12-08,2026-12-08T17:10:00+00:00,Emirates,youtube,top_videos_views,طيران الإمارات,97691499
+2026-12-08,2026-12-08T17:10:00+00:00,Emirates,youtube,top_videos_views,تجربة طيران الإمارات,1406286
+2026-12-08,2026-12-08T17:10:00+00:00,Emirates,youtube,top_videos_views,درجة رجال الأعمال طيران الإمارات,10331998
+2026-12-08,2026-12-08T17:10:00+00:00,Etihad,youtube,top_videos_views,Etihad Airways,31454135
+2026-12-08,2026-12-08T17:10:00+00:00,Etihad,youtube,top_videos_views,Etihad flight,43823506
+2026-12-08,2026-12-08T17:10:00+00:00,Etihad,youtube,top_videos_views,طيران الاتحاد,940494
+2026-12-08,2026-12-08T17:10:00+00:00,Etihad,youtube,top_videos_views,تجربة طيران الاتحاد,1735744
+2026-12-08,2026-12-08T17:10:00+00:00,Etihad,youtube,top_videos_views,درجة رجال الأعمال طيران الاتحاد,10389791
+2026-12-08,2026-12-08T17:10:00+00:00,Qatar Airways,youtube,top_videos_views,Qatar Airways,167664171
+2026-12-08,2026-12-08T17:10:00+00:00,Qatar Airways,youtube,top_videos_views,Qatar Airways flight,166748597
+2026-12-08,2026-12-08T17:10:00+00:00,Qatar Airways,youtube,top_videos_views,الخطوط الجوية القطرية,21756212
+2026-12-08,2026-12-08T17:10:00+00:00,Qatar Airways,youtube,top_videos_views,تجربة الخطوط القطرية,6088423
+2026-12-08,2026-12-08T17:10:00+00:00,Qatar Airways,youtube,top_videos_views,درجة رجال الأعمال القطرية,8995645

@@ -13,8 +13,8 @@ import json
 
 import pandas as pd
 
-from smm.config import ROOT, load_config
-from smm.preprocessing import normalize_text, preprocess_records
+from smm.config import ROOT, brand_configs, load_config
+from smm.preprocessing import preprocess_by_brand
 from smm.stats import collection_stats, processed_stats, to_markdown
 from smm.storage import load_dir, save_jsonl
 
@@ -32,14 +32,13 @@ def main() -> None:
     if not raw:
         raise SystemExit(f"No .jsonl files in {args.input}. Run collect.py first.")
 
-    # The brand name appears in every mention, so it is useless as a topic word.
-    # Only the words listed in config are removed (not "airline", "fly" etc. from the search keywords).
-    brand_words = {w for k in pcfg.get("brand_stopwords", [cfg["brand"]]) for w in normalize_text(k).split()}
-    processed, report = preprocess_records(
-        raw, keep_languages=pcfg.get("keep_languages", ["ar", "en", "mixed"]),
+    # Each brand (the monitored brand and its competitors) is cleaned with its own relevance
+    # rules and brand stopwords; only the words listed in config are removed (not "airline",
+    # "fly" etc. from the search keywords).
+    processed, report = preprocess_by_brand(
+        raw, brand_configs(cfg), keep_languages=pcfg.get("keep_languages", ["ar", "en", "mixed"]),
         min_tokens=pcfg.get("min_tokens", 2), remove_emoji=pcfg.get("remove_emojis", True),
-        extra_stopwords=brand_words, min_date=pcfg.get("min_date"),
-        relevance=pcfg.get("relevance"))
+        min_date=pcfg.get("min_date"))
 
     save_jsonl(processed, f"{args.output}/mentions.jsonl")
     df = pd.DataFrame(processed)
@@ -59,6 +58,7 @@ def main() -> None:
     for reason, n in report["removed"].items():
         print(f"  removed {reason:<22} {n}")
     print(f"Clean mentions:    {report['output']}")
+    print(f"By brand:          {proc['by_brand']}")
     print(f"By source:         {proc['by_source']}")
     print(f"By language:       {proc['by_language']}")
     print("Saved data/processed/mentions.csv, reports/stats.md")
