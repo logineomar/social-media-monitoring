@@ -35,6 +35,20 @@ def dedupe_within_brand(records: list[dict]) -> list[dict]:
     return out
 
 
+def add_pos_columns(records: list[dict]) -> None:
+    """Nouns and noun phrases from the HMM tagger (smm/models/hmm_pos.py) for English rows, for
+    topic / aspect analysis. Only if the model has been trained (scripts/run_hmm.py); it needs
+    numpy only. Arabic and mixed rows get empty columns (the tagger is English-only)."""
+    folder = ROOT / "models" / "hmm_pos"
+    if not (folder / "hmm.npz").exists():
+        return
+    from smm.models.hmm_pos import HMMTagger, pos_columns
+    tagger = HMMTagger.load(folder)
+    for r in records:
+        r.update(pos_columns(tagger, r["text_clean"]) if r.get("lang") == "en"
+                 else {"pos_nouns": "", "pos_noun_phrases": ""})
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "config.json"))
@@ -58,6 +72,7 @@ def main() -> None:
         min_tokens=pcfg.get("min_tokens", 2), remove_emoji=pcfg.get("remove_emojis", True),
         min_date=pcfg.get("min_date"), rejected=rejected)
 
+    add_pos_columns(processed)
     # Real user names stay in data/raw/ only: the shared files get a salted hash instead.
     processed = pseudonymise(processed, salt)
     rejected = pseudonymise(dedupe_within_brand(rejected), salt)
