@@ -8,7 +8,7 @@
     ],
     "sentences": 3914,
     "tokens": 94084,
-    "removed": "-NONE- empty elements (traces such as *T*-1)",
+    "removed": "-NONE- empty elements (traces such as *T*-1); repeated sentences before splitting",
     "output_tags": [
       ".",
       "ADJ",
@@ -27,11 +27,19 @@
   "split": {
     "seed": 42,
     "rule": "one seeded shuffle of the sentences, then 80/10/10",
-    "train_sentences": 3132,
-    "dev_sentences": 391,
-    "test_sentences": 391,
-    "test_tokens": 9697,
-    "test_unknown_token_share": 0.0627
+    "train_sentences": 3123,
+    "dev_sentences": 390,
+    "test_sentences": 390,
+    "test_tokens": 9628,
+    "checks": {
+      "duplicate_sentences_removed": 11,
+      "same_sentences_for_both_tagsets": true,
+      "dev_sentences_in_train": 0,
+      "test_sentences_in_train": 0,
+      "fitted_on": "train only (vocabulary, transition and emission counts, baseline tags); dev only for tuning; test only for scoring",
+      "known_word": "a test word (lower-cased) that occurs in train; otherwise unknown (OOV)"
+    },
+    "test_unknown_token_share": 0.0682
   },
   "tuning_on_dev": [
     {
@@ -39,680 +47,461 @@
       "k_transition": 0.01,
       "k_emission": 0.0001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9466
+      "dev_accuracy": 0.9514
     },
     {
       "tagset": "universal",
       "k_transition": 0.01,
       "k_emission": 0.0001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9439
+      "dev_accuracy": 0.9488
     },
     {
       "tagset": "universal",
       "k_transition": 0.01,
       "k_emission": 0.001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9466
+      "dev_accuracy": 0.9514
     },
     {
       "tagset": "universal",
       "k_transition": 0.01,
       "k_emission": 0.001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9439
+      "dev_accuracy": 0.9488
     },
     {
       "tagset": "universal",
       "k_transition": 0.01,
       "k_emission": 0.01,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9468
+      "dev_accuracy": 0.9515
     },
     {
       "tagset": "universal",
       "k_transition": 0.01,
       "k_emission": 0.01,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9444
+      "dev_accuracy": 0.9488
     },
     {
       "tagset": "universal",
       "k_transition": 0.1,
       "k_emission": 0.0001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9466
+      "dev_accuracy": 0.9514
     },
     {
       "tagset": "universal",
       "k_transition": 0.1,
       "k_emission": 0.0001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9439
+      "dev_accuracy": 0.9488
     },
     {
       "tagset": "universal",
       "k_transition": 0.1,
       "k_emission": 0.001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9466
+      "dev_accuracy": 0.9514
     },
     {
       "tagset": "universal",
       "k_transition": 0.1,
       "k_emission": 0.001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9439
+      "dev_accuracy": 0.9488
     },
     {
       "tagset": "universal",
       "k_transition": 0.1,
       "k_emission": 0.01,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9468
+      "dev_accuracy": 0.9515
     },
     {
       "tagset": "universal",
       "k_transition": 0.1,
       "k_emission": 0.01,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9444
+      "dev_accuracy": 0.9488
     },
     {
       "tagset": "universal",
       "k_transition": 1.0,
       "k_emission": 0.0001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9465
+      "dev_accuracy": 0.9515
     },
     {
       "tagset": "universal",
       "k_transition": 1.0,
       "k_emission": 0.0001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9438
+      "dev_accuracy": 0.9489
     },
     {
       "tagset": "universal",
       "k_transition": 1.0,
       "k_emission": 0.001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9465
+      "dev_accuracy": 0.9515
     },
     {
       "tagset": "universal",
       "k_transition": 1.0,
       "k_emission": 0.001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9438
+      "dev_accuracy": 0.9489
     },
     {
       "tagset": "universal",
       "k_transition": 1.0,
       "k_emission": 0.01,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9469
+      "dev_accuracy": 0.9516
     },
     {
       "tagset": "universal",
       "k_transition": 1.0,
       "k_emission": 0.01,
       "rare_threshold": 2,
-      "dev_accuracy": 0.944
+      "dev_accuracy": 0.9491
     },
     {
       "tagset": "penn_fine_mapped",
       "k_transition": 0.01,
       "k_emission": 0.0001,
       "rare_threshold": 1,
+      "dev_accuracy": 0.965
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.01,
+      "k_emission": 0.0001,
+      "rare_threshold": 2,
+      "dev_accuracy": 0.9632
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.01,
+      "k_emission": 0.001,
+      "rare_threshold": 1,
+      "dev_accuracy": 0.9652
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.01,
+      "k_emission": 0.001,
+      "rare_threshold": 2,
+      "dev_accuracy": 0.9633
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.01,
+      "k_emission": 0.01,
+      "rare_threshold": 1,
+      "dev_accuracy": 0.9643
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.01,
+      "k_emission": 0.01,
+      "rare_threshold": 2,
       "dev_accuracy": 0.9627
     },
     {
       "tagset": "penn_fine_mapped",
-      "k_transition": 0.01,
+      "k_transition": 0.1,
       "k_emission": 0.0001,
-      "rare_threshold": 2,
-      "dev_accuracy": 0.9604
+      "rare_threshold": 1,
+      "dev_accuracy": 0.9656
     },
     {
       "tagset": "penn_fine_mapped",
-      "k_transition": 0.01,
+      "k_transition": 0.1,
+      "k_emission": 0.0001,
+      "rare_threshold": 2,
+      "dev_accuracy": 0.9637
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.1,
       "k_emission": 0.001,
       "rare_threshold": 1,
+      "dev_accuracy": 0.966
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.1,
+      "k_emission": 0.001,
+      "rare_threshold": 2,
+      "dev_accuracy": 0.964
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.1,
+      "k_emission": 0.01,
+      "rare_threshold": 1,
+      "dev_accuracy": 0.9646
+    },
+    {
+      "tagset": "penn_fine_mapped",
+      "k_transition": 0.1,
+      "k_emission": 0.01,
+      "rare_threshold": 2,
       "dev_accuracy": 0.963
     },
     {
       "tagset": "penn_fine_mapped",
-      "k_transition": 0.01,
-      "k_emission": 0.001,
-      "rare_threshold": 2,
-      "dev_accuracy": 0.9608
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.01,
-      "k_emission": 0.01,
-      "rare_threshold": 1,
-      "dev_accuracy": 0.9633
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.01,
-      "k_emission": 0.01,
-      "rare_threshold": 2,
-      "dev_accuracy": 0.9613
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.1,
-      "k_emission": 0.0001,
-      "rare_threshold": 1,
-      "dev_accuracy": 0.963
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.1,
-      "k_emission": 0.0001,
-      "rare_threshold": 2,
-      "dev_accuracy": 0.9608
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.1,
-      "k_emission": 0.001,
-      "rare_threshold": 1,
-      "dev_accuracy": 0.9633
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.1,
-      "k_emission": 0.001,
-      "rare_threshold": 2,
-      "dev_accuracy": 0.961
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.1,
-      "k_emission": 0.01,
-      "rare_threshold": 1,
-      "dev_accuracy": 0.9635
-    },
-    {
-      "tagset": "penn_fine_mapped",
-      "k_transition": 0.1,
-      "k_emission": 0.01,
-      "rare_threshold": 2,
-      "dev_accuracy": 0.9616
-    },
-    {
-      "tagset": "penn_fine_mapped",
       "k_transition": 1.0,
       "k_emission": 0.0001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9629
+      "dev_accuracy": 0.9659
     },
     {
       "tagset": "penn_fine_mapped",
       "k_transition": 1.0,
       "k_emission": 0.0001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9607
+      "dev_accuracy": 0.964
     },
     {
       "tagset": "penn_fine_mapped",
       "k_transition": 1.0,
       "k_emission": 0.001,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9636
+      "dev_accuracy": 0.9661
     },
     {
       "tagset": "penn_fine_mapped",
       "k_transition": 1.0,
       "k_emission": 0.001,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9613
+      "dev_accuracy": 0.9642
     },
     {
       "tagset": "penn_fine_mapped",
       "k_transition": 1.0,
       "k_emission": 0.01,
       "rare_threshold": 1,
-      "dev_accuracy": 0.9641
+      "dev_accuracy": 0.9658
     },
     {
       "tagset": "penn_fine_mapped",
       "k_transition": 1.0,
       "k_emission": 0.01,
       "rare_threshold": 2,
-      "dev_accuracy": 0.9616
+      "dev_accuracy": 0.9638
     }
   ],
   "chosen": {
     "tagset": "penn_fine_mapped",
     "k_transition": 1.0,
-    "k_emission": 0.01,
+    "k_emission": 0.001,
     "rare_threshold": 1,
-    "dev_accuracy": 0.9641
+    "dev_accuracy": 0.9661
   },
   "test": {
     "my_hmm_viterbi": {
-      "tokens": 9697,
-      "accuracy": 0.9685,
+      "tokens": 9628,
+      "accuracy": 0.9674,
       "per_tag": {
         ".": {
-          "n": 1184,
+          "n": 1244,
           "accuracy": 1.0
         },
         "ADJ": {
-          "n": 666,
-          "accuracy": 0.8949
+          "n": 679,
+          "accuracy": 0.8792
         },
         "ADP": {
-          "n": 1001,
-          "accuracy": 0.972
+          "n": 1004,
+          "accuracy": 0.9791
         },
         "ADV": {
-          "n": 317,
-          "accuracy": 0.8896
+          "n": 303,
+          "accuracy": 0.8977
         },
         "CONJ": {
-          "n": 253,
-          "accuracy": 0.9921
+          "n": 260,
+          "accuracy": 0.9846
         },
         "DET": {
-          "n": 927,
-          "accuracy": 0.9957
+          "n": 881,
+          "accuracy": 0.9955
         },
         "NOUN": {
-          "n": 2974,
-          "accuracy": 0.965
+          "n": 2921,
+          "accuracy": 0.9706
         },
         "NUM": {
-          "n": 364,
-          "accuracy": 0.9918
+          "n": 380,
+          "accuracy": 0.9868
         },
         "PRON": {
-          "n": 286,
-          "accuracy": 0.9965
+          "n": 273,
+          "accuracy": 0.9963
         },
         "PRT": {
-          "n": 347,
-          "accuracy": 0.9769
+          "n": 303,
+          "accuracy": 0.9868
         },
         "VERB": {
-          "n": 1378,
-          "accuracy": 0.9637
+          "n": 1377,
+          "accuracy": 0.947
+        },
+        "X": {
+          "n": 3,
+          "accuracy": 0.0
         }
       },
       "known_words": {
-        "tokens": 9089,
-        "accuracy": 0.9745
+        "tokens": 8971,
+        "accuracy": 0.9748
       },
       "unknown_words": {
-        "tokens": 608,
-        "accuracy": 0.8799
+        "tokens": 657,
+        "accuracy": 0.8661
       },
       "top_confusions": [
         {
           "gold": "NOUN",
           "predicted": "ADJ",
-          "count": 83
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "NOUN",
-          "count": 42
-        },
-        {
-          "gold": "VERB",
-          "predicted": "NOUN",
-          "count": 34
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "VERB",
-          "count": 16
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "VERB",
-          "count": 14
-        },
-        {
-          "gold": "ADV",
-          "predicted": "ADJ",
-          "count": 13
-        },
-        {
-          "gold": "ADP",
-          "predicted": "ADV",
-          "count": 12
-        },
-        {
-          "gold": "VERB",
-          "predicted": "ADJ",
-          "count": 12
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "ADV",
-          "count": 11
-        },
-        {
-          "gold": "ADV",
-          "predicted": "ADP",
-          "count": 11
-        }
-      ],
-      "settings": {
-        "tagset": "penn_fine_mapped",
-        "k_transition": 1.0,
-        "k_emission": 0.01,
-        "rare_threshold": 1,
-        "dev_accuracy": 0.9641
-      },
-      "train_seconds": 0.2,
-      "tag_seconds": 0.21
-    },
-    "my_hmm_viterbi_universal_tags": {
-      "tokens": 9697,
-      "accuracy": 0.9539,
-      "per_tag": {
-        ".": {
-          "n": 1184,
-          "accuracy": 1.0
-        },
-        "ADJ": {
-          "n": 666,
-          "accuracy": 0.8754
-        },
-        "ADP": {
-          "n": 1001,
-          "accuracy": 0.965
-        },
-        "ADV": {
-          "n": 317,
-          "accuracy": 0.8959
-        },
-        "CONJ": {
-          "n": 253,
-          "accuracy": 0.9921
-        },
-        "DET": {
-          "n": 927,
-          "accuracy": 0.9698
-        },
-        "NOUN": {
-          "n": 2974,
-          "accuracy": 0.9479
-        },
-        "NUM": {
-          "n": 364,
-          "accuracy": 0.9918
-        },
-        "PRON": {
-          "n": 286,
-          "accuracy": 0.9965
-        },
-        "PRT": {
-          "n": 347,
-          "accuracy": 0.9568
-        },
-        "VERB": {
-          "n": 1378,
-          "accuracy": 0.9332
-        }
-      },
-      "known_words": {
-        "tokens": 9089,
-        "accuracy": 0.9601
-      },
-      "unknown_words": {
-        "tokens": 608,
-        "accuracy": 0.8618
-      },
-      "top_confusions": [
-        {
-          "gold": "NOUN",
-          "predicted": "ADJ",
-          "count": 117
-        },
-        {
-          "gold": "VERB",
-          "predicted": "NOUN",
-          "count": 65
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "NOUN",
-          "count": 48
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "VERB",
-          "count": 32
-        },
-        {
-          "gold": "DET",
-          "predicted": "ADP",
-          "count": 22
-        },
-        {
-          "gold": "VERB",
-          "predicted": "ADJ",
-          "count": 21
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "ADV",
-          "count": 17
-        },
-        {
-          "gold": "ADP",
-          "predicted": "DET",
-          "count": 16
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "VERB",
-          "count": 16
-        },
-        {
-          "gold": "ADP",
-          "predicted": "ADV",
-          "count": 13
-        }
-      ],
-      "settings": {
-        "tagset": "universal",
-        "k_transition": 1.0,
-        "k_emission": 0.01,
-        "rare_threshold": 1,
-        "dev_accuracy": 0.9469
-      }
-    },
-    "my_hmm_single_unk_ablation": {
-      "tokens": 9697,
-      "accuracy": 0.9479,
-      "per_tag": {
-        ".": {
-          "n": 1184,
-          "accuracy": 1.0
-        },
-        "ADJ": {
-          "n": 666,
-          "accuracy": 0.8529
-        },
-        "ADP": {
-          "n": 1001,
-          "accuracy": 0.975
-        },
-        "ADV": {
-          "n": 317,
-          "accuracy": 0.8391
-        },
-        "CONJ": {
-          "n": 253,
-          "accuracy": 0.9921
-        },
-        "DET": {
-          "n": 927,
-          "accuracy": 0.9935
-        },
-        "NOUN": {
-          "n": 2974,
-          "accuracy": 0.9516
-        },
-        "NUM": {
-          "n": 364,
-          "accuracy": 0.8297
-        },
-        "PRON": {
-          "n": 286,
-          "accuracy": 0.9965
-        },
-        "PRT": {
-          "n": 347,
-          "accuracy": 0.9769
-        },
-        "VERB": {
-          "n": 1378,
-          "accuracy": 0.9216
-        }
-      },
-      "known_words": {
-        "tokens": 9089,
-        "accuracy": 0.9674
-      },
-      "unknown_words": {
-        "tokens": 608,
-        "accuracy": 0.6562
-      },
-      "top_confusions": [
-        {
-          "gold": "NOUN",
-          "predicted": "ADJ",
-          "count": 96
-        },
-        {
-          "gold": "VERB",
-          "predicted": "NOUN",
-          "count": 68
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "NOUN",
-          "count": 53
-        },
-        {
-          "gold": "NUM",
-          "predicted": "ADJ",
-          "count": 32
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "VERB",
-          "count": 31
-        },
-        {
-          "gold": "VERB",
-          "predicted": "ADJ",
-          "count": 30
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "VERB",
-          "count": 22
-        },
-        {
-          "gold": "NUM",
-          "predicted": "NOUN",
-          "count": 17
-        },
-        {
-          "gold": "ADV",
-          "predicted": "ADJ",
-          "count": 15
-        },
-        {
-          "gold": "NUM",
-          "predicted": "VERB",
-          "count": 13
-        }
-      ]
-    },
-    "nltk_hidden_markov_model_tagger": {
-      "tokens": 9697,
-      "accuracy": 0.928,
-      "per_tag": {
-        ".": {
-          "n": 1184,
-          "accuracy": 1.0
-        },
-        "ADJ": {
-          "n": 666,
-          "accuracy": 0.8198
-        },
-        "ADP": {
-          "n": 1001,
-          "accuracy": 0.965
-        },
-        "ADV": {
-          "n": 317,
-          "accuracy": 0.858
-        },
-        "CONJ": {
-          "n": 253,
-          "accuracy": 0.9921
-        },
-        "DET": {
-          "n": 927,
-          "accuracy": 0.9709
-        },
-        "NOUN": {
-          "n": 2974,
-          "accuracy": 0.9102
-        },
-        "NUM": {
-          "n": 364,
-          "accuracy": 0.8956
-        },
-        "PRON": {
-          "n": 286,
-          "accuracy": 0.9965
-        },
-        "PRT": {
-          "n": 347,
-          "accuracy": 0.951
-        },
-        "VERB": {
-          "n": 1378,
-          "accuracy": 0.894
-        }
-      },
-      "known_words": {
-        "tokens": 9089,
-        "accuracy": 0.9631
-      },
-      "unknown_words": {
-        "tokens": 608,
-        "accuracy": 0.403
-      },
-      "top_confusions": [
-        {
-          "gold": "NOUN",
-          "predicted": "ADJ",
-          "count": 65
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "NUM",
           "count": 59
         },
         {
           "gold": "VERB",
           "predicted": "NOUN",
-          "count": 52
+          "count": 50
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "NOUN",
+          "count": 44
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "VERB",
+          "count": 26
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "VERB",
+          "count": 21
+        },
+        {
+          "gold": "VERB",
+          "predicted": "ADJ",
+          "count": 19
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "ADV",
+          "count": 10
+        },
+        {
+          "gold": "ADP",
+          "predicted": "ADV",
+          "count": 9
+        },
+        {
+          "gold": "ADP",
+          "predicted": "DET",
+          "count": 8
+        },
+        {
+          "gold": "ADV",
+          "predicted": "ADP",
+          "count": 8
+        }
+      ],
+      "settings": {
+        "tagset": "penn_fine_mapped",
+        "k_transition": 1.0,
+        "k_emission": 0.001,
+        "rare_threshold": 1,
+        "dev_accuracy": 0.9661
+      },
+      "train_seconds": 0.09,
+      "tag_seconds": 0.11
+    },
+    "my_hmm_viterbi_universal_tags": {
+      "tokens": 9628,
+      "accuracy": 0.9506,
+      "per_tag": {
+        ".": {
+          "n": 1244,
+          "accuracy": 1.0
+        },
+        "ADJ": {
+          "n": 679,
+          "accuracy": 0.8689
+        },
+        "ADP": {
+          "n": 1004,
+          "accuracy": 0.9612
+        },
+        "ADV": {
+          "n": 303,
+          "accuracy": 0.8944
+        },
+        "CONJ": {
+          "n": 260,
+          "accuracy": 0.9846
+        },
+        "DET": {
+          "n": 881,
+          "accuracy": 0.9591
+        },
+        "NOUN": {
+          "n": 2921,
+          "accuracy": 0.951
+        },
+        "NUM": {
+          "n": 380,
+          "accuracy": 0.9868
+        },
+        "PRON": {
+          "n": 273,
+          "accuracy": 0.9963
+        },
+        "PRT": {
+          "n": 303,
+          "accuracy": 0.967
+        },
+        "VERB": {
+          "n": 1377,
+          "accuracy": 0.9172
+        },
+        "X": {
+          "n": 3,
+          "accuracy": 0.0
+        }
+      },
+      "known_words": {
+        "tokens": 8971,
+        "accuracy": 0.9584
+      },
+      "unknown_words": {
+        "tokens": 657,
+        "accuracy": 0.8432
+      },
+      "top_confusions": [
+        {
+          "gold": "NOUN",
+          "predicted": "ADJ",
+          "count": 92
+        },
+        {
+          "gold": "VERB",
+          "predicted": "NOUN",
+          "count": 75
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "NOUN",
+          "count": 47
         },
         {
           "gold": "NOUN",
@@ -720,115 +509,354 @@
           "count": 44
         },
         {
-          "gold": "NOUN",
-          "predicted": "DET",
-          "count": 33
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "NOUN",
-          "count": 33
-        },
-        {
           "gold": "VERB",
-          "predicted": "ADP",
-          "count": 26
-        },
-        {
-          "gold": "ADJ",
-          "predicted": "NUM",
-          "count": 24
+          "predicted": "ADJ",
+          "count": 33
         },
         {
           "gold": "DET",
           "predicted": "ADP",
+          "count": 31
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "VERB",
+          "count": 26
+        },
+        {
+          "gold": "ADP",
+          "predicted": "DET",
           "count": 21
+        },
+        {
+          "gold": "ADP",
+          "predicted": "ADV",
+          "count": 17
         },
         {
           "gold": "ADJ",
           "predicted": "ADV",
-          "count": 20
+          "count": 15
         }
       ],
-      "trained_on": "universal tags",
-      "train_seconds": 0.11,
-      "tag_seconds": 1.46
+      "settings": {
+        "tagset": "universal",
+        "k_transition": 1.0,
+        "k_emission": 0.01,
+        "rare_threshold": 1,
+        "dev_accuracy": 0.9516
+      }
     },
-    "nltk_hidden_markov_model_tagger_fine_mapped": {
-      "tokens": 9697,
-      "accuracy": 0.9309,
+    "my_hmm_single_unk_ablation": {
+      "tokens": 9628,
+      "accuracy": 0.9492,
       "per_tag": {
         ".": {
-          "n": 1184,
-          "accuracy": 0.9983
+          "n": 1244,
+          "accuracy": 1.0
         },
         "ADJ": {
-          "n": 666,
-          "accuracy": 0.8078
+          "n": 679,
+          "accuracy": 0.8395
         },
         "ADP": {
-          "n": 1001,
-          "accuracy": 0.974
+          "n": 1004,
+          "accuracy": 0.9801
         },
         "ADV": {
-          "n": 317,
-          "accuracy": 0.8265
+          "n": 303,
+          "accuracy": 0.8515
         },
         "CONJ": {
-          "n": 253,
-          "accuracy": 0.9881
+          "n": 260,
+          "accuracy": 0.9846
         },
         "DET": {
-          "n": 927,
-          "accuracy": 0.9817
+          "n": 881,
+          "accuracy": 0.9932
         },
         "NOUN": {
-          "n": 2974,
-          "accuracy": 0.9183
+          "n": 2921,
+          "accuracy": 0.9589
         },
         "NUM": {
-          "n": 364,
-          "accuracy": 0.8571
+          "n": 380,
+          "accuracy": 0.8447
         },
         "PRON": {
-          "n": 286,
-          "accuracy": 0.9965
+          "n": 273,
+          "accuracy": 0.9963
         },
         "PRT": {
-          "n": 347,
-          "accuracy": 0.9625
+          "n": 303,
+          "accuracy": 0.9868
         },
         "VERB": {
-          "n": 1378,
-          "accuracy": 0.9057
+          "n": 1377,
+          "accuracy": 0.9143
+        },
+        "X": {
+          "n": 3,
+          "accuracy": 0.0
         }
       },
       "known_words": {
-        "tokens": 9089,
-        "accuracy": 0.9613
+        "tokens": 8971,
+        "accuracy": 0.968
       },
       "unknown_words": {
-        "tokens": 608,
-        "accuracy": 0.477
+        "tokens": 657,
+        "accuracy": 0.6925
+      },
+      "top_confusions": [
+        {
+          "gold": "NOUN",
+          "predicted": "ADJ",
+          "count": 74
+        },
+        {
+          "gold": "VERB",
+          "predicted": "NOUN",
+          "count": 73
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "NOUN",
+          "count": 64
+        },
+        {
+          "gold": "NUM",
+          "predicted": "ADJ",
+          "count": 32
+        },
+        {
+          "gold": "VERB",
+          "predicted": "ADJ",
+          "count": 32
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "VERB",
+          "count": 29
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "VERB",
+          "count": 29
+        },
+        {
+          "gold": "NUM",
+          "predicted": "NOUN",
+          "count": 16
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "NUM",
+          "count": 13
+        },
+        {
+          "gold": "ADV",
+          "predicted": "NOUN",
+          "count": 12
+        }
+      ]
+    },
+    "nltk_hidden_markov_model_tagger": {
+      "tokens": 9628,
+      "accuracy": 0.9202,
+      "per_tag": {
+        ".": {
+          "n": 1244,
+          "accuracy": 1.0
+        },
+        "ADJ": {
+          "n": 679,
+          "accuracy": 0.8041
+        },
+        "ADP": {
+          "n": 1004,
+          "accuracy": 0.9651
+        },
+        "ADV": {
+          "n": 303,
+          "accuracy": 0.868
+        },
+        "CONJ": {
+          "n": 260,
+          "accuracy": 0.9846
+        },
+        "DET": {
+          "n": 881,
+          "accuracy": 0.9603
+        },
+        "NOUN": {
+          "n": 2921,
+          "accuracy": 0.9035
+        },
+        "NUM": {
+          "n": 380,
+          "accuracy": 0.8763
+        },
+        "PRON": {
+          "n": 273,
+          "accuracy": 0.9963
+        },
+        "PRT": {
+          "n": 303,
+          "accuracy": 0.9571
+        },
+        "VERB": {
+          "n": 1377,
+          "accuracy": 0.8729
+        },
+        "X": {
+          "n": 3,
+          "accuracy": 0.0
+        }
+      },
+      "known_words": {
+        "tokens": 8971,
+        "accuracy": 0.9602
+      },
+      "unknown_words": {
+        "tokens": 657,
+        "accuracy": 0.3744
+      },
+      "top_confusions": [
+        {
+          "gold": "NOUN",
+          "predicted": "NUM",
+          "count": 60
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "VERB",
+          "count": 58
+        },
+        {
+          "gold": "VERB",
+          "predicted": "NOUN",
+          "count": 53
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "DET",
+          "count": 51
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "NOUN",
+          "count": 42
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "ADJ",
+          "count": 35
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "DET",
+          "count": 29
+        },
+        {
+          "gold": "DET",
+          "predicted": "ADP",
+          "count": 27
+        },
+        {
+          "gold": "VERB",
+          "predicted": "ADP",
+          "count": 25
+        },
+        {
+          "gold": "VERB",
+          "predicted": "ADJ",
+          "count": 23
+        }
+      ],
+      "trained_on": "universal tags",
+      "train_seconds": 0.07,
+      "tag_seconds": 0.7
+    },
+    "nltk_hidden_markov_model_tagger_fine_mapped": {
+      "tokens": 9628,
+      "accuracy": 0.9298,
+      "per_tag": {
+        ".": {
+          "n": 1244,
+          "accuracy": 0.9984
+        },
+        "ADJ": {
+          "n": 679,
+          "accuracy": 0.8115
+        },
+        "ADP": {
+          "n": 1004,
+          "accuracy": 0.9791
+        },
+        "ADV": {
+          "n": 303,
+          "accuracy": 0.8284
+        },
+        "CONJ": {
+          "n": 260,
+          "accuracy": 0.9846
+        },
+        "DET": {
+          "n": 881,
+          "accuracy": 0.9841
+        },
+        "NOUN": {
+          "n": 2921,
+          "accuracy": 0.9195
+        },
+        "NUM": {
+          "n": 380,
+          "accuracy": 0.8421
+        },
+        "PRON": {
+          "n": 273,
+          "accuracy": 0.989
+        },
+        "PRT": {
+          "n": 303,
+          "accuracy": 0.9703
+        },
+        "VERB": {
+          "n": 1377,
+          "accuracy": 0.8947
+        },
+        "X": {
+          "n": 3,
+          "accuracy": 0.0
+        }
+      },
+      "known_words": {
+        "tokens": 8971,
+        "accuracy": 0.9598
+      },
+      "unknown_words": {
+        "tokens": 657,
+        "accuracy": 0.5205
       },
       "top_confusions": [
         {
           "gold": "NOUN",
           "predicted": ".",
-          "count": 70
+          "count": 76
+        },
+        {
+          "gold": "VERB",
+          "predicted": "NOUN",
+          "count": 49
         },
         {
           "gold": "NOUN",
           "predicted": "ADJ",
-          "count": 53
+          "count": 42
         },
         {
           "gold": "ADJ",
-          "predicted": "NOUN",
-          "count": 40
-        },
-        {
-          "gold": "VERB",
           "predicted": "NOUN",
           "count": 36
         },
@@ -838,105 +866,104 @@
           "count": 35
         },
         {
-          "gold": "VERB",
-          "predicted": ".",
-          "count": 28
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "NUM",
-          "count": 23
-        },
-        {
           "gold": "ADJ",
           "predicted": "VERB",
-          "count": 22
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "DET",
-          "count": 22
+          "count": 33
         },
         {
           "gold": "NOUN",
           "predicted": "PRON",
+          "count": 30
+        },
+        {
+          "gold": "VERB",
+          "predicted": ".",
+          "count": 30
+        },
+        {
+          "gold": "NOUN",
+          "predicted": "NUM",
           "count": 20
+        },
+        {
+          "gold": "ADJ",
+          "predicted": "DET",
+          "count": 19
         }
       ],
       "trained_on": "Penn tags, mapped to universal"
     },
     "most_frequent_tag_baseline": {
-      "tokens": 9697,
-      "accuracy": 0.9274,
+      "tokens": 9628,
+      "accuracy": 0.9307,
       "per_tag": {
         ".": {
-          "n": 1184,
-          "accuracy": 0.9992
+          "n": 1244,
+          "accuracy": 1.0
         },
         "ADJ": {
-          "n": 666,
-          "accuracy": 0.7417
+          "n": 679,
+          "accuracy": 0.7452
         },
         "ADP": {
-          "n": 1001,
-          "accuracy": 0.988
+          "n": 1004,
+          "accuracy": 0.993
         },
         "ADV": {
-          "n": 317,
-          "accuracy": 0.7981
+          "n": 303,
+          "accuracy": 0.8482
         },
         "CONJ": {
-          "n": 253,
-          "accuracy": 0.9921
+          "n": 260,
+          "accuracy": 0.9846
         },
         "DET": {
-          "n": 927,
-          "accuracy": 0.9612
+          "n": 881,
+          "accuracy": 0.9489
         },
         "NOUN": {
-          "n": 2974,
-          "accuracy": 0.958
+          "n": 2921,
+          "accuracy": 0.9637
         },
         "NUM": {
-          "n": 364,
-          "accuracy": 0.8077
+          "n": 380,
+          "accuracy": 0.8158
         },
         "PRON": {
-          "n": 286,
-          "accuracy": 0.9965
+          "n": 273,
+          "accuracy": 0.9963
         },
         "PRT": {
-          "n": 347,
-          "accuracy": 0.9712
+          "n": 303,
+          "accuracy": 0.9802
         },
         "VERB": {
-          "n": 1378,
-          "accuracy": 0.8469
+          "n": 1377,
+          "accuracy": 0.8504
+        },
+        "X": {
+          "n": 3,
+          "accuracy": 0.0
         }
       },
       "known_words": {
-        "tokens": 9089,
-        "accuracy": 0.9554
+        "tokens": 8971,
+        "accuracy": 0.9628
       },
       "unknown_words": {
-        "tokens": 608,
-        "accuracy": 0.5082
+        "tokens": 657,
+        "accuracy": 0.4932
       },
       "top_confusions": [
         {
           "gold": "VERB",
           "predicted": "NOUN",
-          "count": 190
+          "count": 192
         },
         {
           "gold": "ADJ",
           "predicted": "NOUN",
-          "count": 151
-        },
-        {
-          "gold": "NOUN",
-          "predicted": "ADJ",
-          "count": 78
+          "count": 149
         },
         {
           "gold": "NUM",
@@ -945,35 +972,72 @@
         },
         {
           "gold": "NOUN",
+          "predicted": "ADJ",
+          "count": 55
+        },
+        {
+          "gold": "NOUN",
           "predicted": "VERB",
-          "count": 40
+          "count": 45
         },
         {
           "gold": "DET",
           "predicted": "ADP",
-          "count": 34
+          "count": 43
         },
         {
           "gold": "ADV",
           "predicted": "ADJ",
-          "count": 24
-        },
-        {
-          "gold": "ADV",
-          "predicted": "NOUN",
-          "count": 18
-        },
-        {
-          "gold": "ADV",
-          "predicted": "ADP",
           "count": 14
         },
         {
           "gold": "ADJ",
-          "predicted": "VERB",
+          "predicted": "ADV",
           "count": 13
+        },
+        {
+          "gold": "ADV",
+          "predicted": "NOUN",
+          "count": 13
+        },
+        {
+          "gold": "ADV",
+          "predicted": "ADP",
+          "count": 11
         }
       ]
+    }
+  },
+  "test_known_vs_unknown": {
+    "my_hmm_viterbi": {
+      "all": 0.9674,
+      "known": 0.9748,
+      "unknown": 0.8661
+    },
+    "my_hmm_viterbi_universal_tags": {
+      "all": 0.9506,
+      "known": 0.9584,
+      "unknown": 0.8432
+    },
+    "my_hmm_single_unk_ablation": {
+      "all": 0.9492,
+      "known": 0.968,
+      "unknown": 0.6925
+    },
+    "nltk_hidden_markov_model_tagger": {
+      "all": 0.9202,
+      "known": 0.9602,
+      "unknown": 0.3744
+    },
+    "nltk_hidden_markov_model_tagger_fine_mapped": {
+      "all": 0.9298,
+      "known": 0.9598,
+      "unknown": 0.5205
+    },
+    "most_frequent_tag_baseline": {
+      "all": 0.9307,
+      "known": 0.9628,
+      "unknown": 0.4932
     }
   },
   "examples": {

@@ -108,3 +108,34 @@ def test_my_viterbi_beats_nltk_hmm_and_baseline_on_the_same_split():
            for name, t in (("mine", mine), ("nltk", nltk_hmm), ("baseline", base))}
     assert acc["mine"] > acc["nltk"] and acc["mine"] > acc["baseline"]
     assert acc["mine"] > 0.93
+
+
+def test_unique_sentences_keeps_the_first_copy_and_ignores_tags():
+    from smm.models.hmm_pos import split_sentences, unique_sentences
+    a = [("who", "PRON"), ("?", ".")]
+    sents = [a, [("the", "DET"), ("crew", "NOUN")], [("who", "WP"), ("?", ".")]]   # same words, other tags
+    assert unique_sentences(sents) == sents[:2]
+    many = [[(f"w{i}", "NOUN")] for i in range(50)] * 2                         # every sentence twice
+    train, dev, test = split_sentences(many)
+    assert len(train) + len(dev) + len(test) == 50
+    assert not {s[0][0] for s in test} & {s[0][0] for s in train}
+
+
+def test_no_test_sentence_appears_in_training_and_both_tagsets_share_the_split():
+    """The real Treebank split used in reports/hmm_pos_results.json."""
+    pytest.importorskip("nltk")
+    from smm.models import hmm_pos as h
+    try:
+        fine = h.load_treebank_fine()
+    except LookupError:
+        pytest.skip("run: python -m nltk.downloader treebank universal_tagset")
+    universal = h.to_universal(fine, h.universal_map(fine))
+    words = lambda s: tuple(w for w, _ in s)  # noqa: E731
+    split_f, split_u = h.split_sentences(fine), h.split_sentences(universal)
+    for part_f, part_u in zip(split_f, split_u):                 # identical sentences, in the same order
+        assert [words(s) for s in part_f] == [words(s) for s in part_u]
+    train, dev, test = split_u
+    in_train = {words(s) for s in train}
+    assert not any(words(s) in in_train for s in test)
+    assert not any(words(s) in in_train for s in dev)
+    assert not {words(s) for s in test} & {words(s) for s in dev}

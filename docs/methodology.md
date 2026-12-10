@@ -430,8 +430,9 @@ and the nouns and noun phrases are added to English mentions as `pos_nouns` and 
 
 **Model.** Hidden states are POS tags, observations are words. Written from scratch with numpy:
 * *Training* counts tag → tag transitions (with START and END states) and tag → word emissions on the
-  NLTK sample of the Penn Treebank (3,914 Wall Street Journal sentences, 94,084 tokens, traces removed),
-  split 80/10/10 by a seeded shuffle of the sentences.
+  NLTK sample of the Penn Treebank (3,914 Wall Street Journal sentences, 94,084 tokens, traces removed).
+  The 11 sentences that occur twice (e.g. "Who 's telling the truth ?") are kept once, then the 3,903
+  sentences are split 80/10/10 by a seeded shuffle: 3,123 train, 390 dev, 390 test.
 * *Smoothing:* add-k on transitions and emissions, so an unseen pair gets a small probability instead
   of zero; k is tuned on the dev set.
 * *Unknown words:* words seen only once in training are replaced by a class: capitalised,
@@ -441,30 +442,60 @@ and the nouns and noun phrases are added to English mentions as `pos_nouns` and 
 * *Decoding:* Viterbi in **log space** (sums of log-probabilities instead of products, which would
   underflow to 0 on long sentences), with back-pointers to recover the best tag sequence.
 * *Tag set:* trained on the 45 fine Penn tags and mapped to the 12 universal tags afterwards. This was
-  chosen on dev (96.4% against 94.7% when training on universal tags directly): the fine tags keep
+  chosen on dev (96.6% against 95.2% when training on universal tags directly): the fine tags keep
   apart words the universal set merges (PRP "he" and PRP$ "my" are both PRON), which gives better
   transitions.
 * *Social media text:* a "." is added to texts without final punctuation before tagging (Treebank
   sentences nearly always end with one; without it "crew were friendly" tagged "friendly" as "."), and
   curly apostrophes are normalised.
 
-**Results (test set, 9,697 tokens, 6.3% unknown; `reports/hmm_pos_results.json`).** All taggers are
-trained and tested on the same split:
+**Same split, train only.** All taggers get exactly the same sentences: the fine-tag and universal
+versions of the corpus are split by the same seeded permutation, and `run_hmm.py` checks that each
+split holds the same word sequences in both. Every model is fitted on the train split only: my HMM's
+vocabulary, transition and emission counts, NLTK's tagger and the baseline's word → tag table. The dev
+split is used only to choose the settings, the test split only to score. No test or dev sentence occurs
+in train; a test checks this on the real split (`tests/test_hmm_pos.py`). (Before 11 Dec one test
+sentence, "Who 's telling the truth ?", was also in train because the corpus repeats it; removing repeats
+changed the split, and the numbers below are from the new one.)
 
-| Tagger | Accuracy | On unknown words |
-|---|---|---|
-| **Our HMM** (fine tags → universal, k = 1.0 / 0.01) | **96.85%** | **88.0%** |
-| Our HMM trained on universal tags | 95.39% | |
-| Our HMM with one `<unk>` class (ablation) | 94.79% | |
-| NLTK `HiddenMarkovModelTagger` | 92.80% | 40.3% |
-| NLTK `HiddenMarkovModelTagger`, fine tags mapped | 93.09% | |
-| Most-frequent-tag baseline | 92.74% | |
+**Results (test set, 390 sentences, 9,628 tokens; `reports/hmm_pos_results.json`).** A word is
+*known* if it occurs (lower-cased) in the training sentences, otherwise *unknown* (out of vocabulary):
+9,628 − 657 = 8,971 known and 657 unknown tokens (6.8%). The same definition is used for every tagger.
 
-The unknown-word classes are the largest gain (94.8% → 96.9%): NLTK's tagger has no special handling
-for unseen words and gets 40% of them right. On the mentions, 94% of English rows get at least one noun
-and 74% at least one noun phrase; the most frequent phrases are "business class", "first class",
-"cabin crew" and "customer service", and for Etihad also "premier league" and "man city"
-(its sponsorship of Manchester City).
+| Tagger | All words | Known words | Unknown words |
+|---|---|---|---|
+| **My HMM** (fine tags → universal, k = 1.0 / 0.001) | **96.74%** | **97.48%** | **86.61%** |
+| My HMM trained on universal tags | 95.06% | 95.84% | 84.32% |
+| My HMM, one `<unk>` symbol for all unknown words (ablation) | 94.92% | 96.80% | 69.25% |
+| NLTK `HiddenMarkovModelTagger` (universal tags) | 92.02% | 96.02% | 37.44% |
+| NLTK `HiddenMarkovModelTagger`, fine tags mapped | 92.98% | 95.98% | 52.05% |
+| Most-frequent-tag baseline | 93.07% | 96.28% | 49.32% |
+
+**Why mine scores higher.** Almost all of the gap is on unknown words. On known words all taggers are
+close (96.0–97.5%): a word seen in training mostly has one usual tag, and even the baseline that ignores
+context gets 96.3%. On unknown words my HMM gets 86.6% against NLTK's 37.4%, for two reasons:
+1. *What the model knows about a new word.* NLTK's tagger smooths emissions with Lidstone (add 0.1)
+   over the training vocabulary, so an unseen word gets almost the same tiny probability under every
+   tag, and the tag is decided by the neighbouring tags alone. Of the 657 unknown test words, 98% are
+   nouns, verbs, adjectives or numbers, but NLTK tags 213 of them as determiners (108), prepositions,
+   pronouns, punctuation, conjunctions or particles: tags that never take new words.
+   My HMM trains a real emission distribution for unknown words: words seen only once in training are
+   replaced by an "unknown" symbol, so the model learns which tags new words actually take. The
+   ablation shows this alone lifts unknown-word accuracy from 37% (NLTK) to 69%.
+2. *The word's shape.* The unknown symbol is split into classes (capitalised, number, hyphenated,
+   suffixes such as `-ing`, `-ed`, `-ly`, `-tion`), so an unseen capitalised word is guessed as a proper noun and
+   an unseen word ending in "-ing" as a verb form: 69% → 87%.
+On known words, the gain comes from training on the 45 fine Penn tags and mapping the result to the
+universal tags (97.5% against 95.8% when trained on universal tags directly): fine tags keep apart
+words the universal set merges (PRP "he" and PRP$ "my" are both PRON), which makes the tag-to-tag
+transitions more informative. Trained on universal tags, my HMM is about level with NLTK on known words
+(95.8% vs 96.0%), so the two implementations are comparable when given the same information.
+
+On the mentions, 94% of English rows get at least one noun and 73% at least one noun phrase. The most
+frequent phrases are "first class", "business class", "premium economy", "best airline", "customer
+service", "cabin crew" and "worst app", and for Etihad also "premier league" and "man city" (its
+sponsorship of Manchester City). Retraining on the new split changed the nouns of 20% of English rows
+(mostly one word more or less), a sign of how much a tagger trained on news varies on social-media text.
 
 **Limits.** Trained on 1980s financial news, not social media: words like "app" or "lol" and missing
 capital letters hurt it (the domain gap). Arabic is not covered: NLTK has no Arabic tagged corpus, and

@@ -249,8 +249,23 @@ def load_treebank_universal() -> list[list[tuple[str, str]]]:
     return to_universal(fine, universal_map(fine))
 
 
+def unique_sentences(sentences):
+    """Drop sentences whose words repeat an earlier sentence (the Treebank sample has 11, e.g.
+    "Who 's telling the truth ?"), so the same sentence can never be in both train and test.
+    Keyed on the words only, so the fine-tag and universal-tag versions keep the same sentences."""
+    seen, out = set(), []
+    for s in sentences:
+        key = tuple(w for w, _ in s)
+        if key not in seen:
+            seen.add(key)
+            out.append(s)
+    return out
+
+
 def split_sentences(sentences, seed: int = 42, dev: float = 0.1, test: float = 0.1):
-    """Shuffle once with a fixed seed, then 80% train / 10% development / 10% test."""
+    """Remove repeated sentences, shuffle once with a fixed seed, then 80% train / 10% development /
+    10% test. Any tagger given the same sentence list gets exactly the same three splits."""
+    sentences = unique_sentences(sentences)
     order = np.random.default_rng(seed).permutation(len(sentences))
     n_test, n_dev = int(round(len(sentences) * test)), int(round(len(sentences) * dev))
     pick = lambda idx: [sentences[i] for i in idx]  # noqa: E731

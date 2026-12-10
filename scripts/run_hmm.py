@@ -37,6 +37,21 @@ def main() -> None:
     # The same seeded permutation for both versions, so the sentences in each split are identical.
     data = {"universal": h.split_sentences(universal), "penn_fine_mapped": h.split_sentences(fine)}
     train, dev, test = data["universal"]                       # gold labels are always universal
+    # Checks written to the report: both versions hold the same sentences in each split, and no
+    # dev/test sentence is also a training sentence. Every model below is fitted on `train` only
+    # (its vocabulary and probabilities); dev is used only to choose settings, test only to score.
+    words = lambda sent: tuple(w for w, _ in sent)  # noqa: E731
+    train_set = {words(x) for x in train}
+    checks = {"duplicate_sentences_removed": len(universal) - len(h.unique_sentences(universal)),
+              "same_sentences_for_both_tagsets": all(
+                  [words(a) for a in data["universal"][i]] == [words(b) for b in data["penn_fine_mapped"][i]]
+                  for i in range(3)),
+              "dev_sentences_in_train": sum(words(x) in train_set for x in dev),
+              "test_sentences_in_train": sum(words(x) in train_set for x in test),
+              "fitted_on": "train only (vocabulary, transition and emission counts, baseline tags); "
+                           "dev only for tuning; test only for scoring",
+              "known_word": "a test word (lower-cased) that occurs in train; otherwise unknown (OOV)"}
+    assert checks["same_sentences_for_both_tagsets"] and not checks["test_sentences_in_train"]
     known = {w.lower() for s in train for w, _ in s}
 
     def make(tagset, kt, ke, rare):
@@ -105,13 +120,16 @@ def main() -> None:
                                 "Bird, S., Klein, E. & Loper, E. (2009). Natural Language Processing with Python. "
                                 "O'Reilly (NLTK)."],
                    "sentences": len(universal), "tokens": sum(len(s) for s in universal),
-                   "removed": "-NONE- empty elements (traces such as *T*-1)",
+                   "removed": "-NONE- empty elements (traces such as *T*-1); repeated sentences before splitting",
                    "output_tags": sorted(set(mapping.values()))},
         "split": {"seed": 42, "rule": "one seeded shuffle of the sentences, then 80/10/10", "train_sentences": len(train), "dev_sentences": len(dev), "test_sentences": len(test),
-                  "test_tokens": sum(len(s) for s in test),
+                  "test_tokens": sum(len(s) for s in test), "checks": checks,
                   "test_unknown_token_share": round(sum(w.lower() not in known for s in test for w, _ in s)
                                                     / sum(len(s) for s in test), 4)},
         "tuning_on_dev": tuning, "chosen": best, "test": results,
+        "test_known_vs_unknown": {name: {"all": r["accuracy"], "known": r["known_words"]["accuracy"],
+                                         "unknown": r["unknown_words"]["accuracy"]}
+                                  for name, r in results.items()},
         "examples": {e: h.tag_text(mine, e) for e in examples},
         "arabic": ("not covered: NLTK has no Arabic tagged corpus, and Arabic words must be segmented "
                    "first (article + noun + pronoun in one written word); Arabic rows get empty POS columns"),
