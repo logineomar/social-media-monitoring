@@ -212,7 +212,7 @@ the same number of rows by design. Use measures that aren't capped:
 
 | Measure | Where | Why it's fair |
 |---|---|---|
-| **Views of the top videos** | `brand_metrics.csv`: `top_videos_views` (one row per search), summed per brand and day | Same day, same searches, same number of videos (15 per search) for every brand. **Don't** sum `view_count` over the videos in `mentions.csv`: the dataset collects different videos on different days, so the brand collected most often would win |
+| **Views of the top videos** | `brand_metrics.csv`: `top_videos_views_relevant` (one row per search, without videos about another airline that the search also returned), summed per brand and day. `top_videos_views` is the same with every result | Same day, same searches, same number of videos (15 per search) for every brand. **Don't** sum `view_count` over the videos in `mentions.csv`: the dataset collects different videos on different days, so the brand collected most often would win |
 | **Store ratings** | `brand_metrics.csv`: `ratings_count` (App Store per country, Google Play) | The stores' own totals, not a sample |
 | **YouTube search volume** | `brand_metrics.csv`: `search_total_results` | YouTube's own estimate, but it **stops at 1,000,000**, so it only separates brands on the narrower Arabic searches |
 | **News articles per day** | `kind == "article"`, count per brand per `created_at` day | Fair once collection has run for a while: each daily run picks up that day's new articles, which stay well under the 100 cap |
@@ -254,7 +254,7 @@ three neural models use the same tokens, vocabulary (built on train only) and sp
 |---|---|---|---|
 | `data/model_ready/skytrax` | `label` (0 negative, 1 neutral, 2 positive), `label_binary` | 301 | 1,142 / 194 / 360 |
 | `data/model_ready/appstore` | `label` | 78 | 4,534 / 984 / 1,055 |
-| `data/model_ready/mentions` | none (MT) | 58 | 15,296 / 3,646 / 3,729 |
+| `data/model_ready/mentions` | none (MT) | 58 | 15,345 / 3,646 / 3,729 |
 
 ```python
 import torch

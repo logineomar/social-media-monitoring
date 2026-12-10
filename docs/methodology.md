@@ -40,7 +40,9 @@ Arabic-speaking viewers.
 5. Besides mentions, each run appends **volume metrics** that are not samples to
    `data/processed/brand_metrics.csv`: each app's total ratings count and average rating (App Store per
    country, Google Play), Google Play installs, and YouTube's estimated number of matching videos per
-   search. These are what share of voice is measured on (section 5).
+   search. These are what share of voice is measured on (section 5). `preprocess.py` adds
+   `top_videos_views_relevant`, the same views without the videos the relevance filter rejected for
+   that brand (section 8).
 6. Collection runs **daily** (Windows Task Scheduler, `scripts/run_daily.ps1`, 21:00), followed by
    preprocessing. Each run adds new raw files; preprocessing merges all runs and removes repeats, so
    the dataset grows into a time series for spike detection.
@@ -260,8 +262,8 @@ splits so both copies always land in the same split (`reports/news_duplicates.js
 | Raw records | 83,745 | 29,906 | 24,249 |
 | After removing repeat collections (same id) | 16,614 | 12,791 | 11,431 |
 | After quality filters (empty, < 2 tokens, other language, before 2025) | 11,369 | 8,123 | 7,265 |
-| After the relevance filter | 10,372 | 6,941 | 6,779 |
-| Final (after removing duplicate texts) | **9,494** | **6,602** | **6,624** |
+| After the relevance filter | 10,421 | 6,941 | 6,779 |
+| Final (after removing duplicate texts) | **9,543** | **6,602** | **6,624** |
 | Kept, of unique posts | 57% | 52% | 58% |
 
 Raw records include every daily re-collection of the same post (Emirates has been collected more
@@ -269,9 +271,9 @@ often), so the share kept is measured against unique posts. The largest single l
 **Emirates App Store: 1,757 unique reviews, 254 kept**. Apple's feed returns the 500 most recent reviews
 per country, and for the Emirates app most of them were posted before `min_date` (2025-01-01).
 
-**Dataset after all changes:** 22,720 clean mentions (Emirates 9,494, Qatar Airways 6,602, Etihad
-6,624); 15,109 YouTube comments and replies, 6,574 app reviews, 862 news items, 175 videos; 18,914
-English, 3,792 Arabic. 908 comments are by the video's own channel (`is_creator`).
+**Dataset after all changes (11 Dec 2026):** 22,769 clean mentions (Emirates 9,543, Qatar Airways
+6,602, Etihad 6,624); 15,156 YouTube comments and replies, 6,574 app reviews, 862 news items, 177
+videos; 18,917 English, 3,838 Arabic. 913 comments are by the video's own channel (`is_creator`).
 Exploratory figures and tables: `reports/eda_summary.md`.
 
 ## 7. Splits, privacy, snapshot and model-ready data
@@ -283,7 +285,7 @@ into a larger one; merging freely chained 10,230 rows into one group through gen
 "thank you"). Each group's split comes from a SHA-1 hash of its key with a fixed seed text, 70/15/15,
 so it is identical on every run and computer, and new data never moves old rows. The remaining 49
 copies of a text in a later split are flagged `text_in_earlier_split` and left out of val/test
-in the model-ready data. Result: train 15,296, val 3,674, test 3,750; 0 groups and 0 texts in two splits.
+in the model-ready data. Result: train 15,345, val 3,674, test 3,750; 0 groups and 0 texts in two splits.
 
 **Pseudonymisation (`smm/privacy.py`).** Real user names stay in `data/raw/` on one laptop. Every
 committed file has `author_hash` (salted SHA-256, 16 hex characters) instead of `author`, and other
@@ -337,6 +339,32 @@ contains the brand word ("United Arab Emirates", "Emirates ID"). Changes in `con
 
 Effect: clean mentions 21,918 → 22,720 (+802), rejected 3,394 → 2,592, Arabic mentions 3,139 → 3,792,
 and hard negatives wrongly kept by the rules 98 → 34 of 1,131.
+
+**Second change (11 Dec 2026), after checking an off-brand video.** Lujayn found comments of an
+Emirates first-class video ("تجربتي على الدرجة الأولى في احلى و اغلى مقعد في الطيران الاماراتي") under
+brand Etihad. Cause: Etihad's Arabic YouTube searches (`تجربة طيران الاتحاد`, `درجة رجال الأعمال طيران
+الاتحاد`) returned it, because YouTube search matches loosely, and the collector stores every result
+under the brand that searched. The filter rejected it for Etihad correctly (its text names only Emirates),
+so none of its rows are in `mentions.csv` for Etihad; its 297 rows are in `rejected.csv` as Etihad
+negatives. **`rejected.csv` therefore includes comments of other airlines' videos and of videos comparing
+several airlines** (about 1,600 of its YouTube rows); for that brand they are correctly "not about the
+brand". A review of all ten videos rejected for some brand found:
+* one wrongly rejected Emirates video spelled `الامارتية` (a common misspelling, without ي): the phrase
+  `الإمارتية` was added (all 5 texts in the data containing it are about the airline);
+* the Emirates Flight Training Academy, owned by the airline, now counts as Emirates:
+  `emirates flight training academy`, `أكاديمية الإمارات لتدريب الطيارين`, `أكاديمية الإمارات للطيران`;
+* two Qatar Airways search results that never name the airline they show ("افضل درجة رجال اعمال
+  بالعالم؟", "I Tried The World's #1 Business Class Seat") stay rejected.
+
+Effect: Emirates YouTube rows after the relevance filter 7,357 → 7,406, final 7,020 → 7,069 (+49: two
+videos with 34 comments and 13 replies); no row was removed; rejected rows 2,592 → 2,543.
+
+**Views share without off-brand videos.** `top_videos_views` sums the views of every result of a
+search, so the Emirates video above (1.2 million views) counted for Etihad. `smm/views.py` adds
+`top_videos_views_relevant` to `brand_metrics.csv`: the same sum without the videos rejected for that
+brand, computed by `preprocess.py` for every search of every run (it reproduces all 30 existing
+`top_videos_views` values when nothing is left out). The old metric is kept. On the latest run (8 Dec)
+the shares hardly change: Emirates 39.6% → 39.3%, Qatar Airways 54.3% → 54.9%, Etihad 6.1% → 5.8%.
 
 **Hard negatives (`smm/hard_negatives.py`).** The relevance filter is only ever shown texts found by
 airline searches, so the data has few examples of the brand words used in another sense. 29 searches
@@ -449,19 +477,19 @@ get empty POS columns.
 lists; a GRU can learn from context, e.g. that "Emirates" next to "Arsenal" or "stadium" is not the
 airline.
 
-**Data.** 6,768 rows whose label comes from the text itself: kept rows whose own text names the brand
+**Data.** 6,722 rows whose label comes from the text itself: kept rows whose own text names the brand
 (`relevance_basis = own_text`, label 1), rows the rules rejected (label 0) and the hard negatives
 (true labels). Comments kept only because of their video, and app reviews, are left out: their label
 depends on context the model cannot see. Splits are the leakage-safe ones; the gold rows and their
 groups are removed from val. Each text starts with a brand marker token (`<brand_etihad>`), because the
-same text can be about one brand and not another. Before training, the data was checked for size: 3,422
-own-text rows and 3,341 negatives, above the 1,000 / 200 minimum agreed in advance.
+same text can be about one brand and not another. Before training, the data was checked for size: 3,425
+own-text rows and 3,292 negatives, above the 1,000 / 200 minimum agreed in advance.
 
 **Model.** Embedding (64) → one bidirectional GRU layer (64 per direction) → the final hidden states of
-both directions (128) → dropout 0.3 → linear → one logit; 536,001 parameters. Padding is skipped with
+both directions (128) → dropout 0.3 → linear → one logit; 533,313 parameters (the vocabulary is built on train). Padding is skipped with
 `pack_padded_sequence`. Training: binary cross-entropy with a positive-class weight (negatives :
 positives in train), Adam (learning rate 0.001), batches of 64, at most 15 epochs, early stopping on
-validation F1 with patience 3 (best epoch 13). Fixed seeds and deterministic algorithms: two runs give
+validation F1 with patience 3 (best epoch 12). Fixed seeds and deterministic algorithms: two runs give
 the same weights. About 2 minutes on a laptop CPU.
 
 **Baselines.** A *context-only* baseline predicts the majority label of the row's brand × source ×
@@ -474,27 +502,32 @@ evaluation set above measures them against independent labels.
 
 | F1 (positive = about the airline) | GRU | Context baseline | Keyword baseline |
 |---|---|---|---|
-| Overall | **0.959** | 0.841 | 0.863 |
-| YouTube | **0.955** | 0.927 | 0.948 |
-| Google News | **0.951** | 0.343 | 0.627 |
-| NewsAPI | 0.818 | 0.571 | **0.947** |
-| Google Play | 0.986 | 1.000 | 0.995 |
+| Overall | **0.970** | 0.841 | 0.863 |
+| YouTube | **0.970** | 0.927 | 0.948 |
+| Google News | **0.965** | 0.343 | 0.627 |
+| NewsAPI | 0.750 | 0.571 | **0.947** |
+| Google Play | 0.995 | 1.000 | 0.995 |
 | App Store | 0.982 | 1.000 | 1.000 |
-| English | **0.963** | 0.879 | 0.904 |
-| Arabic | **0.919** | 0.179 | 0.590 |
+| English | **0.970** | 0.879 | 0.904 |
+| Arabic | **0.968** | 0.179 | 0.590 |
 
 The GRU's advantage is on news and Arabic text, where the brand word is ambiguous; app reviews are
 almost all positive, so any method scores high there. NewsAPI has only a few test rows, so its score is
 unreliable.
 
-On the **193 test hard negatives (true labels)**, the GRU is right on 91.2% of rows and the rules on
-94.3%: the GRU wrongly keeps 17 texts and the rules 11, many of them Arsenal comments that use
-"the Emirates" for the stadium. The rules already include these exclusions by hand; the GRU learns
-them only from the few examples it has seen.
+On the **193 test hard negatives (true labels)**, the GRU is right on 95.9% of rows and the rules on
+94.3%: the GRU wrongly keeps 8 texts and the rules 11, many of them Arsenal comments that use
+"the Emirates" for the stadium.
+
+**Stability.** Before the 11 Dec rule change (49 more own-text and 49 fewer rejected rows, out of
+6,768), the same model and seed gave test F1 0.959 and 91.2% on the hard negatives (the GRU then wrongly
+kept 17, more than the rules). A change this small moving the result by 1–5 points shows that one
+training run is not a precise estimate: differences of a few points between the GRU and the rules
+should not be over-read. Averaging several seeds would give a firmer number.
 
 **Limits.** Labels for training are mostly the rules' own decisions, so the GRU can at best copy the
 rules, including their mistakes; the evaluation set compares both with separate labels. The model is
-small and trained on 5,406 rows; Arabic has fewer examples.
+small and trained on 5,360 rows; Arabic has fewer examples.
 
 ## 11. Ethics and data use
 

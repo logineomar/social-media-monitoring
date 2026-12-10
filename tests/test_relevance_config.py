@@ -49,3 +49,18 @@ def test_ignore_phrase_does_not_hide_a_real_mention():
                                           ("Etihad", "رحلات الاتحاد")])
 def test_dropped_risky_phrases_are_not_in_config(brand, phrase):
     assert phrase not in RULES[brand]["must_contain_any"]
+
+
+@pytest.mark.parametrize("text", [
+    "التجربة كاملة لدرجة رجال الاعمال. الامارتية. البزنس كلاس",      # common misspelling, no ي
+    "الدرجة الأولى حق الإمارتية احسن من القطرية",
+    "أكاديمية الإمارات لتدريب الطيارين: من الحلم إلى قمرة القيادة",  # owned by the airline
+    "Graduation day at the Emirates Flight Training Academy",
+])
+def test_added_emirates_phrases(text):
+    assert keeps("Emirates", text)
+
+
+def test_added_phrases_are_emirates_only():
+    assert not keeps("Etihad", "الدرجة الأولى حق الإمارتية")
+    assert not keeps("Qatar Airways", "أكاديمية الإمارات لتدريب الطيارين")

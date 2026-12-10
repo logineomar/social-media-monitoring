@@ -182,7 +182,11 @@
         "طيران الإماراتية",
         "الخطوط الإماراتية",
         "طيران الإمارتية",
-        "flyemirates"
+        "الإمارتية",
+        "flyemirates",
+        "emirates flight training academy",
+        "أكاديمية الإمارات لتدريب الطيارين",
+        "أكاديمية الإمارات للطيران"
       ],
       "exclude_if_contains": [
         "team emirates",

@@ -13,18 +13,18 @@
     "threshold": 0.5
   },
   "seed": 42,
-  "n_parameters": 536001,
-  "vocab_size": 7593,
+  "n_parameters": 533313,
+  "vocab_size": 7551,
   "max_len": 70,
-  "best_epoch": 13,
+  "best_epoch": 12,
   "data": {
-    "rows": 6768,
-    "negatives": 3341,
+    "rows": 6722,
+    "negatives": 3292,
     "by_split_and_label": {
       "test/0": 240,
       "test/1": 666,
-      "train/0": 2941,
-      "train/1": 2465,
+      "train/0": 2892,
+      "train/1": 2468,
       "val/0": 160,
       "val/1": 296
     },
@@ -36,152 +36,152 @@
       "news_rss/1": 791,
       "newsapi/0": 88,
       "newsapi/1": 68,
-      "youtube/0": 2086,
-      "youtube/1": 1613
+      "youtube/0": 2037,
+      "youtube/1": 1616
     },
     "by_origin": {
-      "kept_own_text": 3422,
-      "rejected": 2260,
+      "kept_own_text": 3425,
+      "rejected": 2211,
       "hard_negative": 1086
     }
   },
   "history": [
     {
       "epoch": 1,
-      "train_loss": 0.5362,
-      "val_f1": 0.8822,
-      "val_precision": 0.8792,
-      "val_recall": 0.8851,
-      "seconds": 5.5
+      "train_loss": 0.5315,
+      "val_f1": 0.8671,
+      "val_precision": 0.8986,
+      "val_recall": 0.8378,
+      "seconds": 5.3
     },
     {
       "epoch": 2,
-      "train_loss": 0.2129,
-      "val_f1": 0.9398,
-      "val_precision": 0.9579,
-      "val_recall": 0.9223,
-      "seconds": 4.9
+      "train_loss": 0.2271,
+      "val_f1": 0.9465,
+      "val_precision": 0.9682,
+      "val_recall": 0.9257,
+      "seconds": 5.5
     },
     {
       "epoch": 3,
-      "train_loss": 0.135,
-      "val_f1": 0.9293,
-      "val_precision": 0.9741,
-      "val_recall": 0.8885,
-      "seconds": 5.1
+      "train_loss": 0.1437,
+      "val_f1": 0.9388,
+      "val_precision": 0.9452,
+      "val_recall": 0.9324,
+      "seconds": 5.4
     },
     {
       "epoch": 4,
-      "train_loss": 0.0975,
-      "val_f1": 0.9463,
-      "val_precision": 0.9715,
-      "val_recall": 0.9223,
-      "seconds": 5.0
-    },
-    {
-      "epoch": 5,
-      "train_loss": 0.0731,
+      "train_loss": 0.1019,
       "val_f1": 0.9521,
       "val_precision": 0.9653,
       "val_recall": 0.9392,
+      "seconds": 5.3
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.097,
+      "val_f1": 0.9459,
+      "val_precision": 0.9783,
+      "val_recall": 0.9155,
       "seconds": 4.9
     },
     {
       "epoch": 6,
-      "train_loss": 0.0625,
-      "val_f1": 0.9511,
-      "val_precision": 0.9495,
-      "val_recall": 0.9527,
-      "seconds": 5.0
-    },
-    {
-      "epoch": 7,
-      "train_loss": 0.0828,
-      "val_f1": 0.9552,
-      "val_precision": 0.9754,
-      "val_recall": 0.9358,
-      "seconds": 5.8
-    },
-    {
-      "epoch": 8,
-      "train_loss": 0.0539,
-      "val_f1": 0.9534,
-      "val_precision": 0.9753,
+      "train_loss": 0.0601,
+      "val_f1": 0.9567,
+      "val_precision": 0.9822,
       "val_recall": 0.9324,
-      "seconds": 5.9
-    },
-    {
-      "epoch": 9,
-      "train_loss": 0.0413,
-      "val_f1": 0.957,
-      "val_precision": 0.9754,
-      "val_recall": 0.9392,
-      "seconds": 5.1
-    },
-    {
-      "epoch": 10,
-      "train_loss": 0.0306,
-      "val_f1": 0.9552,
-      "val_precision": 0.9754,
-      "val_recall": 0.9358,
-      "seconds": 5.1
-    },
-    {
-      "epoch": 11,
-      "train_loss": 0.0231,
-      "val_f1": 0.9605,
-      "val_precision": 0.9756,
-      "val_recall": 0.9459,
-      "seconds": 5.0
-    },
-    {
-      "epoch": 12,
-      "train_loss": 0.0184,
-      "val_f1": 0.9585,
-      "val_precision": 0.9823,
-      "val_recall": 0.9358,
-      "seconds": 5.0
-    },
-    {
-      "epoch": 13,
-      "train_loss": 0.015,
-      "val_f1": 0.9658,
-      "val_precision": 0.9792,
-      "val_recall": 0.9527,
       "seconds": 5.2
     },
     {
-      "epoch": 14,
-      "train_loss": 0.0138,
-      "val_f1": 0.9656,
-      "val_precision": 0.9825,
-      "val_recall": 0.9493,
+      "epoch": 7,
+      "train_loss": 0.0451,
+      "val_f1": 0.9618,
+      "val_precision": 0.9893,
+      "val_recall": 0.9358,
+      "seconds": 5.4
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.0359,
+      "val_f1": 0.9635,
+      "val_precision": 0.9928,
+      "val_recall": 0.9358,
+      "seconds": 5.4
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.0291,
+      "val_f1": 0.9618,
+      "val_precision": 0.9893,
+      "val_recall": 0.9358,
+      "seconds": 5.5
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.0237,
+      "val_f1": 0.9622,
+      "val_precision": 0.979,
+      "val_recall": 0.9459,
+      "seconds": 5.2
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.0194,
+      "val_f1": 0.9636,
+      "val_precision": 0.9893,
+      "val_recall": 0.9392,
       "seconds": 5.7
     },
     {
-      "epoch": 15,
-      "train_loss": 0.0104,
+      "epoch": 12,
+      "train_loss": 0.0173,
+      "val_f1": 0.9672,
+      "val_precision": 0.9894,
+      "val_recall": 0.9459,
+      "seconds": 5.8
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.0181,
+      "val_f1": 0.9578,
+      "val_precision": 0.9562,
+      "val_recall": 0.9595,
+      "seconds": 5.4
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.0221,
       "val_f1": 0.9565,
       "val_precision": 0.9857,
       "val_recall": 0.9291,
-      "seconds": 9.5
+      "seconds": 5.5
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.0155,
+      "val_f1": 0.9654,
+      "val_precision": 0.9894,
+      "val_recall": 0.9426,
+      "seconds": 5.3
     }
   ],
   "test_vs_rule_labels": {
     "gru": {
       "overall": {
         "n": 906,
-        "precision": 0.9636,
-        "recall": 0.955,
-        "f1": 0.9593,
-        "accuracy": 0.9404,
-        "precision_neg": 0.878,
-        "recall_neg": 0.9,
+        "precision": 0.9728,
+        "recall": 0.967,
+        "f1": 0.9699,
+        "accuracy": 0.9558,
+        "precision_neg": 0.9098,
+        "recall_neg": 0.925,
         "confusion": {
-          "true_1_pred_1": 636,
-          "true_1_pred_0": 30,
-          "true_0_pred_1": 24,
-          "true_0_pred_0": 216
+          "true_1_pred_1": 644,
+          "true_1_pred_0": 22,
+          "true_0_pred_1": 18,
+          "true_0_pred_0": 222
         }
       },
       "by_source": {
@@ -203,91 +203,91 @@
         "google_play": {
           "n": 109,
           "precision": 1.0,
-          "recall": 0.9725,
-          "f1": 0.986,
-          "accuracy": 0.9725,
+          "recall": 0.9908,
+          "f1": 0.9954,
+          "accuracy": 0.9908,
           "precision_neg": 0.0,
           "recall_neg": 0.0,
           "confusion": {
-            "true_1_pred_1": 106,
-            "true_1_pred_0": 3,
+            "true_1_pred_1": 108,
+            "true_1_pred_0": 1,
             "true_0_pred_1": 0,
             "true_0_pred_0": 0
           }
         },
         "news_rss": {
           "n": 332,
-          "precision": 0.9384,
-          "recall": 0.9648,
-          "f1": 0.9514,
-          "accuracy": 0.9578,
-          "precision_neg": 0.9731,
-          "recall_neg": 0.9526,
+          "precision": 0.9521,
+          "recall": 0.9789,
+          "f1": 0.9653,
+          "accuracy": 0.9699,
+          "precision_neg": 0.9839,
+          "recall_neg": 0.9632,
           "confusion": {
-            "true_1_pred_1": 137,
-            "true_1_pred_0": 5,
-            "true_0_pred_1": 9,
-            "true_0_pred_0": 181
+            "true_1_pred_1": 139,
+            "true_1_pred_0": 3,
+            "true_0_pred_1": 7,
+            "true_0_pred_0": 183
           }
         },
         "newsapi": {
           "n": 27,
-          "precision": 0.6923,
+          "precision": 0.6,
           "recall": 1.0,
-          "f1": 0.8182,
-          "accuracy": 0.8519,
+          "f1": 0.75,
+          "accuracy": 0.7778,
           "precision_neg": 1.0,
-          "recall_neg": 0.7778,
+          "recall_neg": 0.6667,
           "confusion": {
             "true_1_pred_1": 9,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 4,
-            "true_0_pred_0": 14
+            "true_0_pred_1": 6,
+            "true_0_pred_0": 12
           }
         },
         "youtube": {
           "n": 383,
-          "precision": 0.9678,
-          "recall": 0.943,
-          "f1": 0.9553,
-          "accuracy": 0.9191,
-          "precision_neg": 0.5122,
-          "recall_neg": 0.6562,
+          "precision": 0.9853,
+          "recall": 0.9544,
+          "f1": 0.9696,
+          "accuracy": 0.9452,
+          "precision_neg": 0.6279,
+          "recall_neg": 0.8438,
           "confusion": {
-            "true_1_pred_1": 331,
-            "true_1_pred_0": 20,
-            "true_0_pred_1": 11,
-            "true_0_pred_0": 21
+            "true_1_pred_1": 335,
+            "true_1_pred_0": 16,
+            "true_0_pred_1": 5,
+            "true_0_pred_0": 27
           }
         }
       },
       "by_source_type": {
         "comment": {
           "n": 325,
-          "precision": 0.9694,
-          "recall": 0.9468,
-          "f1": 0.958,
-          "accuracy": 0.9231,
-          "precision_neg": 0.4839,
-          "recall_neg": 0.625,
+          "precision": 0.9863,
+          "recall": 0.9601,
+          "f1": 0.9731,
+          "accuracy": 0.9508,
+          "precision_neg": 0.625,
+          "recall_neg": 0.8333,
           "confusion": {
-            "true_1_pred_1": 285,
-            "true_1_pred_0": 16,
-            "true_0_pred_1": 9,
-            "true_0_pred_0": 15
+            "true_1_pred_1": 289,
+            "true_1_pred_0": 12,
+            "true_0_pred_1": 4,
+            "true_0_pred_0": 20
           }
         },
         "news": {
           "n": 359,
-          "precision": 0.9182,
-          "recall": 0.9669,
-          "f1": 0.9419,
-          "accuracy": 0.9499,
-          "precision_neg": 0.975,
+          "precision": 0.9193,
+          "recall": 0.9801,
+          "f1": 0.9487,
+          "accuracy": 0.9554,
+          "precision_neg": 0.9848,
           "recall_neg": 0.9375,
           "confusion": {
-            "true_1_pred_1": 146,
-            "true_1_pred_0": 5,
+            "true_1_pred_1": 148,
+            "true_1_pred_0": 3,
             "true_0_pred_1": 13,
             "true_0_pred_0": 195
           }
@@ -310,140 +310,140 @@
         "review": {
           "n": 164,
           "precision": 1.0,
-          "recall": 0.9695,
-          "f1": 0.9845,
-          "accuracy": 0.9695,
+          "recall": 0.9817,
+          "f1": 0.9908,
+          "accuracy": 0.9817,
           "precision_neg": 0.0,
           "recall_neg": 0.0,
           "confusion": {
-            "true_1_pred_1": 159,
-            "true_1_pred_0": 5,
+            "true_1_pred_1": 161,
+            "true_1_pred_0": 3,
             "true_0_pred_1": 0,
             "true_0_pred_0": 0
           }
         },
         "video": {
           "n": 31,
-          "precision": 0.9167,
+          "precision": 0.9565,
           "recall": 0.9565,
-          "f1": 0.9362,
-          "accuracy": 0.9032,
-          "precision_neg": 0.8571,
-          "recall_neg": 0.75,
+          "f1": 0.9565,
+          "accuracy": 0.9355,
+          "precision_neg": 0.875,
+          "recall_neg": 0.875,
           "confusion": {
             "true_1_pred_1": 22,
             "true_1_pred_0": 1,
-            "true_0_pred_1": 2,
-            "true_0_pred_0": 6
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 7
           }
         }
       },
       "by_lang": {
         "ar": {
           "n": 150,
-          "precision": 0.9048,
-          "recall": 0.9344,
-          "f1": 0.9194,
-          "accuracy": 0.9333,
-          "precision_neg": 0.954,
-          "recall_neg": 0.9326,
+          "precision": 0.9524,
+          "recall": 0.9836,
+          "f1": 0.9677,
+          "accuracy": 0.9733,
+          "precision_neg": 0.9885,
+          "recall_neg": 0.9663,
           "confusion": {
-            "true_1_pred_1": 57,
-            "true_1_pred_0": 4,
-            "true_0_pred_1": 6,
-            "true_0_pred_0": 83
+            "true_1_pred_1": 60,
+            "true_1_pred_0": 1,
+            "true_0_pred_1": 3,
+            "true_0_pred_0": 86
           }
         },
         "en": {
           "n": 756,
-          "precision": 0.9698,
-          "recall": 0.957,
-          "f1": 0.9634,
-          "accuracy": 0.9418,
-          "precision_neg": 0.8365,
-          "recall_neg": 0.8808,
+          "precision": 0.975,
+          "recall": 0.9653,
+          "f1": 0.9701,
+          "accuracy": 0.9524,
+          "precision_neg": 0.8662,
+          "recall_neg": 0.9007,
           "confusion": {
-            "true_1_pred_1": 579,
-            "true_1_pred_0": 26,
-            "true_0_pred_1": 18,
-            "true_0_pred_0": 133
+            "true_1_pred_1": 584,
+            "true_1_pred_0": 21,
+            "true_0_pred_1": 15,
+            "true_0_pred_0": 136
           }
         }
       },
       "by_brand": {
         "Emirates": {
           "n": 385,
-          "precision": 0.984,
-          "recall": 0.9536,
-          "f1": 0.9686,
-          "accuracy": 0.9481,
-          "precision_neg": 0.7917,
-          "recall_neg": 0.9194,
+          "precision": 0.9905,
+          "recall": 0.969,
+          "f1": 0.9797,
+          "accuracy": 0.9662,
+          "precision_neg": 0.8551,
+          "recall_neg": 0.9516,
           "confusion": {
-            "true_1_pred_1": 308,
-            "true_1_pred_0": 15,
-            "true_0_pred_1": 5,
-            "true_0_pred_0": 57
+            "true_1_pred_1": 313,
+            "true_1_pred_0": 10,
+            "true_0_pred_1": 3,
+            "true_0_pred_0": 59
           }
         },
         "Etihad": {
           "n": 300,
-          "precision": 0.9324,
-          "recall": 0.9539,
-          "f1": 0.9431,
-          "accuracy": 0.9167,
-          "precision_neg": 0.8718,
-          "recall_neg": 0.8193,
+          "precision": 0.9589,
+          "recall": 0.9677,
+          "f1": 0.9633,
+          "accuracy": 0.9467,
+          "precision_neg": 0.9136,
+          "recall_neg": 0.8916,
           "confusion": {
-            "true_1_pred_1": 207,
-            "true_1_pred_0": 10,
-            "true_0_pred_1": 15,
-            "true_0_pred_0": 68
+            "true_1_pred_1": 210,
+            "true_1_pred_0": 7,
+            "true_0_pred_1": 9,
+            "true_0_pred_0": 74
           }
         },
         "Qatar Airways": {
           "n": 221,
-          "precision": 0.968,
+          "precision": 0.9528,
           "recall": 0.9603,
-          "f1": 0.9641,
-          "accuracy": 0.9593,
-          "precision_neg": 0.9479,
-          "recall_neg": 0.9579,
+          "f1": 0.9565,
+          "accuracy": 0.9502,
+          "precision_neg": 0.9468,
+          "recall_neg": 0.9368,
           "confusion": {
             "true_1_pred_1": 121,
             "true_1_pred_0": 5,
-            "true_0_pred_1": 4,
-            "true_0_pred_0": 91
+            "true_0_pred_1": 6,
+            "true_0_pred_0": 89
           }
         }
       },
       "by_origin": {
         "hard_negative": {
           "n": 193,
-          "precision": 0.0556,
+          "precision": 0.1111,
           "recall": 1.0,
-          "f1": 0.1053,
-          "accuracy": 0.9119,
+          "f1": 0.2,
+          "accuracy": 0.9585,
           "precision_neg": 1.0,
-          "recall_neg": 0.9115,
+          "recall_neg": 0.9583,
           "confusion": {
             "true_1_pred_1": 1,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 17,
-            "true_0_pred_0": 175
+            "true_0_pred_1": 8,
+            "true_0_pred_0": 184
           }
         },
         "kept_own_text": {
           "n": 665,
           "precision": 1.0,
-          "recall": 0.9549,
-          "f1": 0.9769,
-          "accuracy": 0.9549,
+          "recall": 0.9669,
+          "f1": 0.9832,
+          "accuracy": 0.9669,
           "precision_neg": 0.0,
           "recall_neg": 0.0,
           "confusion": {
-            "true_1_pred_1": 635,
-            "true_1_pred_0": 30,
+            "true_1_pred_1": 643,
+            "true_1_pred_0": 22,
             "true_0_pred_1": 0,
             "true_0_pred_0": 0
           }
@@ -453,14 +453,14 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "accuracy": 0.8542,
+          "accuracy": 0.7917,
           "precision_neg": 1.0,
-          "recall_neg": 0.8542,
+          "recall_neg": 0.7917,
           "confusion": {
             "true_1_pred_1": 0,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 7,
-            "true_0_pred_0": 41
+            "true_0_pred_1": 10,
+            "true_0_pred_0": 38
           }
         }
       }
@@ -1063,28 +1063,20 @@
   "test_errors_gru": {
     "false_positives": [
       {
-        "id": "news_rss_bb2f4304e802135d",
+        "id": "news_rss_2c72efa3fa8832a3",
         "brand": "Emirates",
         "source": "news_rss",
-        "lang": "ar",
+        "lang": "en",
         "origin": "rejected",
-        "text_clean": "”محمد بن راشد للطيران“ ينجز ”Aviation One“"
+        "text_clean": "This airline is launching ‘game-changing’ new headrests for economy passengers"
       },
       {
-        "id": "youtube_comment_UgwGq4lPZH-CkOh-7eN4AaABAg",
+        "id": "youtube_comment_UgxHyS3DnyzjPdCAIg14AaABAg",
         "brand": "Emirates",
         "source": "youtube",
         "lang": "en",
         "origin": "hard_negative",
-        "text_clean": "Question. Would people prefer to expand the Emirates to 80,000 or to relocate to Woolwich (East London, Arsenal's original original ground) and have a 100,000 seat stadium?"
-      },
-      {
-        "id": "youtube_comment_Ugxd06UCYGHrARY1C7Z4AaABAg",
-        "brand": "Emirates",
-        "source": "youtube",
-        "lang": "en",
-        "origin": "hard_negative",
-        "text_clean": "Let's win the EPL at least and rebuild Emirates Arsenal"
+        "text_clean": "Honestly 80k is too small. They could do 100k and still have plenty of people in the waiting list for season tickets. But the Emirates will never see those numbers, the plot is too small, the stadium "
       },
       {
         "id": "youtube_comment_UgzPYoXyFCphTBK1hI54AaABAg",
@@ -1095,30 +1087,6 @@
         "text_clean": "Arsenal built the Emirates 15 years ago, the money they spent on it put them back 10 years, they have only just recently paid off the loans and are now able to compete for players against united liver"
       },
       {
-        "id": "youtube_comment_UgzVyU4fJR9mctytlv54AaABAg",
-        "brand": "Emirates",
-        "source": "youtube",
-        "lang": "en",
-        "origin": "hard_negative",
-        "text_clean": "Might as well just make it 100000, ..... and did they not say during construction of the current Emirates that it was built in such a way whereby they could expand if necessary? hmmm"
-      },
-      {
-        "id": "news_rss_0a44302892e8c7c4",
-        "brand": "Etihad",
-        "source": "news_rss",
-        "lang": "en",
-        "origin": "hard_negative",
-        "text_clean": "Tarkan Plays to a Sold-Out Etihad Arena in His Abu Dhabi Debut"
-      },
-      {
-        "id": "news_rss_346d4d96a8388c04",
-        "brand": "Etihad",
-        "source": "news_rss",
-        "lang": "ar",
-        "origin": "hard_negative",
-        "text_clean": "ذياب بن محمد بن زايد يلتقي عدداً من موظفي قطارات الاتحاد ويطَّلع على مستجدات مشاريع الشركة وخططها المستقبلية"
-      },
-      {
         "id": "news_rss_41a6b3a7a7221b88",
         "brand": "Etihad",
         "source": "news_rss",
@@ -1127,62 +1095,62 @@
         "text_clean": "Bassi Is Bringing ‘Kisi Ko Batana Mat’ To Etihad Arena This November"
       },
       {
-        "id": "news_rss_6e66874e69603e24",
+        "id": "news_rss_adf36d788c721f5a",
+        "brand": "Etihad",
+        "source": "news_rss",
+        "lang": "en",
+        "origin": "rejected",
+        "text_clean": "Abu Dhabi-bound flight with 280 passengers grounded in Chennai after hydraulic leak"
+      },
+      {
+        "id": "news_rss_cb3d024da3cd13c2",
         "brand": "Etihad",
         "source": "news_rss",
         "lang": "en",
         "origin": "hard_negative",
-        "text_clean": "Etihad Water and Electricity confirms stable operations amid regional developments"
+        "text_clean": "Etihad Stadium bag policy: bag drop, size and banned items"
       },
       {
-        "id": "news_rss_7fdf66692f5e23ff",
+        "id": "news_rss_dec0e30b192cfaae",
         "brand": "Etihad",
         "source": "news_rss",
-        "lang": "ar",
+        "lang": "en",
+        "origin": "hard_negative",
+        "text_clean": "Adnoc Gas And Etihad Water And Electricity To Strengthen Gas Supply And Power Generation For The Northern Emirates"
+      },
+      {
+        "id": "newsapi_4487cdb2bf134139",
+        "brand": "Etihad",
+        "source": "newsapi",
+        "lang": "en",
         "origin": "rejected",
-        "text_clean": "بلومبرغ: طيران الإمارات والاتحاد تستأنفان بعض الرحلات"
+        "text_clean": "New York JFK Terminal One Opens Early 2027: Which Airlines & Lounges Are Moving In. New JFK Terminal One is expected to open in Q1 2027. See which 23 airlines are moving in, the phased gate rollout, a"
+      },
+      {
+        "id": "newsapi_98ccd0ba88408ebf",
+        "brand": "Etihad",
+        "source": "newsapi",
+        "lang": "en",
+        "origin": "rejected",
+        "text_clean": "Luxury air travel: Are business class and premium cabins worth the extra cost?. Why are airlines spending so much money on these cabins? The answer lies in the economics. Economy Class is highly compe"
+      },
+      {
+        "id": "youtube_comment_UgwroaLVI1Il-tGXjBd4AaABAg",
+        "brand": "Etihad",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "hard_negative",
+        "text_clean": "Ive watched quite a few of these Etihad tours . Got to say yours is probably my favorite. Well done ."
       }
     ],
     "false_negatives": [
       {
-        "id": "news_rss_b4bae32f93873bcd",
-        "brand": "Emirates",
-        "source": "news_rss",
-        "lang": "en",
-        "origin": "kept_own_text",
-        "text_clean": "Against All Odds, Emirates is Aiming to Restore 100% Capacity By March 29 As Regional Rivals Falter"
-      },
-      {
-        "id": "youtube_comment_Ugw6_zGZB4V3lfuYvRR4AaABAg",
-        "brand": "Emirates",
-        "source": "youtube",
-        "lang": "ar",
-        "origin": "kept_own_text",
-        "text_clean": "الخطوط الإماراتيه بدأت العمل 2009 كيف تقول 13 سنة .....لازم الهبد"
-      },
-      {
-        "id": "youtube_comment_Ugw6qeThuuGItPvsbAN4AaABAg",
+        "id": "youtube_comment_UgwDDMk2-iH5tX6ZnCR4AaABAg",
         "brand": "Emirates",
         "source": "youtube",
         "lang": "en",
         "origin": "kept_own_text",
-        "text_clean": "damn emirates have done it again"
-      },
-      {
-        "id": "youtube_comment_UgwILLh4FlU1yeRTqtF4AaABAg",
-        "brand": "Emirates",
-        "source": "youtube",
-        "lang": "en",
-        "origin": "kept_own_text",
-        "text_clean": "Yo emirates you should get the 767-400ER"
-      },
-      {
-        "id": "youtube_comment_UgwqVobFS9VhhUncQ5R4AaABAg",
-        "brand": "Emirates",
-        "source": "youtube",
-        "lang": "en",
-        "origin": "kept_own_text",
-        "text_clean": "Welcome back Emirates 0:11"
+        "text_clean": "Best wishes to all at Emirates .Greetings from Australia"
       },
       {
         "id": "youtube_comment_UgxHrXnNQNIZLI7jz3t4AaABAg",
@@ -1193,36 +1161,68 @@
         "text_clean": "I'm flying to the world with"
       },
       {
-        "id": "youtube_comment_UgxnSpjUUEcD8nnSbzN4AaABAg",
+        "id": "youtube_comment_UgxsWfEil5nmYUpUygR4AaABAg",
         "brand": "Emirates",
         "source": "youtube",
         "lang": "en",
         "origin": "kept_own_text",
-        "text_clean": "hi emirates how are you 0:01"
+        "text_clean": "Speeding while taxiing is insane and not following the taxiway centreline is insane anyways love u emirates!"
       },
       {
-        "id": "youtube_comment_UgyJmq9ndNHQyLK-41t4AaABAg",
+        "id": "youtube_comment_UgyOUtQ3X-qrWzGu10t4AaABAg",
         "brand": "Emirates",
         "source": "youtube",
         "lang": "en",
         "origin": "kept_own_text",
-        "text_clean": "10 million views and 600 likes on the AI emirates ad..."
+        "text_clean": "Great Imagination!.. Classic Advertising of Emirates Courier Express."
       },
       {
-        "id": "youtube_comment_UgyfMgYVfEOhfnB1x7h4AaABAg",
+        "id": "youtube_comment_Ugya4Wc2l1GfcftysVR4AaABAg",
         "brand": "Emirates",
         "source": "youtube",
         "lang": "en",
         "origin": "kept_own_text",
-        "text_clean": "Yeah because in emirates but in roblox!"
+        "text_clean": "Good to learn about the new service by Emirates Courier Express."
       },
       {
-        "id": "youtube_comment_UgywaSoyBIrAhGAPp_F4AaABAg",
+        "id": "youtube_comment_UgzGIjxMmucnrHLoJTF4AaABAg",
         "brand": "Emirates",
         "source": "youtube",
         "lang": "en",
         "origin": "kept_own_text",
-        "text_clean": "be honest is this ai"
+        "text_clean": "I would love it if they did an advert with this song with people from all walks of life from all over the world dancing through airports. I mean, how cool would that be! I would be at the front of the"
+      },
+      {
+        "id": "youtube_comment_UgzNdGrtmu5Mik9oxul4AaABAg",
+        "brand": "Emirates",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept_own_text",
+        "text_clean": "barbekü Bizim baba Batman Petrolspor Diyarbakır Emirates havayolları Bizim baba"
+      },
+      {
+        "id": "youtube_reply_UgxtYCa43UCTp72CBCp4AaABAg.AOXP5S5Oz8CARI_MDQ-doH",
+        "brand": "Emirates",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept_own_text",
+        "text_clean": "May I ask how much possible to stay in Emirates after 6 months trial?"
+      },
+      {
+        "id": "youtube_reply_UgxygChaNQqssjzdehd4AaABAg.A_P281a8UmAA_ThcYQhrUw",
+        "brand": "Emirates",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept_own_text",
+        "text_clean": "He already look fresh and neat already taken bath at home and again bathing to gain experience from Emirates that's all. It's completely normal."
+      },
+      {
+        "id": "youtube_reply_Ugyy10nWaBp9BGqa65B4AaABAg.AZ7AnLC6LUwAZ7ohPIs4zT",
+        "brand": "Emirates",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept_own_text",
+        "text_clean": "okay. I was wondering, where would Emirates lie in your personal ranking?"
       }
     ]
   },
@@ -1232,17 +1232,17 @@
     "gru": {
       "overall": {
         "n": 193,
-        "precision": 0.0556,
+        "precision": 0.1111,
         "recall": 1.0,
-        "f1": 0.1053,
-        "accuracy": 0.9119,
+        "f1": 0.2,
+        "accuracy": 0.9585,
         "precision_neg": 1.0,
-        "recall_neg": 0.9115,
+        "recall_neg": 0.9583,
         "confusion": {
           "true_1_pred_1": 1,
           "true_1_pred_0": 0,
-          "true_0_pred_1": 17,
-          "true_0_pred_0": 175
+          "true_0_pred_1": 8,
+          "true_0_pred_0": 184
         }
       },
       "by_brand": {
@@ -1251,14 +1251,14 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "accuracy": 0.9231,
+          "accuracy": 0.9615,
           "precision_neg": 1.0,
-          "recall_neg": 0.9231,
+          "recall_neg": 0.9615,
           "confusion": {
             "true_1_pred_1": 0,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 4,
-            "true_0_pred_0": 48
+            "true_0_pred_1": 2,
+            "true_0_pred_0": 50
           }
         },
         "Etihad": {
@@ -1266,29 +1266,29 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "accuracy": 0.8209,
+          "accuracy": 0.9104,
           "precision_neg": 1.0,
-          "recall_neg": 0.8209,
+          "recall_neg": 0.9104,
           "confusion": {
             "true_1_pred_1": 0,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 12,
-            "true_0_pred_0": 55
+            "true_0_pred_1": 6,
+            "true_0_pred_0": 61
           }
         },
         "Qatar Airways": {
           "n": 74,
-          "precision": 0.5,
+          "precision": 1.0,
           "recall": 1.0,
-          "f1": 0.6667,
-          "accuracy": 0.9865,
+          "f1": 1.0,
+          "accuracy": 1.0,
           "precision_neg": 1.0,
-          "recall_neg": 0.9863,
+          "recall_neg": 1.0,
           "confusion": {
             "true_1_pred_1": 1,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 1,
-            "true_0_pred_0": 72
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 73
           }
         }
       },
@@ -1298,29 +1298,29 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "accuracy": 0.625,
+          "accuracy": 0.8333,
           "precision_neg": 1.0,
-          "recall_neg": 0.625,
+          "recall_neg": 0.8333,
           "confusion": {
             "true_1_pred_1": 0,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 9,
-            "true_0_pred_0": 15
+            "true_0_pred_1": 4,
+            "true_0_pred_0": 20
           }
         },
         "news": {
           "n": 161,
-          "precision": 0.1429,
+          "precision": 0.25,
           "recall": 1.0,
-          "f1": 0.25,
-          "accuracy": 0.9627,
+          "f1": 0.4,
+          "accuracy": 0.9814,
           "precision_neg": 1.0,
-          "recall_neg": 0.9625,
+          "recall_neg": 0.9812,
           "confusion": {
             "true_1_pred_1": 1,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 6,
-            "true_0_pred_0": 154
+            "true_0_pred_1": 3,
+            "true_0_pred_0": 157
           }
         },
         "video": {
@@ -1328,14 +1328,14 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "accuracy": 0.75,
+          "accuracy": 0.875,
           "precision_neg": 1.0,
-          "recall_neg": 0.75,
+          "recall_neg": 0.875,
           "confusion": {
             "true_1_pred_1": 0,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 2,
-            "true_0_pred_0": 6
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 7
           }
         }
       },
@@ -1345,29 +1345,29 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "accuracy": 0.9589,
+          "accuracy": 0.9863,
           "precision_neg": 1.0,
-          "recall_neg": 0.9589,
+          "recall_neg": 0.9863,
           "confusion": {
             "true_1_pred_1": 0,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 3,
-            "true_0_pred_0": 70
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 72
           }
         },
         "en": {
           "n": 120,
-          "precision": 0.0667,
+          "precision": 0.125,
           "recall": 1.0,
-          "f1": 0.125,
-          "accuracy": 0.8833,
+          "f1": 0.2222,
+          "accuracy": 0.9417,
           "precision_neg": 1.0,
-          "recall_neg": 0.8824,
+          "recall_neg": 0.9412,
           "confusion": {
             "true_1_pred_1": 1,
             "true_1_pred_0": 0,
-            "true_0_pred_1": 14,
-            "true_0_pred_0": 105
+            "true_0_pred_1": 7,
+            "true_0_pred_0": 112
           }
         }
       }
@@ -1516,23 +1516,14 @@
       }
     },
     "gru_wrongly_kept": [
-      "Question. Would people prefer to expand the Emirates to 80,000 or to relocate to Woolwich (East London, Arsenal's original original ground) and have a",
-      "Let's win the EPL at least and rebuild Emirates Arsenal",
+      "Honestly 80k is too small. They could do 100k and still have plenty of people in the waiting list for season tickets. But the Emirates will never see ",
       "Arsenal built the Emirates 15 years ago, the money they spent on it put them back 10 years, they have only just recently paid off the loans and are no",
-      "Might as well just make it 100000, ..... and did they not say during construction of the current Emirates that it was built in such a way whereby they",
-      "Tarkan Plays to a Sold-Out Etihad Arena in His Abu Dhabi Debut",
-      "ذياب بن محمد بن زايد يلتقي عدداً من موظفي قطارات الاتحاد ويطَّلع على مستجدات مشاريع الشركة وخططها المستقبلية",
       "Bassi Is Bringing ‘Kisi Ko Batana Mat’ To Etihad Arena This November",
-      "Etihad Water and Electricity confirms stable operations amid regional developments",
-      "Etihad Water and Electricity (EtihadWE) wins at Asian Power Awards 2025",
+      "Etihad Stadium bag policy: bag drop, size and banned items",
       "Adnoc Gas And Etihad Water And Electricity To Strengthen Gas Supply And Power Generation For The Northern Emirates",
       "Ive watched quite a few of these Etihad tours . Got to say yours is probably my favorite. Well done .",
-      "Mantap bgt setadion etihad city",
-      "سبب مشكلة الاتحاد جماعية من داخل الإتحاد وخارجه نقطة آخر السطر",
       "Hello And Hi My Dear ETIHAD Manchester City FC. MILON AHMED here",
-      "محمد البكيري : الاتحاد من بطل .. إلى فريق فضائحي الاتحاد من اعلى القمة الى قاعها كيف اشلون ماتدري ليييييييييييييه سناب الاعلامي محمد البكيري ...",
-      "PITCH PREPARATIONS AT THE ETIHAD! mancity football skills shorts shortsvideo shortsfeed Ready to go! SUBSCRIBE! ...",
-      "no it is actually not true qatar still hosts many other football tournements and the stadiums are still as preserved and are major tourist atractions "
+      "محمد البكيري : الاتحاد من بطل .. إلى فريق فضائحي الاتحاد من اعلى القمة الى قاعها كيف اشلون ماتدري ليييييييييييييه سناب الاعلامي محمد البكيري ..."
     ],
     "rules_wrongly_kept": [
       "Question. Would people prefer to expand the Emirates to 80,000 or to relocate to Woolwich (East London, Arsenal's original original ground) and have a",
@@ -1548,5 +1539,797 @@
       "PITCH PREPARATIONS AT THE ETIHAD! mancity football skills shorts shortsvideo shortsfeed Ready to go! SUBSCRIBE! ..."
     ]
   },
-  "gold": "not labelled yet: fill in relevance_gold_TODO_A.csv, then rerun this script"
+  "gold": {
+    "rows": 297,
+    "gru": {
+      "overall": {
+        "n": 297,
+        "precision": 0.734,
+        "recall": 0.5476,
+        "f1": 0.6273,
+        "accuracy": 0.7239,
+        "precision_neg": 0.7192,
+        "recall_neg": 0.8538,
+        "confusion": {
+          "true_1_pred_1": 69,
+          "true_1_pred_0": 57,
+          "true_0_pred_1": 25,
+          "true_0_pred_0": 146
+        }
+      },
+      "by_source": {
+        "app_store": {
+          "n": 18,
+          "precision": 1.0,
+          "recall": 0.5294,
+          "f1": 0.6923,
+          "accuracy": 0.5556,
+          "precision_neg": 0.1111,
+          "recall_neg": 1.0,
+          "confusion": {
+            "true_1_pred_1": 9,
+            "true_1_pred_0": 8,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 1
+          }
+        },
+        "google_play": {
+          "n": 38,
+          "precision": 1.0,
+          "recall": 0.4324,
+          "f1": 0.6038,
+          "accuracy": 0.4474,
+          "precision_neg": 0.0455,
+          "recall_neg": 1.0,
+          "confusion": {
+            "true_1_pred_1": 16,
+            "true_1_pred_0": 21,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 1
+          }
+        },
+        "news_rss": {
+          "n": 96,
+          "precision": 0.6957,
+          "recall": 0.64,
+          "f1": 0.6667,
+          "accuracy": 0.8333,
+          "precision_neg": 0.8767,
+          "recall_neg": 0.9014,
+          "confusion": {
+            "true_1_pred_1": 16,
+            "true_1_pred_0": 9,
+            "true_0_pred_1": 7,
+            "true_0_pred_0": 64
+          }
+        },
+        "newsapi": {
+          "n": 23,
+          "precision": 0.3333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "accuracy": 0.7391,
+          "precision_neg": 1.0,
+          "recall_neg": 0.7,
+          "confusion": {
+            "true_1_pred_1": 3,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 6,
+            "true_0_pred_0": 14
+          }
+        },
+        "youtube": {
+          "n": 122,
+          "precision": 0.6757,
+          "recall": 0.5682,
+          "f1": 0.6173,
+          "accuracy": 0.7459,
+          "precision_neg": 0.7765,
+          "recall_neg": 0.8462,
+          "confusion": {
+            "true_1_pred_1": 25,
+            "true_1_pred_0": 19,
+            "true_0_pred_1": 12,
+            "true_0_pred_0": 66
+          }
+        }
+      },
+      "by_source_type": {
+        "comment": {
+          "n": 96,
+          "precision": 0.6552,
+          "recall": 0.6129,
+          "f1": 0.6333,
+          "accuracy": 0.7708,
+          "precision_neg": 0.8209,
+          "recall_neg": 0.8462,
+          "confusion": {
+            "true_1_pred_1": 19,
+            "true_1_pred_0": 12,
+            "true_0_pred_1": 10,
+            "true_0_pred_0": 55
+          }
+        },
+        "news": {
+          "n": 119,
+          "precision": 0.5938,
+          "recall": 0.6786,
+          "f1": 0.6333,
+          "accuracy": 0.8151,
+          "precision_neg": 0.8966,
+          "recall_neg": 0.8571,
+          "confusion": {
+            "true_1_pred_1": 19,
+            "true_1_pred_0": 9,
+            "true_0_pred_1": 13,
+            "true_0_pred_0": 78
+          }
+        },
+        "reply": {
+          "n": 21,
+          "precision": 0.6,
+          "recall": 0.3,
+          "f1": 0.4,
+          "accuracy": 0.5714,
+          "precision_neg": 0.5625,
+          "recall_neg": 0.8182,
+          "confusion": {
+            "true_1_pred_1": 3,
+            "true_1_pred_0": 7,
+            "true_0_pred_1": 2,
+            "true_0_pred_0": 9
+          }
+        },
+        "review": {
+          "n": 56,
+          "precision": 1.0,
+          "recall": 0.463,
+          "f1": 0.6329,
+          "accuracy": 0.4821,
+          "precision_neg": 0.0645,
+          "recall_neg": 1.0,
+          "confusion": {
+            "true_1_pred_1": 25,
+            "true_1_pred_0": 29,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 2
+          }
+        },
+        "video": {
+          "n": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "precision_neg": 1.0,
+          "recall_neg": 1.0,
+          "confusion": {
+            "true_1_pred_1": 3,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 2
+          }
+        }
+      },
+      "by_lang": {
+        "ar": {
+          "n": 103,
+          "precision": 1.0,
+          "recall": 0.3243,
+          "f1": 0.4898,
+          "accuracy": 0.7573,
+          "precision_neg": 0.7253,
+          "recall_neg": 1.0,
+          "confusion": {
+            "true_1_pred_1": 12,
+            "true_1_pred_0": 25,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 66
+          }
+        },
+        "en": {
+          "n": 192,
+          "precision": 0.6914,
+          "recall": 0.6437,
+          "f1": 0.6667,
+          "accuracy": 0.7083,
+          "precision_neg": 0.7207,
+          "recall_neg": 0.7619,
+          "confusion": {
+            "true_1_pred_1": 56,
+            "true_1_pred_0": 31,
+            "true_0_pred_1": 25,
+            "true_0_pred_0": 80
+          }
+        },
+        "mixed": {
+          "n": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "accuracy": 0.5,
+          "precision_neg": 0.0,
+          "recall_neg": 0.0,
+          "confusion": {
+            "true_1_pred_1": 1,
+            "true_1_pred_0": 1,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 0
+          }
+        }
+      },
+      "by_brand": {
+        "Emirates": {
+          "n": 102,
+          "precision": 0.8056,
+          "recall": 0.5686,
+          "f1": 0.6667,
+          "accuracy": 0.7157,
+          "precision_neg": 0.6667,
+          "recall_neg": 0.8627,
+          "confusion": {
+            "true_1_pred_1": 29,
+            "true_1_pred_0": 22,
+            "true_0_pred_1": 7,
+            "true_0_pred_0": 44
+          }
+        },
+        "Etihad": {
+          "n": 95,
+          "precision": 0.625,
+          "recall": 0.5556,
+          "f1": 0.5882,
+          "accuracy": 0.7053,
+          "precision_neg": 0.746,
+          "recall_neg": 0.7966,
+          "confusion": {
+            "true_1_pred_1": 20,
+            "true_1_pred_0": 16,
+            "true_0_pred_1": 12,
+            "true_0_pred_0": 47
+          }
+        },
+        "Qatar Airways": {
+          "n": 100,
+          "precision": 0.7692,
+          "recall": 0.5128,
+          "f1": 0.6154,
+          "accuracy": 0.75,
+          "precision_neg": 0.7432,
+          "recall_neg": 0.9016,
+          "confusion": {
+            "true_1_pred_1": 20,
+            "true_1_pred_0": 19,
+            "true_0_pred_1": 6,
+            "true_0_pred_0": 55
+          }
+        }
+      },
+      "by_origin": {
+        "hard_negative": {
+          "n": 40,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.925,
+          "precision_neg": 1.0,
+          "recall_neg": 0.925,
+          "confusion": {
+            "true_1_pred_1": 0,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 3,
+            "true_0_pred_0": 37
+          }
+        },
+        "kept": {
+          "n": 170,
+          "precision": 0.8272,
+          "recall": 0.5826,
+          "f1": 0.6837,
+          "accuracy": 0.6353,
+          "precision_neg": 0.4607,
+          "recall_neg": 0.7455,
+          "confusion": {
+            "true_1_pred_1": 67,
+            "true_1_pred_0": 48,
+            "true_0_pred_1": 14,
+            "true_0_pred_0": 41
+          }
+        },
+        "rejected": {
+          "n": 87,
+          "precision": 0.2,
+          "recall": 0.1818,
+          "f1": 0.1905,
+          "accuracy": 0.8046,
+          "precision_neg": 0.8831,
+          "recall_neg": 0.8947,
+          "confusion": {
+            "true_1_pred_1": 2,
+            "true_1_pred_0": 9,
+            "true_0_pred_1": 8,
+            "true_0_pred_0": 68
+          }
+        }
+      }
+    },
+    "rule_filter": {
+      "overall": {
+        "n": 297,
+        "precision": 0.6534,
+        "recall": 0.9127,
+        "f1": 0.7616,
+        "accuracy": 0.7576,
+        "precision_neg": 0.9091,
+        "recall_neg": 0.6433,
+        "confusion": {
+          "true_1_pred_1": 115,
+          "true_1_pred_0": 11,
+          "true_0_pred_1": 61,
+          "true_0_pred_0": 110
+        }
+      },
+      "by_source": {
+        "app_store": {
+          "n": 18,
+          "precision": 0.9444,
+          "recall": 1.0,
+          "f1": 0.9714,
+          "accuracy": 0.9444,
+          "precision_neg": 0.0,
+          "recall_neg": 0.0,
+          "confusion": {
+            "true_1_pred_1": 17,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 0
+          }
+        },
+        "google_play": {
+          "n": 38,
+          "precision": 0.9737,
+          "recall": 1.0,
+          "f1": 0.9867,
+          "accuracy": 0.9737,
+          "precision_neg": 0.0,
+          "recall_neg": 0.0,
+          "confusion": {
+            "true_1_pred_1": 37,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 0
+          }
+        },
+        "news_rss": {
+          "n": 96,
+          "precision": 0.7778,
+          "recall": 0.56,
+          "f1": 0.6512,
+          "accuracy": 0.8438,
+          "precision_neg": 0.859,
+          "recall_neg": 0.9437,
+          "confusion": {
+            "true_1_pred_1": 14,
+            "true_1_pred_0": 11,
+            "true_0_pred_1": 4,
+            "true_0_pred_0": 67
+          }
+        },
+        "newsapi": {
+          "n": 23,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "accuracy": 0.9565,
+          "precision_neg": 1.0,
+          "recall_neg": 0.95,
+          "confusion": {
+            "true_1_pred_1": 3,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 19
+          }
+        },
+        "youtube": {
+          "n": 122,
+          "precision": 0.449,
+          "recall": 1.0,
+          "f1": 0.6197,
+          "accuracy": 0.5574,
+          "precision_neg": 1.0,
+          "recall_neg": 0.3077,
+          "confusion": {
+            "true_1_pred_1": 44,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 54,
+            "true_0_pred_0": 24
+          }
+        }
+      },
+      "by_source_type": {
+        "comment": {
+          "n": 96,
+          "precision": 0.4189,
+          "recall": 1.0,
+          "f1": 0.5905,
+          "accuracy": 0.5521,
+          "precision_neg": 1.0,
+          "recall_neg": 0.3385,
+          "confusion": {
+            "true_1_pred_1": 31,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 43,
+            "true_0_pred_0": 22
+          }
+        },
+        "news": {
+          "n": 119,
+          "precision": 0.7727,
+          "recall": 0.6071,
+          "f1": 0.68,
+          "accuracy": 0.8655,
+          "precision_neg": 0.8866,
+          "recall_neg": 0.9451,
+          "confusion": {
+            "true_1_pred_1": 17,
+            "true_1_pred_0": 11,
+            "true_0_pred_1": 5,
+            "true_0_pred_0": 86
+          }
+        },
+        "reply": {
+          "n": 21,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "accuracy": 0.5238,
+          "precision_neg": 1.0,
+          "recall_neg": 0.0909,
+          "confusion": {
+            "true_1_pred_1": 10,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 10,
+            "true_0_pred_0": 1
+          }
+        },
+        "review": {
+          "n": 56,
+          "precision": 0.9643,
+          "recall": 1.0,
+          "f1": 0.9818,
+          "accuracy": 0.9643,
+          "precision_neg": 0.0,
+          "recall_neg": 0.0,
+          "confusion": {
+            "true_1_pred_1": 54,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 2,
+            "true_0_pred_0": 0
+          }
+        },
+        "video": {
+          "n": 5,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "accuracy": 0.8,
+          "precision_neg": 1.0,
+          "recall_neg": 0.5,
+          "confusion": {
+            "true_1_pred_1": 3,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 1,
+            "true_0_pred_0": 1
+          }
+        }
+      },
+      "by_lang": {
+        "ar": {
+          "n": 103,
+          "precision": 0.6222,
+          "recall": 0.7568,
+          "f1": 0.6829,
+          "accuracy": 0.7476,
+          "precision_neg": 0.8448,
+          "recall_neg": 0.7424,
+          "confusion": {
+            "true_1_pred_1": 28,
+            "true_1_pred_0": 9,
+            "true_0_pred_1": 17,
+            "true_0_pred_0": 49
+          }
+        },
+        "en": {
+          "n": 192,
+          "precision": 0.6589,
+          "recall": 0.977,
+          "f1": 0.787,
+          "accuracy": 0.7604,
+          "precision_neg": 0.9683,
+          "recall_neg": 0.581,
+          "confusion": {
+            "true_1_pred_1": 85,
+            "true_1_pred_0": 2,
+            "true_0_pred_1": 44,
+            "true_0_pred_0": 61
+          }
+        },
+        "mixed": {
+          "n": 2,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "precision_neg": 0.0,
+          "recall_neg": 0.0,
+          "confusion": {
+            "true_1_pred_1": 2,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 0
+          }
+        }
+      },
+      "by_brand": {
+        "Emirates": {
+          "n": 102,
+          "precision": 0.64,
+          "recall": 0.9412,
+          "f1": 0.7619,
+          "accuracy": 0.7059,
+          "precision_neg": 0.8889,
+          "recall_neg": 0.4706,
+          "confusion": {
+            "true_1_pred_1": 48,
+            "true_1_pred_0": 3,
+            "true_0_pred_1": 27,
+            "true_0_pred_0": 24
+          }
+        },
+        "Etihad": {
+          "n": 95,
+          "precision": 0.6667,
+          "recall": 0.9444,
+          "f1": 0.7816,
+          "accuracy": 0.8,
+          "precision_neg": 0.9545,
+          "recall_neg": 0.7119,
+          "confusion": {
+            "true_1_pred_1": 34,
+            "true_1_pred_0": 2,
+            "true_0_pred_1": 17,
+            "true_0_pred_0": 42
+          }
+        },
+        "Qatar Airways": {
+          "n": 100,
+          "precision": 0.66,
+          "recall": 0.8462,
+          "f1": 0.7416,
+          "accuracy": 0.77,
+          "precision_neg": 0.88,
+          "recall_neg": 0.7213,
+          "confusion": {
+            "true_1_pred_1": 33,
+            "true_1_pred_0": 6,
+            "true_0_pred_1": 17,
+            "true_0_pred_0": 44
+          }
+        }
+      },
+      "by_origin": {
+        "hard_negative": {
+          "n": 40,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.85,
+          "precision_neg": 1.0,
+          "recall_neg": 0.85,
+          "confusion": {
+            "true_1_pred_1": 0,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 6,
+            "true_0_pred_0": 34
+          }
+        },
+        "kept": {
+          "n": 170,
+          "precision": 0.6765,
+          "recall": 1.0,
+          "f1": 0.807,
+          "accuracy": 0.6765,
+          "precision_neg": 0.0,
+          "recall_neg": 0.0,
+          "confusion": {
+            "true_1_pred_1": 115,
+            "true_1_pred_0": 0,
+            "true_0_pred_1": 55,
+            "true_0_pred_0": 0
+          }
+        },
+        "rejected": {
+          "n": 87,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.8736,
+          "precision_neg": 0.8736,
+          "recall_neg": 1.0,
+          "confusion": {
+            "true_1_pred_1": 0,
+            "true_1_pred_0": 11,
+            "true_0_pred_1": 0,
+            "true_0_pred_0": 76
+          }
+        }
+      }
+    }
+  },
+  "gold_errors_gru": {
+    "false_positives": [
+      {
+        "id": "g0008",
+        "brand": "Etihad",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "Alexander, what's your height? I wanna be a cabin crew, but my current height is 1.80cm"
+      },
+      {
+        "id": "g0013",
+        "brand": "Emirates",
+        "source": "news_rss",
+        "lang": "en",
+        "origin": "rejected",
+        "text_clean": "Passengers stuck on flight for ten hours without AC"
+      },
+      {
+        "id": "g0018",
+        "brand": "Qatar Airways",
+        "source": "newsapi",
+        "lang": "en",
+        "origin": "rejected",
+        "text_clean": "Capital One VentureOne Rewards Credit Card – Miles Boost Review. Earning and using miles is my favorite way to keep my travel costs low. I talk about it a lot on this website, in my email newsletters,"
+      },
+      {
+        "id": "g0025",
+        "brand": "Etihad",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "from last year every month I watch your podcast with Suchismita Das one time"
+      },
+      {
+        "id": "g0029",
+        "brand": "Qatar Airways",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "The adorable innocence of this video is a blessing in today’s world."
+      },
+      {
+        "id": "g0035",
+        "brand": "Qatar Airways",
+        "source": "newsapi",
+        "lang": "en",
+        "origin": "rejected",
+        "text_clean": "Lufthansa Announced Columbus, Ohio Flight—Then City Council Blocked Part Of The Subsidy. Lufthansa announced Columbus’ first scheduled nonstop flight to Europe last month. Now the city council has ref"
+      },
+      {
+        "id": "g0062",
+        "brand": "Emirates",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "Awesome Vlog Lucas.. As usual...Keep it coming..Awaiting your long haul DXB - LAX this winter"
+      },
+      {
+        "id": "g0070",
+        "brand": "Etihad",
+        "source": "newsapi",
+        "lang": "en",
+        "origin": "rejected",
+        "text_clean": "New York JFK Terminal One Opens Early 2027: Which Airlines & Lounges Are Moving In. New JFK Terminal One is expected to open in Q1 2027. See which 23 airlines are moving in, the phased gate rollout, a"
+      },
+      {
+        "id": "g0081",
+        "brand": "Qatar Airways",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "Yea better waste the fun before it expird"
+      },
+      {
+        "id": "g0092",
+        "brand": "Etihad",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "Congratulations to Capt Pilot George Thomas - Shawn , Etihad UAE, from Lady Sally Thomas Komattu"
+      }
+    ],
+    "false_negatives": [
+      {
+        "id": "g0020",
+        "brand": "Qatar Airways",
+        "source": "youtube",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "Lil Timmy jealous cause of Qatar's reward"
+      },
+      {
+        "id": "g0021",
+        "brand": "Etihad",
+        "source": "google_play",
+        "lang": "ar",
+        "origin": "kept",
+        "text_clean": "مش بيعرض كل الأسعار والمواعيد. عكس الويب سايت بيعرض كله."
+      },
+      {
+        "id": "g0030",
+        "brand": "Emirates",
+        "source": "news_rss",
+        "lang": "ar",
+        "origin": "rejected",
+        "text_clean": "منهم 71 مواطناً.. «الإمارات» تحتفي بتخريج 94 طياراً"
+      },
+      {
+        "id": "g0037",
+        "brand": "Emirates",
+        "source": "google_play",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "very helpfull easy to check inn"
+      },
+      {
+        "id": "g0040",
+        "brand": "Etihad",
+        "source": "app_store",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "Worst app ever Not supporting on Iphone -X and it’s unbelievably slow even on other latest iphone models"
+      },
+      {
+        "id": "g0057",
+        "brand": "Etihad",
+        "source": "youtube",
+        "lang": "ar",
+        "origin": "kept",
+        "text_clean": "هذا B777-300"
+      },
+      {
+        "id": "g0061",
+        "brand": "Qatar Airways",
+        "source": "news_rss",
+        "lang": "ar",
+        "origin": "rejected",
+        "text_clean": "القطرية تعلق الرحلات الجوية بين الدوحة والرياض لأسباب تشغيلية"
+      },
+      {
+        "id": "g0063",
+        "brand": "Emirates",
+        "source": "google_play",
+        "lang": "en",
+        "origin": "kept",
+        "text_clean": "easy to use and handy to have"
+      },
+      {
+        "id": "g0072",
+        "brand": "Qatar Airways",
+        "source": "google_play",
+        "lang": "ar",
+        "origin": "kept",
+        "text_clean": "روعه لكم الحب والإحترام والتقدير"
+      },
+      {
+        "id": "g0073",
+        "brand": "Emirates",
+        "source": "news_rss",
+        "lang": "ar",
+        "origin": "rejected",
+        "text_clean": "بريد «مايكروسوفت» يُربك العالم.. و«الإمارات»: «السماء مفتوحة»"
+      }
+    ]
+  }
 }

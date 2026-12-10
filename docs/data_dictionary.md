@@ -5,15 +5,15 @@ a BOM (Arabic shows correctly in Excel). In Python, read them with
 `pd.read_csv(path, encoding="utf-8-sig", keep_default_na=False)`: without `keep_default_na=False`,
 empty strings and words like "None" become `NaN`.
 
-Counts are from the run of 10 Dec 2026 (data collected 7–8 Dec). `reports/stats.md`,
+Counts are from the run of 11 Dec 2026 (data collected 7–8 Dec). `reports/stats.md`,
 `reports/preprocessing_report.json` and `reports/eda_summary.md` hold the counts from the latest run.
 
 | File | Rows | Committed | Made by | For |
 |---|---|---|---|---|
 | `data/raw/*.jsonl` | 137,900 | no (has real user names) | `collect.py` | input of `preprocess.py` |
-| `data/processed/mentions.csv` / `.jsonl` | 22,720 | yes | `preprocess.py` | everyone |
-| `data/processed/rejected.csv` | 2,592 | yes | `preprocess.py` | GRU negatives, checking the filter |
-| `data/processed/brand_metrics.csv` | 139 | yes | `collect.py` | share of voice |
+| `data/processed/mentions.csv` / `.jsonl` | 22,769 | yes | `preprocess.py` | everyone |
+| `data/processed/rejected.csv` | 2,543 | yes | `preprocess.py` | GRU negatives, checking the filter |
+| `data/processed/brand_metrics.csv` | 184 | yes | `collect.py` | share of voice |
 | `data/labelled/skytrax_reviews.csv` | 1,696 | yes | `prepare_skytrax.py` | MI: sentiment train/test |
 | `data/labelled/appstore_reviews_labelled.csv` | 6,573 | yes | `scripts/build_appstore_labels.py` | MI: Arabic + recent sentiment test |
 | `data/labelled/relevance_hard_negatives.csv` | 1,131 | yes | `scripts/collect_hard_negatives.py build` | GRU relevance |
@@ -69,11 +69,11 @@ distinct people or comments per person.
 
 | Value | What it is | Sources | Rows |
 |---|---|---|---|
-| `comment` | Top-level comment under a YouTube video | youtube | 11,440 |
-| `reply` | Reply to a YouTube comment (the API gives at most 5 per thread) | youtube | 3,669 |
+| `comment` | Top-level comment under a YouTube video | youtube | 11,474 |
+| `reply` | Reply to a YouTube comment (the API gives at most 5 per thread) | youtube | 3,682 |
 | `review` | App review of the brand's own app, with a 1–5 star rating | app_store, google_play | 6,574 |
 | `news` | News headline (+ summary when the source gives one) | news_rss, newsapi | 862 |
-| `video` | Video title + description | youtube | 175 |
+| `video` | Video title + description | youtube | 177 |
 
 ### 1.2 `extra`
 
@@ -86,7 +86,7 @@ distinct people or comments per person.
 | `article` | empty (`{}`) |
 
 `is_creator` is true when the video's own channel wrote the comment (chapter lists, "thanks for
-watching"): 908 rows. **Filter them out when measuring audience opinion:**
+watching"): 913 rows. **Filter them out when measuring audience opinion:**
 `df[~df["extra"].str.contains('"is_creator": true')]`. To read `extra` as a dict:
 `df["extra"].apply(json.loads)`.
 
@@ -94,8 +94,8 @@ watching"): 908 rows. **Filter them out when measuring audience opinion:**
 
 | Value | Meaning | Rows |
 |---|---|---|
-| `own_text` | The row's own text (or, for videos, the channel name) names the brand | 3,701 |
-| `parent_video` | A YouTube comment/reply kept because its video is about the brand | 13,403 |
+| `own_text` | The row's own text (or, for videos, the channel name) names the brand | 3,704 |
+| `parent_video` | A YouTube comment/reply kept because its video is about the brand | 13,449 |
 | `brand_app_review` | A review of the brand's own app (kept without naming the brand) | 5,616 |
 | `no_rules` | The brand has no relevance rules (not used at present) | 0 |
 
@@ -113,19 +113,19 @@ A whole group always goes to one split: a video with all its comments and replie
 (same normalised title, also across Google News and NewsAPI); otherwise the row itself. Groups that
 share an identical text are merged. The split is decided by a SHA-1 hash of the group key, so it never
 changes between runs or computers, and new days' data never moves old rows. Rows per split: train
-15,296, val 3,674, test 3,750. Check in `preprocessing_report.json` → `splits.leakage_check`: 0 groups and
+15,345, val 3,674, test 3,750. Check in `preprocessing_report.json` → `splits.leakage_check`: 0 groups and
 0 texts in two splits (after leaving out the 49 `text_in_earlier_split` rows).
 
 ### 1.6 Source imbalance
 
-YouTube gives 15,109 of the 22,720 rows (comments + replies), app reviews 6,574 and news only 862.
+YouTube gives 15,156 of the 22,769 rows (comments + replies), app reviews 6,574 and news only 862.
 Every source is capped per search, so row counts are samples, **not share of voice** (use
 `brand_metrics.csv`). Report topic and sentiment results per `source_type`, or a few YouTube audiences
 dominate the result.
 
 ## 2. `data/processed/rejected.csv`
 
-The rows the relevance filter removed as not about the brand: 2,592 rows, same columns as
+The rows the relevance filter removed as not about the brand: 2,543 rows, same columns as
 `mentions.csv` without `pos_nouns` / `pos_noun_phrases`, plus:
 
 | Column | Type | Meaning |
@@ -136,11 +136,19 @@ The rows the relevance filter removed as not about the brand: 2,592 rows, same c
 Rows removed for other reasons (duplicates, too short, too old, other language) are counted in
 `preprocessing_report.json` but not saved.
 
+**Note:** `rejected.csv` includes comments of videos about **another** airline, or comparing several,
+that a brand's YouTube search returned (YouTube search matches loosely). Example: an Emirates
+first-class video found by Etihad's Arabic searches has 297 rows here with `brand = Etihad`. For that
+brand they are correctly "not about the brand", but they are not texts that mention the brand word.
+
 ## 3. `data/processed/brand_metrics.csv`
 
 Uncapped volume numbers, one row per brand, source, metric and day: `date`, `collected_at`, `brand`,
 `source`, `metric` (`top_videos_views`, `search_total_results`, `ratings_count`, `average_rating`,
-`installs`), `detail` (search term or country), `value`. See README "Share of voice".
+`installs`, `top_videos_views_relevant`), `detail` (search term or country), `value`. See README
+"Share of voice". `top_videos_views_relevant` is written by `preprocess.py` (`smm/views.py`): the views
+of a search's results without the videos the relevance filter rejected for that brand; its
+`collected_at` is the time of the search. The rows of this metric are replaced on every run.
 
 ## 4. `data/labelled/skytrax_reviews.csv`
 
@@ -224,7 +232,7 @@ Built by `scripts/build_model_data.py` for `skytrax`, `appstore` and `mentions`.
 |---|---|---|---|---|
 | `skytrax` | 301 | 4,290 | 1,142 / 194 / 360 | `label`, `label_binary` |
 | `appstore` | 78 | 3,783 | 4,534 / 984 / 1,055 | `label` |
-| `mentions` | 58 | 9,869 | 15,296 / 3,646 / 3,729 | none; `text.csv` keeps `brand`, `source`, `source_type`, `lang`, `created_at`, `split_group`, `pos_nouns`, `pos_noun_phrases` |
+| `mentions` | 58 | 9,951 | 15,345 / 3,646 / 3,729 | none; `text.csv` keeps `brand`, `source`, `source_type`, `lang`, `created_at`, `split_group`, `pos_nouns`, `pos_noun_phrases` |
 
 `max_len` is the 95th percentile of the train texts' token counts (texts keep their first `max_len`
 tokens). `mentions` val/test leave out the `text_in_earlier_split` rows. How to load: README §5.

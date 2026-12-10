@@ -2,7 +2,7 @@
 
 **Raw mentions collected:** 137900  
 **Date range:** ['2009-04-30', '2026-12-08']  
-**After preprocessing:** 22720 (115180 removed)
+**After preprocessing:** 22769 (115131 removed)
 
 ## Mentions per source (raw)
 
@@ -64,7 +64,7 @@
 | too_short | 3659 |
 | other_language | 1143 |
 | too_old | 7976 |
-| not_about_brand | 2665 |
+| not_about_brand | 2616 |
 | duplicate_text | 1372 |
 
 ## Data funnel (rows left after each step)
@@ -80,8 +80,8 @@
 | Emirates | google_play | 22695 | 4541 | 2490 | 2489 | 1955 | 43.1% |
 | Emirates | news_rss | 2400 | 443 | 343 | 271 | 265 | 59.8% |
 | Emirates | newsapi | 42 | 9 | 9 | 1 | 1 | 11.1% |
-| Emirates | youtube | 50673 | 9864 | 8273 | 7357 | 7020 | 71.2% |
-| **Emirates** | **all** | 83745 | 16614 | 11369 | 10372 | 9494 | 57.1% |
+| Emirates | youtube | 50673 | 9864 | 8273 | 7406 | 7069 | 71.7% |
+| **Emirates** | **all** | 83745 | 16614 | 11369 | 10421 | 9543 | 57.4% |
 | Qatar Airways | app_store | 2416 | 1208 | 534 | 534 | 534 | 44.2% |
 | Qatar Airways | google_play | 8216 | 4108 | 1636 | 1636 | 1522 | 37.0% |
 | Qatar Airways | news_rss | 1335 | 427 | 364 | 287 | 282 | 66.0% |
@@ -94,13 +94,13 @@
 | Etihad | newsapi | 130 | 63 | 63 | 36 | 36 | 57.1% |
 | Etihad | youtube | 12226 | 5417 | 4518 | 4137 | 4034 | 74.5% |
 | **Etihad** | **all** | 24249 | 11431 | 7265 | 6779 | 6624 | 57.9% |
-| **All brands** | **all** | 137900 | 40836 | 26757 | 24092 | 22720 | 55.6% |
+| **All brands** | **all** | 137900 | 40836 | 26757 | 24141 | 22769 | 55.8% |
 
 ## Mentions per brand and source (clean)
 
 | Brand | app_store | google_play | news_rss | newsapi | youtube | Total |
 |---|---|---|---|---|---|---|
-| Emirates | 253 | 1955 | 265 | 1 | 7020 | 9494 |
+| Emirates | 253 | 1955 | 265 | 1 | 7069 | 9543 |
 | Qatar Airways | 534 | 1522 | 282 | 34 | 4230 | 6602 |
 | Etihad | 714 | 1596 | 244 | 36 | 4034 | 6624 |
 
@@ -110,7 +110,7 @@ These are **sampled** counts: every source has a cap per search, so they are not
 
 | Source | Count |
 |---|---|
-| youtube | 15284 |
+| youtube | 15333 |
 | google_play | 5073 |
 | app_store | 1501 |
 | news_rss | 791 |
@@ -120,18 +120,18 @@ These are **sampled** counts: every source has a cap per search, so they are not
 
 | Source type | Count |
 |---|---|
-| comment | 11440 |
+| comment | 11474 |
 | review | 6574 |
-| reply | 3669 |
+| reply | 3682 |
 | news | 862 |
-| video | 175 |
+| video | 177 |
 
 ## Mentions per language (clean)
 
 | Language | Count |
 |---|---|
-| en | 18914 |
-| ar | 3792 |
+| en | 18917 |
+| ar | 3838 |
 | mixed | 14 |
 
 Average tokens per mention: **17.0**
@@ -146,18 +146,18 @@ Average tokens per mention: **17.0**
 | class | 1186 |
 | good | 1137 |
 | like | 1092 |
-| time | 1086 |
+| time | 1087 |
 | one | 1083 |
 | experience | 996 |
 | best | 986 |
 | service | 946 |
 | first | 859 |
 | business | 848 |
-| great | 834 |
+| great | 835 |
 | use | 811 |
 | even | 794 |
 | love | 792 |
-| video | 748 |
+| video | 749 |
 | airlines | 741 |
 | easy | 712 |
 | fly | 711 |
@@ -167,6 +167,6 @@ Average tokens per mention: **17.0**
 | much | 560 |
 | economy | 534 |
 | really | 532 |
-| nice | 524 |
+| nice | 525 |
 | booking | 518 |
 | travel | 512 |

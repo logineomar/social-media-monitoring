@@ -7,6 +7,7 @@ Reads every file in data/raw/ and writes:
     reports/preprocessing_report.json
     reports/stats.md
     reports/news_duplicates.json
+    data/processed/brand_metrics.csv: the top_videos_views_relevant rows (smm/views.py)
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from smm.schema import check_dates
 from smm.splits import assign_splits, check_no_leakage, split_summary
 from smm.stats import collection_stats, processed_stats, to_markdown
 from smm.storage import load_dir, save_jsonl
+from smm.views import relevant_views, write_metric
 
 
 def dedupe_within_brand(records: list[dict]) -> list[dict]:
@@ -71,6 +73,10 @@ def main() -> None:
         raw, brand_configs(cfg), keep_languages=pcfg.get("keep_languages", ["ar", "en", "mixed"]),
         min_tokens=pcfg.get("min_tokens", 2), remove_emoji=pcfg.get("remove_emojis", True),
         min_date=pcfg.get("min_date"), rejected=rejected)
+
+    # Views of each YouTube search's results without the videos rejected for that brand (an Etihad
+    # search can return an Emirates video). Uses the brand + video id only, before pseudonymising.
+    n_views = write_metric(relevant_views(raw, rejected), f"{args.output}/brand_metrics.csv")
 
     add_pos_columns(processed)
     # Real user names stay in data/raw/ only: the shared files get a salted hash instead.
@@ -125,6 +131,7 @@ def main() -> None:
     print(f"Rejected (not about the brand) saved: {len(rejected)} -> rejected.csv")
     print(f"Splits:            {report['splits']['rows']}  leakage: {report['splits']['leakage_check']}")
     print(f"News in both Google News and NewsAPI: {news_dups['same_day']['cross_source_groups']} stories")
+    print(f"top_videos_views_relevant: {n_views} searches -> brand_metrics.csv")
     print("Saved data/processed/mentions.csv, reports/stats.md")
 
 
