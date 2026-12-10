@@ -143,3 +143,21 @@ def test_llm_human_agreement_counts_and_kappa():
     # LLM 1 1 0 0 vs human 1 0 0 0: p_o = 0.75, p_e = 0.5*0.25 + 0.5*0.75 = 0.5, kappa = 0.5
     assert r["cohens_kappa_llm_vs_human"]["kappa"] == 0.5
     assert r["disagreements"] == [{"gold_id": "b", "llm": 1, "human": 0, "notes": ""}]
+
+
+def test_eval_side_by_side_subsets():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "scripts" / "eval_relevance.py"
+    spec = importlib.util.spec_from_file_location("eval_relevance", path)
+    ev = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ev)
+    gold = pd.DataFrame({
+        "relevance_basis": ["own_text", "own_text", "parent_video", "brand_app_review", "", ""],
+        "origin": ["kept", "kept", "kept", "kept", "rejected", "hard_negative"],
+        "is_relevant": [1, 0, 1, 1, 1, 0], "rule_keep": [1, 1, 1, 1, 0, 0], "gru_keep": [1, 0, 0, 0, 1, 1]})
+    r = ev.side_by_side(gold)
+    assert {k: v["rows"] for k, v in r.items()} == {"all_rows": 6, "own_text_only": 2, "judged_on_own_text": 4}
+    assert r["own_text_only"]["rule_filter"]["recall"] == 1.0 and r["own_text_only"]["rule_filter"]["precision"] == 0.5
+    assert r["judged_on_own_text"]["gru"]["recall"] == 1.0          # finds the relevant rejected row
+    assert r["judged_on_own_text"]["rule_filter"]["recall"] == 0.5

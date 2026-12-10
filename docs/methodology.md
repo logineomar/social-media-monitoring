@@ -133,7 +133,7 @@ review times in the computer's local time without a timezone; they are converted
 
 ## 4. Testing
 
-`python -m pytest -q` runs 221 tests in about 20 seconds, with no internet or API keys needed (the HMM
+`python -m pytest -q` runs 232 tests in about 20 seconds, with no internet or API keys needed (the HMM
 comparison with NLTK is skipped if NLTK or its Treebank data is not installed):
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
@@ -407,20 +407,36 @@ evaluation set with a human-verified sample**, not a fully hand-labelled gold st
 Cohen's kappa __, __ corrections].
 
 **Results before the human check** (297 rows with an LLM label; `reports/relevance_gold_eval.json`
-will be regenerated after the check):
+will be regenerated after the check). The rule decisions are those at sampling time; the 11 Dec rule
+change affects no row of this sample.
 
-| Against the reference labels | Precision | Recall | F1 | Accuracy |
-|---|---|---|---|---|
-| Rule filter | 0.653 | 0.913 | 0.762 | 0.758 |
-| GRU | 0.767 | 0.548 | 0.639 | 0.737 |
+Rules and GRU are compared on three subsets, because the GRU was built for only part of the data. It
+was trained to judge a text **on its own**: rows kept because their own text names the brand, rows the
+rules rejected, and hard negatives. It never saw comments kept only because of their video, or app
+reviews, whose label depends on context it does not get.
 
-The rules find almost every relevant row but keep many that are not. Most of these are YouTube
-comments kept only because of their video ("nice video", greetings, prayers), which the labelling
-guide counts as not about the airline: the rules are 0.62 F1 on YouTube but 0.97–0.99 on app reviews.
-The GRU's low recall has a known cause: it was trained only on rows whose own text names the brand,
-so it misses app reviews ("easy to use") and video comments that refer to the airline only through
-their context; it was not designed for those rows. On the 40 hard negatives the GRU is right on 87.5%
-and the rules on 85%.
+| Subset | Rows (relevant) | Rules P / R / F1 | GRU P / R / F1 |
+|---|---|---|---|
+| All rows | 297 (126) | 0.653 / 0.913 / **0.762** | 0.734 / 0.548 / 0.627 |
+| `relevance_basis = own_text` | 49 (44) | 0.898 / 1.000 / 0.946 | 0.898 / 1.000 / 0.946 |
+| Judged on own text (own text + rejected + hard negatives) | 176 (55) | 0.800 / 0.800 / **0.800** | 0.742 / 0.836 / 0.786 |
+
+* **All rows.** The rules find almost every relevant row but keep many that are not. Most of these are
+  YouTube comments kept only because of their video ("nice video", greetings, prayers), which the
+  labelling guide counts as not about the airline: the rules reach 0.62 F1 on YouTube but 0.97–0.99 on
+  app reviews. The GRU's low recall here is expected, not a fault of the model: it misses app reviews
+  ("easy to use") and video comments that refer to the airline only through their context, rows it was
+  not designed for.
+* **`own_text` rows only** (the subset asked for). The rules kept all 49 by definition, so their recall
+  is 1 by construction; the GRU also keeps all 49, so the two are identical: 5 of the 49 name the airline but
+  are not about it: three sporting events named after their title sponsor (e.g. "Emirates Airline
+  Twenty20 Trophy" fixtures), a personal message to an Etihad pilot, and "pin me, I'm watching Emirates
+  videos". This subset cannot separate the two methods, because it contains no row the rules rejected.
+* **Judged on own text** (the GRU's whole task). The two are close: the rules F1 0.800, the GRU 0.786.
+  The GRU finds 2 more relevant rows (recall 0.836 vs 0.800) but keeps 5 more irrelevant ones
+  (precision 0.742 vs 0.800). On the 40 hard negatives the GRU is right on 92.5% and the rules on 85%.
+  With 55 relevant rows, a difference of 1–2 rows is within noise: the evaluation does not show either
+  method to be better on this task.
 
 ## 9. HMM part-of-speech tagger (`smm/models/hmm_pos.py`)
 
@@ -557,7 +573,8 @@ training run is not a precise estimate: differences of a few points between the 
 should not be over-read. Averaging several seeds would give a firmer number.
 
 **Limits.** Labels for training are mostly the rules' own decisions, so the GRU can at best copy the
-rules, including their mistakes; the evaluation set compares both with separate labels. The model is
+rules, including their mistakes; on the evaluation set, on the rows it was built for, it is level with
+the rules (F1 0.786 vs 0.800, section 8), and it is not meant for app reviews or context-only comments. The model is
 small and trained on 5,360 rows; Arabic has fewer examples.
 
 ## 11. Ethics and data use

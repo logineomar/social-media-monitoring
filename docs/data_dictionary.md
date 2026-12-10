@@ -256,5 +256,5 @@ listed in `too_big_for_github`. `.jsonl` copies stay local (gitignored). Check a
 | `reports/appstore_labels.json` | Label distribution of the app-review set |
 | `reports/hmm_pos_results.json` | HMM tuning, test accuracy against NLTK and a baseline, examples |
 | `reports/gru_relevance_results.json` | GRU training history and results against two baselines, per source |
-| `reports/relevance_gold_eval.json` | LLM–human agreement, and rule/GRU scores on the evaluation set |
+| `reports/relevance_gold_eval.json` | LLM–human agreement; rule/GRU scores on the evaluation set, also side by side on the rows the GRU was built for (`rules_vs_gru_by_subset`) |
 | `reports/eda_summary.md`, `reports/figures/*.png` | Exploratory figures and their numbers |

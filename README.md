@@ -107,7 +107,7 @@ is also Man City's stadium, Etihad Rail and Al-Ittihad club (`ملعب الات�
 ```powershell
 python collect.py                 # all sources, all brands (or: --sources youtube, --brands Emirates)
 python preprocess.py              # cleans everything in data/raw/ (adds POS columns if models/hmm_pos exists)
-python -m pytest -q               # run the tests (221)
+python -m pytest -q               # run the tests (232)
 ```
 
 Everything else, in order (each step reads the output of the steps above it):
@@ -296,7 +296,7 @@ smm/metrics.py       precision / recall / F1, confusion matrix, Cohen's kappa (w
 smm/snapshot.py      frozen, checksummed copies of the data
 smm/models/          hmm_pos.py (HMM POS tagger), gru_relevance.py (GRU relevance classifier)
 scripts/             one script per task (table in section 3), run_daily.ps1
-tests/               221 unit tests (no internet or API keys needed)
+tests/               232 unit tests (no internet or API keys needed)
 docs/                methodology.md, data_dictionary.md, relevance_labelling_guide.md
 reports/             stats.md, eda_summary.md, figures/, *_results.json
 ```

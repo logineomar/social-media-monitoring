@@ -12,6 +12,10 @@ The reference label is the LLM's label, replaced by the human's where the human 
     - precision / recall / F1 / confusion matrix of the rules and, if trained, of the GRU:
       overall, per brand, per source, per source_type, per language and per origin
       (kept / rejected / hard_negative), plus example errors
+    - rules vs GRU side by side on three subsets (SUBSETS below): all rows; the rows kept because
+      their own text names the brand (relevance_basis = own_text); and every row judged on its own
+      text (own_text + rejected + hard negatives), which is what the GRU was trained to do. The
+      GRU never saw rows kept only through their video or as app reviews.
 """
 from __future__ import annotations
 
@@ -29,6 +33,23 @@ from smm.metrics import binary_metrics  # noqa: E402
 
 LABELLED = ROOT / "data" / "labelled"
 GROUPS = ("brand", "source", "source_type", "lang", "origin")
+SUBSETS = {
+    "all_rows": lambda g: g.index == g.index,
+    "own_text_only": lambda g: g["relevance_basis"] == "own_text",
+    "judged_on_own_text": lambda g: (g["relevance_basis"] == "own_text") | g["origin"].isin(["rejected", "hard_negative"]),
+}
+
+
+def side_by_side(gold: pd.DataFrame) -> dict:
+    """Rules vs GRU on each subset. On own_text_only the rules kept every row (rule_keep = 1), so
+    their recall is 1 by construction and only precision tells them apart."""
+    out = {}
+    for name, pick in SUBSETS.items():
+        part = gold[pick(gold)]
+        out[name] = {"rows": len(part), "relevant": int(part["is_relevant"].sum()),
+                     "rule_filter": binary_metrics(part["is_relevant"], part["rule_keep"]),
+                     "gru": binary_metrics(part["is_relevant"], part["gru_keep"])}
+    return out
 
 
 def read(path: Path) -> pd.DataFrame:
@@ -79,6 +100,7 @@ def main() -> None:
         result["gru"] = evaluate(gold, "gru_keep")
         result["gru_errors"] = errors(gold, "gru_keep")
         result["agreement_rule_vs_gru"] = round(float((gold["rule_keep"] == gold["gru_keep"]).mean()), 4)
+        result["rules_vs_gru_by_subset"] = side_by_side(gold)
     else:
         print("(GRU not trained yet: only the rule filter is evaluated)")
 
@@ -93,6 +115,9 @@ def main() -> None:
             m = result[name]["overall"]
             print(f"  {name:<12} precision {m['precision']:.3f}  recall {m['recall']:.3f}  "
                   f"F1 {m['f1']:.3f}  accuracy {m['accuracy']:.3f}  confusion {m['confusion']}")
+    for name, r in result.get("rules_vs_gru_by_subset", {}).items():
+        print(f"  {name:<20} n={r['rows']:<4} " + "   ".join(
+            f"{m}: P {r[m]['precision']:.3f} R {r[m]['recall']:.3f} F1 {r[m]['f1']:.3f}" for m in ("rule_filter", "gru")))
     print("Saved reports/relevance_gold_eval.json")
 
 
