@@ -1,0 +1,81 @@
+{
+  "rule": "same brand + same normalised title + same UTC day (and within 1 day)",
+  "articles": {
+    "news_rss": 786,
+    "newsapi": 71
+  },
+  "same_day": {
+    "cross_source_groups": 2,
+    "cross_source_articles": 4,
+    "extra_copies": 2,
+    "within_source_groups": 0,
+    "by_brand": {
+      "Etihad": 2
+    },
+    "examples": [
+      {
+        "brand": "Etihad",
+        "title": "Etihad Airways Increases Capacity On its Newly Launched Flight to Calgary After Seeing Strong Early Bookings",
+        "day": "2026-11-16",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_710fc045ea83e54d",
+          "newsapi_8499ec37649c2afd"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "ROX brings its 15,000 km African Grand Tour to Nigeria, with Etihad Airways as strategic partner",
+        "day": "2026-11-28",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_930fe32385fa4a8f",
+          "newsapi_d5af2b6035b987eb"
+        ]
+      }
+    ]
+  },
+  "within_1_day": {
+    "cross_source_groups": 2,
+    "cross_source_articles": 4,
+    "extra_copies": 2,
+    "within_source_groups": 0,
+    "by_brand": {
+      "Etihad": 2
+    },
+    "examples": [
+      {
+        "brand": "Etihad",
+        "title": "Etihad Airways Increases Capacity On its Newly Launched Flight to Calgary After Seeing Strong Early Bookings",
+        "day": "2026-11-16",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_710fc045ea83e54d",
+          "newsapi_8499ec37649c2afd"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "ROX brings its 15,000 km African Grand Tour to Nigeria, with Etihad Airways as strategic partner",
+        "day": "2026-11-28",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_930fe32385fa4a8f",
+          "newsapi_d5af2b6035b987eb"
+        ]
+      }
+    ]
+  }
+}

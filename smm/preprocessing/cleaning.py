@@ -12,7 +12,10 @@ import unicodedata
 
 URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
-USER_MENTION_RE = re.compile(r"(?<![\w@])@\w+")            # @username, u/username
+# @username, including YouTube handles with "." or "-" (@Crochet-h1), doubled "@@name" and
+# handles glued to a word ("great@name"). Emails are removed before this. The handle must end
+# with a letter/digit, so the full stop in "thanks @john." stays.
+USER_MENTION_RE = re.compile(r"@+\w(?:[\w.\-]*\w)?")
 REDDIT_USER_RE = re.compile(r"(?<!\w)/?u/\w+")
 MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")           # [text](url) -> text
 HTML_TAG_RE = re.compile(r"<[^>]+>")

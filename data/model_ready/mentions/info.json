@@ -1,0 +1,28 @@
+{
+  "max_len": 59,
+  "max_len_rule": "95th percentile of train token counts",
+  "vocab_size": 9567,
+  "min_freq": 2,
+  "splits": {
+    "train": {
+      "rows": 15005,
+      "unk_rate": 0.0489,
+      "truncated": 733
+    },
+    "val": {
+      "rows": 3144,
+      "unk_rate": 0.0831,
+      "truncated": 155
+    },
+    "test": {
+      "rows": 3731,
+      "unk_rate": 0.0862,
+      "truncated": 189
+    }
+  },
+  "labels": {},
+  "source_file": {
+    "path": "data\\processed\\mentions.csv",
+    "sha256": "348da8ba7bf276c293d1c1ee490a5cea44ddb73952eaf69aca48a523d03cfe85"
+  }
+}

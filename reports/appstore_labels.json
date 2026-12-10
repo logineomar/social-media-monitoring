@@ -1,0 +1,100 @@
+{
+  "rows": 6572,
+  "by_language": {
+    "ar": {
+      "n": 366,
+      "negative": 199,
+      "neutral": 12,
+      "positive": 155,
+      "negative_share": 0.544,
+      "neutral_share": 0.033,
+      "positive_share": 0.423
+    },
+    "en": {
+      "n": 6204,
+      "negative": 3214,
+      "neutral": 276,
+      "positive": 2714,
+      "negative_share": 0.518,
+      "neutral_share": 0.044,
+      "positive_share": 0.437
+    },
+    "mixed": {
+      "n": 2,
+      "negative": 2,
+      "neutral": 0,
+      "positive": 0,
+      "negative_share": 1.0,
+      "neutral_share": 0.0,
+      "positive_share": 0.0
+    }
+  },
+  "by_split": {
+    "test": {
+      "n": 1055,
+      "negative": 543,
+      "neutral": 45,
+      "positive": 467,
+      "negative_share": 0.515,
+      "neutral_share": 0.043,
+      "positive_share": 0.443
+    },
+    "train": {
+      "n": 4533,
+      "negative": 2348,
+      "neutral": 205,
+      "positive": 1980,
+      "negative_share": 0.518,
+      "neutral_share": 0.045,
+      "positive_share": 0.437
+    },
+    "val": {
+      "n": 984,
+      "negative": 524,
+      "neutral": 38,
+      "positive": 422,
+      "negative_share": 0.533,
+      "neutral_share": 0.039,
+      "positive_share": 0.429
+    }
+  },
+  "by_brand": {
+    "Emirates": {
+      "n": 2207,
+      "negative": 382,
+      "neutral": 69,
+      "positive": 1756,
+      "negative_share": 0.173,
+      "neutral_share": 0.031,
+      "positive_share": 0.796
+    },
+    "Etihad": {
+      "n": 2310,
+      "negative": 1857,
+      "neutral": 112,
+      "positive": 341,
+      "negative_share": 0.804,
+      "neutral_share": 0.048,
+      "positive_share": 0.148
+    },
+    "Qatar Airways": {
+      "n": 2055,
+      "negative": 1176,
+      "neutral": 107,
+      "positive": 772,
+      "negative_share": 0.572,
+      "neutral_share": 0.052,
+      "positive_share": 0.376
+    }
+  },
+  "by_language_and_split": {
+    "ar/test": 62,
+    "ar/train": 255,
+    "ar/val": 49,
+    "en/test": 993,
+    "en/train": 4277,
+    "en/val": 934,
+    "mixed/train": 1,
+    "mixed/val": 1
+  }
+}

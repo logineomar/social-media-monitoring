@@ -1,0 +1,37 @@
+{
+  "max_len": 78,
+  "max_len_rule": "95th percentile of train token counts",
+  "vocab_size": 3783,
+  "min_freq": 2,
+  "splits": {
+    "train": {
+      "rows": 4533,
+      "unk_rate": 0.0401,
+      "truncated": 220
+    },
+    "val": {
+      "rows": 984,
+      "unk_rate": 0.0584,
+      "truncated": 53
+    },
+    "test": {
+      "rows": 1055,
+      "unk_rate": 0.0637,
+      "truncated": 65
+    }
+  },
+  "labels": {
+    "label": {
+      "column": "label",
+      "classes": [
+        "negative",
+        "neutral",
+        "positive"
+      ]
+    }
+  },
+  "source_file": {
+    "path": "data\\labelled\\appstore_reviews_labelled.csv",
+    "sha256": "058d486921feee13c0e62bd2d4f0b48338f24bbad9b2d6e2b43a55bf237938e1"
+  }
+}
