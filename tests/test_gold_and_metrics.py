@@ -24,27 +24,51 @@ def test_allocate_is_proportional_with_a_minimum_and_exact_total():
     assert allocate(pd.Series({"a": 3, "b": 2}), 50).tolist() == [3, 2]   # cannot take more than exists
 
 
-def _frame(n, split="test", brand="Emirates"):
-    return pd.DataFrame({"id": [f"{brand}{split}{i}" for i in range(n)], "brand": brand,
+def _frame(n, split="test", brand="Emirates", origin="k"):
+    return pd.DataFrame({"id": [f"{origin}{brand}{split}{i}" for i in range(n)], "brand": brand,
                          "source": ["youtube", "news_rss"] * (n // 2), "source_type": ["comment", "news"] * (n // 2),
                          "lang": "en", "split": split, "title": "Video title", "text_raw": "raw text",
-                         "text_clean": "clean text", "relevance_basis": "own_text"})
+                         "text_clean": "clean text", "relevance_basis": "own_text",
+                         "split_group": [f"{origin}{brand}{split}g{i % 4}" for i in range(n)]})
 
 
-def test_gold_sample_is_blind_from_one_split_and_reproducible():
-    kept = pd.concat([_frame(40), _frame(40, split="train")])
-    rejected = pd.concat([_frame(20, brand="Etihad"), _frame(20, split="train", brand="Etihad")])
-    to_label, key = make_gold_sample(kept, rejected, n_kept=10, n_rejected=6, seed=1)
-    assert list(to_label.columns) == LABEL_COLUMNS and list(key.columns) == KEY_COLUMNS
-    assert "rule_keep" not in to_label.columns                       # blind
-    assert len(to_label) == 16 and key["rule_keep"].sum() == 10
-    assert set(key["split"]) == {"test"}
-    assert (to_label["is_relevant"] == "").all()
-    assert to_label.loc[to_label["source_type"] == "news", "context_title"].eq("").all()
-    again, _ = make_gold_sample(kept.sample(frac=1, random_state=3), rejected, 10, 6, seed=1)
-    assert again["gold_id"].tolist() == to_label["gold_id"].tolist()
-    assert key.set_index("gold_id")["id"].to_dict() == \
-        make_gold_sample(kept.sample(frac=1, random_state=3), rejected, 10, 6, seed=1)[1].set_index("gold_id")["id"].to_dict()
+def test_gold_sample_two_annotators_blind_from_val_and_test():
+    kept = pd.concat([_frame(40), _frame(40, split="val"), _frame(40, split="train")])
+    rejected = pd.concat([_frame(20, brand="Etihad", origin="r"), _frame(20, split="train", brand="Etihad", origin="r")])
+    hard = _frame(20, split="val", brand="Etihad", origin="h")
+    a, b, key = make_gold_sample(kept, rejected, hard, n_kept=12, n_rejected=6, n_hard=4, n_overlap=8, seed=1)
+    assert list(a.columns) == LABEL_COLUMNS and list(key.columns) == KEY_COLUMNS
+    assert "rule_keep" not in a.columns and "origin" not in a.columns            # blind
+    assert len(a) == 22 and key["origin"].value_counts().to_dict() == {"kept": 12, "rejected": 6, "hard_negative": 4}
+    assert set(key["split"]) <= {"val", "test"}
+    assert set(a["annotator"]) == {"A"} and set(b["annotator"]) == {"B"}
+    assert len(b) == 8 and set(b["gold_id"]) <= set(a["gold_id"]) and key["overlap"].sum() == 8
+    assert set(key.loc[key["overlap"], "origin"]) == {"kept", "rejected", "hard_negative"}
+    assert b["gold_id"].tolist() != a[a["gold_id"].isin(b["gold_id"])]["gold_id"].tolist()   # other order
+    assert (a["is_relevant"] == "").all()
+    assert a.loc[a["source_type"] == "news", "context_title"].eq("").all()
+    again = make_gold_sample(kept.sample(frac=1, random_state=3), rejected, hard, 12, 6, 4, 8, seed=1)
+    assert again[2]["id"].tolist() == key["id"].tolist()                       # order-independent
+
+
+def test_cap_limits_rows_per_video():
+    big = _frame(40, origin="k")
+    big["split_group"] = "one_video"
+    rows = make_gold_sample(big, _frame(10, origin="r"), None, n_kept=30, n_rejected=2, n_hard=0,
+                            n_overlap=4, seed=1, max_per_group_kept=5)[2]
+    assert (rows["origin"] == "kept").sum() == 5
+
+
+def test_cohens_kappa_by_hand():
+    from smm.metrics import cohens_kappa
+    # A: 1 1 1 1 0 0 0 0 0 0 ; B agrees on 8 of 10
+    a = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+    b = [1, 1, 1, 0, 0, 0, 0, 0, 0, 1]
+    k = cohens_kappa(a, b)
+    # p_o = 0.8 ; p_e = 0.4*0.4 + 0.6*0.6 = 0.52 ; kappa = 0.28 / 0.48
+    assert k["observed_agreement"] == 0.8 and k["chance_agreement"] == 0.52
+    assert k["kappa"] == round(0.28 / 0.48, 4)
+    assert cohens_kappa([1, 0], [1, 0])["kappa"] == 1.0
 
 
 def test_read_labels_keeps_only_0_and_1():

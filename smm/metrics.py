@@ -39,3 +39,21 @@ def binary_metrics(y_true, y_pred) -> dict:
 def accuracy(y_true, y_pred) -> float:
     pairs = list(zip(y_true, y_pred))
     return _div(sum(t == p for t, p in pairs), len(pairs))
+
+
+def cohens_kappa(labels_a, labels_b) -> dict:
+    """Agreement between two annotators, corrected for the agreement expected by chance.
+        p_o = share of rows where A and B gave the same label (observed agreement)
+        p_e = sum over labels of P(A says it) * P(B says it)   (agreement by chance)
+        kappa = (p_o - p_e) / (1 - p_e)      1 = perfect, 0 = no better than chance
+    Usual reading (Landis & Koch, 1977): 0.61-0.80 substantial, above 0.80 almost perfect."""
+    pairs = list(zip(labels_a, labels_b))
+    n = len(pairs)
+    if not n:
+        return {"n": 0, "observed_agreement": 0.0, "chance_agreement": 0.0, "kappa": 0.0}
+    p_o = sum(a == b for a, b in pairs) / n
+    labels = set(labels_a) | set(labels_b)
+    p_e = sum((sum(a == lab for a, _ in pairs) / n) * (sum(b == lab for _, b in pairs) / n) for lab in labels)
+    kappa = 1.0 if p_e == 1 else (p_o - p_e) / (1 - p_e)
+    return {"n": n, "observed_agreement": round(p_o, 4), "chance_agreement": round(p_e, 4),
+            "kappa": round(kappa, 4)}
