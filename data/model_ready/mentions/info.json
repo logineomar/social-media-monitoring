@@ -1,28 +1,28 @@
 {
-  "max_len": 59,
+  "max_len": 58,
   "max_len_rule": "95th percentile of train token counts",
-  "vocab_size": 9567,
+  "vocab_size": 9869,
   "min_freq": 2,
   "splits": {
     "train": {
-      "rows": 15005,
-      "unk_rate": 0.0489,
-      "truncated": 733
+      "rows": 15296,
+      "unk_rate": 0.0506,
+      "truncated": 762
     },
     "val": {
-      "rows": 3144,
-      "unk_rate": 0.0831,
-      "truncated": 155
+      "rows": 3646,
+      "unk_rate": 0.0928,
+      "truncated": 176
     },
     "test": {
-      "rows": 3731,
-      "unk_rate": 0.0862,
-      "truncated": 189
+      "rows": 3729,
+      "unk_rate": 0.0845,
+      "truncated": 192
     }
   },
   "labels": {},
   "source_file": {
     "path": "data\\processed\\mentions.csv",
-    "sha256": "348da8ba7bf276c293d1c1ee490a5cea44ddb73952eaf69aca48a523d03cfe85"
+    "sha256": "d790987d78e0e38e29f49795cbf1c1f3f1ea42d7a7650f85afa00ffb9083cb79"
   }
 }

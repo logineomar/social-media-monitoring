@@ -78,8 +78,22 @@ def relevance_text(rec: dict) -> str:
     return text
 
 
-def is_relevant(text_norm: str, must_contain_any=None, exclude_if_contains=None) -> bool:
-    """Keyword relevance check on normalized text (so Arabic spelling variants still match)."""
+def remove_phrases(text_norm: str, phrases) -> str:
+    """Blank out whole-word phrases, e.g. "united arab emirates", before the brand check."""
+    for phrase in phrases or ():
+        text_norm = re.sub(rf"(?<!\w){re.escape(normalize_text(phrase))}(?!\w)", " ", text_norm)
+    return text_norm
+
+
+def is_relevant(text_norm: str, must_contain_any=None, exclude_if_contains=None,
+                ignore_phrases=None) -> bool:
+    """Keyword relevance check on normalized text (so Arabic spelling variants still match).
+
+    exclude_if_contains: if one matches, the text is NOT about the brand, whatever else it says.
+    ignore_phrases: removed before looking for the brand, so they do not count as a mention
+        ("United Arab Emirates" is the country), but a real mention elsewhere still counts.
+    """
+    text_norm = remove_phrases(text_norm, ignore_phrases)
     if exclude_if_contains and any(_has_phrase(text_norm, t) for t in exclude_if_contains):
         return False
     if must_contain_any:
@@ -155,19 +169,20 @@ def preprocess_records(records: list[dict], keep_languages=("ar", "en", "mixed")
 
     if relevance:
         must, excl = relevance.get("must_contain_any"), relevance.get("exclude_if_contains")
+        ignore = relevance.get("ignore_phrases")
         # A comment under a video about the brand is about the brand even when it doesn't
         # repeat the name ("best crew ever"), so comments and replies inherit their video's relevance.
         # Videos are judged from the raw records, so a video dropped earlier (e.g. too short)
         # still counts as context for its comments.
         relevant_videos = {r["id"] for r in records if r.get("kind") == "video" and
-                           is_relevant(relevance_text(r), must, excl)}
+                           is_relevant(relevance_text(r), must, excl, ignore)}
 
         def excluded(p: dict) -> bool:
             return bool(excl) and any(_has_phrase(p["text_norm"], t) for t in excl)
 
         def basis(p: dict) -> str:
             """Why the record is kept, or "" if it is not about the brand."""
-            if is_relevant(relevance_text(p), must, excl):
+            if is_relevant(relevance_text(p), must, excl, ignore):
                 return "own_text"
             # Reviews of the brand's own app are about the brand even without naming it.
             if p.get("kind") == "review":

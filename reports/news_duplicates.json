@@ -1,7 +1,7 @@
 {
   "rule": "same brand + same normalised title + same UTC day (and within 1 day)",
   "articles": {
-    "news_rss": 786,
+    "news_rss": 791,
     "newsapi": 71
   },
   "same_day": {

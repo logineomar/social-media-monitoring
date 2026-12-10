@@ -106,8 +106,8 @@
       "too_short": 3659,
       "other_language": 1143,
       "too_old": 7976,
-      "not_about_brand": 3520,
-      "duplicate_text": 1319
+      "not_about_brand": 2665,
+      "duplicate_text": 1372
     },
     "other_languages_dropped": {
       "fa": 35,
@@ -140,8 +140,8 @@
       "ko": 1
     },
     "by_brand": {
-      "Emirates": 9122,
-      "Qatar Airways": 6172,
+      "Emirates": 9494,
+      "Qatar Airways": 6602,
       "Etihad": 6624
     },
     "funnel": {
@@ -178,8 +178,8 @@
           "raw": 50673,
           "after_repeat_collections": 9864,
           "after_quality_filters": 8273,
-          "after_relevance_filter": 6944,
-          "final": 6648
+          "after_relevance_filter": 7357,
+          "final": 7020
         }
       },
       "Qatar Airways": {
@@ -201,8 +201,8 @@
           "raw": 1335,
           "after_repeat_collections": 427,
           "after_quality_filters": 364,
-          "after_relevance_filter": 282,
-          "final": 277
+          "after_relevance_filter": 287,
+          "final": 282
         },
         "newsapi": {
           "raw": 306,
@@ -215,8 +215,8 @@
           "raw": 17633,
           "after_repeat_collections": 6951,
           "after_quality_filters": 5492,
-          "after_relevance_filter": 4013,
-          "final": 3805
+          "after_relevance_filter": 4450,
+          "final": 4230
         }
       },
       "Etihad": {
@@ -257,28 +257,28 @@
         }
       }
     },
-    "output": 21918,
+    "output": 22720,
     "splits": {
       "rows": {
-        "train": 15006,
-        "val": 3160,
-        "test": 3752
+        "train": 15296,
+        "val": 3674,
+        "test": 3750
       },
       "by_source_type": {
         "comment": {
-          "train": 7342,
-          "test": 1917,
-          "val": 1552
+          "train": 7545,
+          "val": 1979,
+          "test": 1916
         },
         "news": {
-          "train": 582,
+          "train": 586,
           "test": 150,
-          "val": 125
+          "val": 126
         },
         "reply": {
-          "train": 2426,
-          "test": 607,
-          "val": 473
+          "train": 2506,
+          "val": 557,
+          "test": 606
         },
         "review": {
           "train": 4534,
@@ -286,39 +286,39 @@
           "test": 1055
         },
         "video": {
-          "train": 122,
-          "test": 23,
-          "val": 25
+          "train": 125,
+          "val": 27,
+          "test": 23
         }
       },
       "leakage_check": {
         "groups_in_two_splits": 0,
         "texts_in_two_splits": 0,
-        "rows_flagged_text_in_earlier_split": 40
+        "rows_flagged_text_in_earlier_split": 49
       }
     },
-    "rejected_saved": 3394
+    "rejected_saved": 2592
   },
   "processed": {
-    "total": 21918,
+    "total": 22720,
     "by_brand": {
-      "Emirates": 9122,
+      "Emirates": 9494,
       "Etihad": 6624,
-      "Qatar Airways": 6172
+      "Qatar Airways": 6602
     },
     "by_brand_and_source": {
       "Emirates": {
         "news_rss": 265,
         "app_store": 253,
         "google_play": 1955,
-        "youtube": 6648,
+        "youtube": 7020,
         "newsapi": 1
       },
       "Qatar Airways": {
         "google_play": 1522,
-        "youtube": 3805,
+        "youtube": 4230,
         "app_store": 534,
-        "news_rss": 277,
+        "news_rss": 282,
         "newsapi": 34
       },
       "Etihad": {
@@ -330,69 +330,69 @@
       }
     },
     "by_source": {
-      "youtube": 14487,
+      "youtube": 15284,
       "google_play": 5073,
       "app_store": 1501,
-      "news_rss": 786,
+      "news_rss": 791,
       "newsapi": 71
     },
     "by_source_type": {
-      "comment": 10811,
+      "comment": 11440,
       "review": 6574,
-      "reply": 3506,
-      "news": 857,
-      "video": 170
+      "reply": 3669,
+      "news": 862,
+      "video": 175
     },
     "by_language": {
-      "en": 18765,
-      "ar": 3139,
+      "en": 18914,
+      "ar": 3792,
       "mixed": 14
     },
     "by_source_and_language": {
       "news_rss/en": 560,
       "app_store/en": 1401,
       "google_play/ar": 266,
-      "youtube/en": 11928,
-      "youtube/ar": 2547,
+      "youtube/en": 12077,
+      "youtube/ar": 3195,
       "google_play/en": 4805,
       "app_store/ar": 100,
       "youtube/mixed": 12,
-      "news_rss/ar": 226,
+      "news_rss/ar": 231,
       "newsapi/en": 71,
       "google_play/mixed": 2
     },
-    "avg_tokens": 17.2,
+    "avg_tokens": 17.0,
     "top_tokens": {
       "app": 3235,
-      "flight": 2072,
-      "airline": 1250,
-      "class": 1168,
-      "good": 1131,
-      "like": 1082,
-      "one": 1075,
-      "time": 1074,
-      "experience": 988,
-      "best": 970,
-      "service": 937,
-      "first": 850,
-      "business": 827,
-      "great": 823,
-      "use": 809,
-      "even": 790,
-      "love": 780,
-      "video": 738,
-      "airlines": 735,
+      "flight": 2091,
+      "airline": 1255,
+      "class": 1186,
+      "good": 1137,
+      "like": 1092,
+      "time": 1086,
+      "one": 1083,
+      "experience": 996,
+      "best": 986,
+      "service": 946,
+      "first": 859,
+      "business": 848,
+      "great": 834,
+      "use": 811,
+      "even": 794,
+      "love": 792,
+      "video": 748,
+      "airlines": 741,
       "easy": 712,
-      "fly": 700,
-      "always": 655,
-      "flights": 612,
-      "never": 602,
-      "much": 555,
-      "economy": 530,
-      "really": 525,
-      "nice": 520,
+      "fly": 711,
+      "always": 663,
+      "flights": 620,
+      "never": 605,
+      "much": 560,
+      "economy": 534,
+      "really": 532,
+      "nice": 524,
       "booking": 518,
-      "travel": 508
+      "travel": 512
     }
   }
 }

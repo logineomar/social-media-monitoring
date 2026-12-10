@@ -5,7 +5,7 @@
   "min_freq": 2,
   "splits": {
     "train": {
-      "rows": 4533,
+      "rows": 4534,
       "unk_rate": 0.0401,
       "truncated": 220
     },
@@ -32,6 +32,6 @@
   },
   "source_file": {
     "path": "data\\labelled\\appstore_reviews_labelled.csv",
-    "sha256": "058d486921feee13c0e62bd2d4f0b48338f24bbad9b2d6e2b43a55bf237938e1"
+    "sha256": "2049d4d9338ef51ee29c1a99974b0e3a372031b1fcab51e6848d6c0dd6f047e1"
   }
 }

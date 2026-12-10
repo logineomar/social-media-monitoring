@@ -2,7 +2,7 @@
 
 **Raw mentions collected:** 137900  
 **Date range:** ['2009-04-30', '2026-12-08']  
-**After preprocessing:** 21918 (115982 removed)
+**After preprocessing:** 22720 (115180 removed)
 
 ## Mentions per source (raw)
 
@@ -64,8 +64,8 @@
 | too_short | 3659 |
 | other_language | 1143 |
 | too_old | 7976 |
-| not_about_brand | 3520 |
-| duplicate_text | 1319 |
+| not_about_brand | 2665 |
+| duplicate_text | 1372 |
 
 ## Data funnel (rows left after each step)
 
@@ -80,28 +80,28 @@
 | Emirates | google_play | 22695 | 4541 | 2490 | 2489 | 1955 | 43.1% |
 | Emirates | news_rss | 2400 | 443 | 343 | 271 | 265 | 59.8% |
 | Emirates | newsapi | 42 | 9 | 9 | 1 | 1 | 11.1% |
-| Emirates | youtube | 50673 | 9864 | 8273 | 6944 | 6648 | 67.4% |
-| **Emirates** | **all** | 83745 | 16614 | 11369 | 9959 | 9122 | 54.9% |
+| Emirates | youtube | 50673 | 9864 | 8273 | 7357 | 7020 | 71.2% |
+| **Emirates** | **all** | 83745 | 16614 | 11369 | 10372 | 9494 | 57.1% |
 | Qatar Airways | app_store | 2416 | 1208 | 534 | 534 | 534 | 44.2% |
 | Qatar Airways | google_play | 8216 | 4108 | 1636 | 1636 | 1522 | 37.0% |
-| Qatar Airways | news_rss | 1335 | 427 | 364 | 282 | 277 | 64.9% |
+| Qatar Airways | news_rss | 1335 | 427 | 364 | 287 | 282 | 66.0% |
 | Qatar Airways | newsapi | 306 | 97 | 97 | 34 | 34 | 35.1% |
-| Qatar Airways | youtube | 17633 | 6951 | 5492 | 4013 | 3805 | 54.7% |
-| **Qatar Airways** | **all** | 29906 | 12791 | 8123 | 6499 | 6172 | 48.3% |
+| Qatar Airways | youtube | 17633 | 6951 | 5492 | 4450 | 4230 | 60.9% |
+| **Qatar Airways** | **all** | 29906 | 12791 | 8123 | 6941 | 6602 | 51.6% |
 | Etihad | app_store | 3256 | 1628 | 716 | 716 | 714 | 43.9% |
 | Etihad | google_play | 7840 | 3920 | 1642 | 1642 | 1596 | 40.7% |
 | Etihad | news_rss | 797 | 403 | 326 | 248 | 244 | 60.5% |
 | Etihad | newsapi | 130 | 63 | 63 | 36 | 36 | 57.1% |
 | Etihad | youtube | 12226 | 5417 | 4518 | 4137 | 4034 | 74.5% |
 | **Etihad** | **all** | 24249 | 11431 | 7265 | 6779 | 6624 | 57.9% |
-| **All brands** | **all** | 137900 | 40836 | 26757 | 23237 | 21918 | 53.7% |
+| **All brands** | **all** | 137900 | 40836 | 26757 | 24092 | 22720 | 55.6% |
 
 ## Mentions per brand and source (clean)
 
 | Brand | app_store | google_play | news_rss | newsapi | youtube | Total |
 |---|---|---|---|---|---|---|
-| Emirates | 253 | 1955 | 265 | 1 | 6648 | 9122 |
-| Qatar Airways | 534 | 1522 | 277 | 34 | 3805 | 6172 |
+| Emirates | 253 | 1955 | 265 | 1 | 7020 | 9494 |
+| Qatar Airways | 534 | 1522 | 282 | 34 | 4230 | 6602 |
 | Etihad | 714 | 1596 | 244 | 36 | 4034 | 6624 |
 
 These are **sampled** counts: every source has a cap per search, so they are not share of voice on their own. See the README section "Share of voice".
@@ -110,63 +110,63 @@ These are **sampled** counts: every source has a cap per search, so they are not
 
 | Source | Count |
 |---|---|
-| youtube | 14487 |
+| youtube | 15284 |
 | google_play | 5073 |
 | app_store | 1501 |
-| news_rss | 786 |
+| news_rss | 791 |
 | newsapi | 71 |
 
 ## Mentions per source type (clean)
 
 | Source type | Count |
 |---|---|
-| comment | 10811 |
+| comment | 11440 |
 | review | 6574 |
-| reply | 3506 |
-| news | 857 |
-| video | 170 |
+| reply | 3669 |
+| news | 862 |
+| video | 175 |
 
 ## Mentions per language (clean)
 
 | Language | Count |
 |---|---|
-| en | 18765 |
-| ar | 3139 |
+| en | 18914 |
+| ar | 3792 |
 | mixed | 14 |
 
-Average tokens per mention: **17.2**
+Average tokens per mention: **17.0**
 
 ## Most frequent words (stopwords removed)
 
 | Token | Count |
 |---|---|
 | app | 3235 |
-| flight | 2072 |
-| airline | 1250 |
-| class | 1168 |
-| good | 1131 |
-| like | 1082 |
-| one | 1075 |
-| time | 1074 |
-| experience | 988 |
-| best | 970 |
-| service | 937 |
-| first | 850 |
-| business | 827 |
-| great | 823 |
-| use | 809 |
-| even | 790 |
-| love | 780 |
-| video | 738 |
-| airlines | 735 |
+| flight | 2091 |
+| airline | 1255 |
+| class | 1186 |
+| good | 1137 |
+| like | 1092 |
+| time | 1086 |
+| one | 1083 |
+| experience | 996 |
+| best | 986 |
+| service | 946 |
+| first | 859 |
+| business | 848 |
+| great | 834 |
+| use | 811 |
+| even | 794 |
+| love | 792 |
+| video | 748 |
+| airlines | 741 |
 | easy | 712 |
-| fly | 700 |
-| always | 655 |
-| flights | 612 |
-| never | 602 |
-| much | 555 |
-| economy | 530 |
-| really | 525 |
-| nice | 520 |
+| fly | 711 |
+| always | 663 |
+| flights | 620 |
+| never | 605 |
+| much | 560 |
+| economy | 534 |
+| really | 532 |
+| nice | 524 |
 | booking | 518 |
-| travel | 508 |
+| travel | 512 |

@@ -26,7 +26,21 @@
           "الطيران القطري",
           "الخطوط الجوية القطرية",
           "الخطوط القطرية",
-          "القطرية للطيران"
+          "القطرية للطيران",
+          "طيران قطر",
+          "طائرة القطرية",
+          "طيران القطرية",
+          "الطيران القطرية",
+          "الجوية القطرية",
+          "بالطيران القطري",
+          "مع القطرية",
+          "على القطرية",
+          "qatar business class",
+          "qatar first class",
+          "qatar economy class",
+          "qatar airline",
+          "qatar airlines",
+          "qatar airway"
         ],
         "exclude_if_contains": []
       },
@@ -53,7 +67,9 @@
         "must_contain_any": [
           "etihad",
           "طيران الاتحاد",
-          "الاتحاد للطيران"
+          "الاتحاد للطيران",
+          "طائرة الاتحاد",
+          "خطوط الاتحاد"
         ],
         "exclude_if_contains": [
           "etihad stadium",
@@ -160,7 +176,13 @@
         "الإمارات للطيران",
         "فلاي امارات",
         "إيميريتس",
-        "اميريتس"
+        "اميريتس",
+        "الطيران الإماراتي",
+        "طيران الإماراتي",
+        "طيران الإماراتية",
+        "الخطوط الإماراتية",
+        "طيران الإمارتية",
+        "flyemirates"
       ],
       "exclude_if_contains": [
         "team emirates",
@@ -171,6 +193,28 @@
         "emirates post",
         "emirates draw",
         "emirates road"
+      ],
+      "ignore_phrases": [
+        "united arab emirates",
+        "arab emirates",
+        "emirates of dubai",
+        "emirates of abu dhabi",
+        "emirates of sharjah",
+        "emirates of ajman",
+        "emirates of fujairah",
+        "emirates of ras al khaimah",
+        "emirates of umm al quwain",
+        "seven emirates",
+        "northern emirates",
+        "other emirates",
+        "emirates id",
+        "emirates news agency",
+        "mall of the emirates",
+        "emirates palace",
+        "emirates towers",
+        "emirates hills",
+        "emirates golf club",
+        "قطاع الطيران الإماراتي"
       ]
     }
   }

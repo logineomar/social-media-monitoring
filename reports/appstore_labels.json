@@ -1,5 +1,5 @@
 {
-  "rows": 6572,
+  "rows": 6573,
   "by_language": {
     "ar": {
       "n": 366,
@@ -11,13 +11,13 @@
       "positive_share": 0.423
     },
     "en": {
-      "n": 6204,
+      "n": 6205,
       "negative": 3214,
       "neutral": 276,
-      "positive": 2714,
+      "positive": 2715,
       "negative_share": 0.518,
       "neutral_share": 0.044,
-      "positive_share": 0.437
+      "positive_share": 0.438
     },
     "mixed": {
       "n": 2,
@@ -40,10 +40,10 @@
       "positive_share": 0.443
     },
     "train": {
-      "n": 4533,
+      "n": 4534,
       "negative": 2348,
       "neutral": 205,
-      "positive": 1980,
+      "positive": 1981,
       "negative_share": 0.518,
       "neutral_share": 0.045,
       "positive_share": 0.437
@@ -60,10 +60,10 @@
   },
   "by_brand": {
     "Emirates": {
-      "n": 2207,
+      "n": 2208,
       "negative": 382,
       "neutral": 69,
-      "positive": 1756,
+      "positive": 1757,
       "negative_share": 0.173,
       "neutral_share": 0.031,
       "positive_share": 0.796
@@ -92,7 +92,7 @@
     "ar/train": 255,
     "ar/val": 49,
     "en/test": 993,
-    "en/train": 4277,
+    "en/train": 4278,
     "en/val": 934,
     "mixed/train": 1,
     "mixed/val": 1
