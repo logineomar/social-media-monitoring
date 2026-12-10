@@ -5,7 +5,7 @@
 | Source | Access method | What we collect | Limits |
 |---|---|---|---|
 | YouTube | **YouTube Data API v3** over REST | The most relevant videos per keyword published since 2025 with their view/like/comment counts, up to 300 comments each, and up to 5 replies per comment | 10,000 quota units per day (one search costs 100 units) |
-| App reviews | Apple's public **customer-reviews feed** and the **google-play-scraper** library (no keys) | Reviews of the Emirates app with their 1-5 star rating: App Store in AE, SA, EG, GB and US; Google Play in Arabic and English | App Store: 500 most recent reviews per country. Google Play ignores the country, so one locale per language is enough |
+| App reviews | Apple's public **customer-reviews feed** and the **google-play-scraper** library (no keys) | Reviews of each airline's own app with their 1-5 star rating: App Store in AE, SA, EG, GB and US; Google Play in Arabic and English | App Store: 500 most recent reviews per country. Google Play ignores the country, so one locale per language is enough |
 | News | **Google News RSS** (no key), any extra RSS feeds, and optional **NewsAPI** | Headlines and summaries from Arabic and English outlets | RSS returns up to 100 items per query; the free NewsAPI plan covers about the last month |
 | Reddit | Not used (collector implemented, turned off) | Posts and comments via the official API (PRAW) | Since 2025 new API apps need Reddit's approval |
 | X / Twitter | Not used | n/a | The API is paid |
@@ -131,7 +131,8 @@ review times in the computer's local time without a timezone; they are converted
 
 ## 4. Testing
 
-`python -m pytest -v` runs 109 tests in under 5 seconds, with no internet needed:
+`python -m pytest -q` runs 218 tests in about 20 seconds, with no internet or API keys needed (the HMM
+comparison with NLTK is skipped if NLTK or its Treebank data is not installed):
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
   characters, non-string input, and preservation of Arabic text.
@@ -140,11 +141,24 @@ review times in the computer's local time without a timezone; they are converted
   real headlines, and determinism.
 * **Duplicate check:** same id, same text with a different case or punctuation, Arabic spelling variants,
   the earliest copy kept, and no duplicates remaining after deduplication.
-* **Pipeline:** `input = output + removed` for every reason, plus the expected output columns.
+* **Pipeline:** `input = output + removed` for every reason, the expected output columns, and the
+  funnel (every step ≤ the step before, the last step = the output).
 * **Collectors:** fake Reddit, YouTube, RSS, NewsAPI, App Store and Google Play responses check the
   conversion to the common schema, including video statistics, replies, the `is_creator` flag, the
   Arabic search locale and the conversion of Google Play times to UTC.
 * **Statistics:** counts per source, language and date range.
+* **Added in December** (sections 6–10): date checks; `source_type`; pseudonymisation (stable salted
+  hash, missing or short salt stops the run, every `@handle` shape masked, the input left unchanged);
+  news duplicates; splits (fixed hash shares, comments stay with their video, a video about two brands
+  in one split, identical texts share a split without chaining videos, later copies flagged, row order
+  does not matter); app-review labels; the Skytrax validation split; snapshot freeze and verify;
+  vocabulary, encoding and loaders; the new relevance phrases (spelling variants match, ignore phrases
+  are normalised and never hide a real mention, dropped phrases stay out); hard negatives; gold sampling
+  (proportional allocation with a minimum, blind files, two annotators, a cap per video); precision,
+  recall, F1 and Cohen's kappa checked against values worked out by hand; the HMM (Viterbi finds the
+  same path as brute force, no underflow on long input, smoothing, unknown-word classes, save/load, and
+  better than NLTK's tagger and the baseline on the same split); the GRU (brand marker, own-text rows
+  only, gold groups removed from val, learns a toy task and gives the same result twice); the EDA figures.
 
 Mention counts for each source are written to `reports/stats.md` on every `preprocess.py` run.
 
@@ -220,8 +234,268 @@ the reviews of the three airlines, cleans them with the same pipeline, and adds:
 The two label types agree: 95% of negative reviews would not recommend the airline, and 97% of
 positive ones would. Exact duplicates and reviews without an overall rating were removed (2 reviews).
 
-## 6. Limitations and future work
+## 6. Data checks and dataset (10 Dec 2026)
 
+**Dates.** Every one of the 137,900 raw records was checked (`smm/schema.check_dates`, counts in
+`preprocessing_report.json` → `collection.date_checks`): all `created_at` and `collected_at` values are
+ISO-8601 UTC, none is empty, and none is later than its collection time. Google Play's library returns
+local time without a timezone; a fresh download was compared with the stored values (397 of 397
+reviews match after the conversion to UTC).
+
+**`source_type`.** Each source has its own item types (`kind`), so a common column was added:
+`comment`, `reply`, `review`, `news`, `video` (definitions in `docs/data_dictionary.md`). Results
+should be reported per source type, because YouTube comments and replies make up two-thirds of the
+data.
+
+**News duplicates.** The same story can come from Google News and NewsAPI with different ids. Stories
+with the same brand, the same normalised title and dates within one day were looked for
+(`smm/news_dedup.py`): only 2 such stories were found (both Etihad, 4 articles), because NewsAPI returns
+very little. They are kept (they are different articles of one story), but the story key is used for the
+splits so both copies always land in the same split (`reports/news_duplicates.json`).
+
+**Data funnel.** Rows left after each step, per brand (`reports/figures/funnel.png`):
+
+| Step | Emirates | Qatar Airways | Etihad |
+|---|---|---|---|
+| Raw records | 83,745 | 29,906 | 24,249 |
+| After removing repeat collections (same id) | 16,614 | 12,791 | 11,431 |
+| After quality filters (empty, < 2 tokens, other language, before 2025) | 11,369 | 8,123 | 7,265 |
+| After the relevance filter | 10,372 | 6,941 | 6,779 |
+| Final (after removing duplicate texts) | **9,494** | **6,602** | **6,624** |
+| Kept, of unique posts | 57% | 52% | 58% |
+
+Raw records include every daily re-collection of the same post (Emirates has been collected more
+often), so the share kept is measured against unique posts. The largest single loss is the
+**Emirates App Store: 1,757 unique reviews, 254 kept**. Apple's feed returns the 500 most recent reviews
+per country, and for the Emirates app most of them were posted before `min_date` (2025-01-01).
+
+**Dataset after all changes:** 22,720 clean mentions (Emirates 9,494, Qatar Airways 6,602, Etihad
+6,624); 15,109 YouTube comments and replies, 6,574 app reviews, 862 news items, 175 videos; 18,914
+English, 3,792 Arabic. 908 comments are by the video's own channel (`is_creator`).
+Exploratory figures and tables: `reports/eda_summary.md`.
+
+## 7. Splits, privacy, snapshot and model-ready data
+
+**Leakage-safe splits (`smm/splits.py`).** Rows are grouped so that near-copies cannot fall on both
+sides of the train/test boundary: a video goes with all its comments and replies, a news story with all
+its copies, and groups that share an identical text are merged (only single-row groups are merged
+into a larger one; merging freely chained 10,230 rows into one group through generic comments like
+"thank you"). Each group's split comes from a SHA-1 hash of its key with a fixed seed text, 70/15/15,
+so it is identical on every run and computer, and new data never moves old rows. The remaining 49
+copies of a text in a later split are flagged `text_in_earlier_split` and left out of val/test
+in the model-ready data. Result: train 15,296, val 3,674, test 3,750; 0 groups and 0 texts in two splits.
+
+**Pseudonymisation (`smm/privacy.py`).** Real user names stay in `data/raw/` on one laptop. Every
+committed file has `author_hash` (salted SHA-256, 16 hex characters) instead of `author`, and other
+users' `@handles` in the text are replaced by `@user`. The salt is a long random secret in `.env`
+(the README command makes 64 hex characters), never committed, so names cannot be recovered by hashing a list of known names.
+
+**Labelled sets.**
+* *Skytrax:* 66 rows shared their id with another row (50 groups). The original id is kept as
+  `review_group` and used for the split, and colliding ids got a short content suffix, so `id` is
+  unique. A **validation split** was added for early stopping and tuning: 15% of the old train set,
+  chosen by `review_group` and stratified by label (seed 42). Train 1,142, val 194, test 360; the test
+  set is unchanged.
+* *App reviews (`smm/appreviews.py`):* 6,573 reviews labelled from their stars (1–2 negative, 3 neutral,
+  4–5 positive), with the same splits as the mentions. This gives MI a recent, bilingual (366 Arabic)
+  test set. The labels are weak: stars sometimes disagree with the text, and neutral is only about 4%.
+
+**Model-ready data (`smm/datasets.py`).** For each of `skytrax`, `appstore` and `mentions`: a
+vocabulary built on the train split only (`<pad>` = 0, `<unk>` = 1, tokens seen at least twice), so
+nothing about val/test leaks into the model; `max_len` = the 95th percentile of train text lengths
+(58 tokens for mentions, 301 for Skytrax, 78 for app reviews, see `reports/figures/text_length.png`);
+padded index arrays with real lengths for `pack_padded_sequence`; plain text for Transformers; and a
+seeded PyTorch `DataLoader`, so every teammate's model is trained on identical batches.
+
+**Snapshot.** The report's numbers come from one frozen copy of the data:
+`scripts/freeze_snapshot.py` copies `data/processed/` and `data/labelled/` to
+`data/snapshots/<date>/` with a manifest of every file's SHA-256, rows and the git commit of the code
+that made it, and `--verify` detects any later change. The daily collection keeps running, but all
+models and figures in the report use the snapshot.
+
+## 8. Relevance filter revision, hard negatives and gold set
+
+**Rule changes (10 Dec 2026).** A review of the rejected rows showed two kinds of errors: Arabic
+spellings of the airlines that the rules did not know, and texts kept because a country phrase
+contains the brand word ("United Arab Emirates", "Emirates ID"). Changes in `config.json`:
+* *New brand phrases.* Emirates: `الطيران الإماراتي`, `طيران الإماراتي`, `طيران الإماراتية`,
+  `الخطوط الإماراتية`, `طيران الإمارتية` (a common misspelling), `flyemirates`. Qatar Airways: 14 phrases
+  such as `طيران قطر`, `الجوية القطرية`, `مع القطرية`, `qatar business class`, `qatar airway`. Etihad:
+  `طائرة الاتحاد`, `خطوط الاتحاد`.
+* *Rule for risky phrases.* Phrases that could also mean something else (e.g. `مع القطرية`, "with
+  Qatari") were kept only if at least 90% of their matches in the data were about the airline, checked
+  by reading the matches. Three proposed phrases had no matches and were dropped
+  (`مع الإماراتية`, `على الإماراتية`, `رحلات الاتحاد`).
+* *`ignore_phrases` (new setting).* 20 Emirates phrases are removed from the text **before** the brand
+  check: `united arab emirates`, `emirates of dubai` (and the other six emirates), `seven emirates`,
+  `northern emirates`, `emirates id`, `emirates news agency`, `mall of the emirates`, `emirates palace`,
+  `emirates towers`, `emirates hills`, `emirates golf club`, `قطاع الطيران الإماراتي` ("the UAE aviation
+  sector"). Unlike an exclusion, this does not reject the text: "Emirates flies to the United Arab
+  Emirates' new airport" is still kept because of the first "Emirates".
+* Each kept row records **why** it was kept (`relevance_basis`), and the removed rows are saved to
+  `rejected.csv`.
+
+Effect: clean mentions 21,918 → 22,720 (+802), rejected 3,394 → 2,592, Arabic mentions 3,139 → 3,792,
+and hard negatives wrongly kept by the rules 98 → 34 of 1,131.
+
+**Hard negatives (`smm/hard_negatives.py`).** The relevance filter is only ever shown texts found by
+airline searches, so the data has few examples of the brand words used in another sense. 29 searches
+for the other meanings (UAE Team Emirates, Emirates Stadium, Emirates NBD, United Arab Emirates
+economy, Etihad Rail, Etihad Stadium, نادي الاتحاد, Qatar National Bank, Qatar Foundation, مؤسسة قطر,
+…) were run once on Google News and YouTube. After the same cleaning, texts that contain the brand word
+and are not already in the dataset were kept: 1,131 rows, saved to a **separate file**
+(`data/labelled/relevance_hard_negatives.csv`) that never enters `mentions.csv` or `brand_metrics.csv`.
+Their label is 0 (from the search), except that every row the rules would keep or that contains an
+airline word was read by hand (119 rows): 5 are really about the airline (e.g. a sponsorship deal) and
+are labelled 1.
+
+**Gold set (`smm/gold.py`, `docs/relevance_labelling_guide.md`).** The rule labels cannot measure
+the rules themselves, so a hand-labelled sample is used:
+* 300 rows from the **val and test** splits only (the GRU is trained on train): 170 kept rows, 90
+  rejected rows and 40 hard negatives. Test alone has no rejected YouTube comments (they come from 13
+  videos), so val is included, and the gold rows and their whole video/story groups are removed from
+  val before early stopping.
+* Each part is stratified by brand × source × language, with a minimum per stratum so Arabic news is
+  not left out, and at most 15 rows (30 for kept rows) per video or story so one video cannot dominate.
+* Labelling is **blind**: the files to label show the brand, source type, language, video/article
+  title and text, but not the rule's decision, which is in a separate key file.
+* Two annotators: A labels all 300, B labels 100 of the same rows in another order and a separate file.
+  Agreement is measured with Cohen's kappa; disagreements are listed for discussion.
+* `scripts/eval_relevance.py` reports precision, recall and F1 of the rules and the GRU against the
+  gold labels, overall and per brand, source, source type, language and origin.
+
+Status (10 Dec): labelling in progress; results will be added to `reports/relevance_gold_eval.json`
+and this section.
+
+## 9. HMM part-of-speech tagger (`smm/models/hmm_pos.py`)
+
+**Why.** Topic analysis needs the nouns and noun phrases that say *what* people talk about
+("business class", "cabin crew", "customer service"). A supervised hidden Markov model tags each word,
+and the nouns and noun phrases are added to English mentions as `pos_nouns` and `pos_noun_phrases`.
+
+**Model.** Hidden states are POS tags, observations are words. Written from scratch with numpy:
+* *Training* counts tag → tag transitions (with START and END states) and tag → word emissions on the
+  NLTK sample of the Penn Treebank (3,914 Wall Street Journal sentences, 94,084 tokens, traces removed),
+  split 80/10/10 by a seeded shuffle of the sentences.
+* *Smoothing:* add-k on transitions and emissions, so an unseen pair gets a small probability instead
+  of zero; k is tuned on the dev set.
+* *Unknown words:* words seen only once in training are replaced by a class: capitalised,
+  all-capitals, number, hyphenated, or a suffix class (`-ing`, `-ed`, `-ly`, `-tion`, `-able`, `-er`, `-s`,
+  punctuation). The model learns which tags each class has, so an unseen capitalised word is most likely a
+  proper noun and an unseen word ending in "-ing" a verb form.
+* *Decoding:* Viterbi in **log space** (sums of log-probabilities instead of products, which would
+  underflow to 0 on long sentences), with back-pointers to recover the best tag sequence.
+* *Tag set:* trained on the 45 fine Penn tags and mapped to the 12 universal tags afterwards. This was
+  chosen on dev (96.4% against 94.7% when training on universal tags directly): the fine tags keep
+  apart words the universal set merges (PRP "he" and PRP$ "my" are both PRON), which gives better
+  transitions.
+* *Social media text:* a "." is added to texts without final punctuation before tagging (Treebank
+  sentences nearly always end with one; without it "crew were friendly" tagged "friendly" as "."), and
+  curly apostrophes are normalised.
+
+**Results (test set, 9,697 tokens, 6.3% unknown; `reports/hmm_pos_results.json`).** All taggers are
+trained and tested on the same split:
+
+| Tagger | Accuracy | On unknown words |
+|---|---|---|
+| **Our HMM** (fine tags → universal, k = 1.0 / 0.01) | **96.85%** | **88.0%** |
+| Our HMM trained on universal tags | 95.39% | |
+| Our HMM with one `<unk>` class (ablation) | 94.79% | |
+| NLTK `HiddenMarkovModelTagger` | 92.80% | 40.3% |
+| NLTK `HiddenMarkovModelTagger`, fine tags mapped | 93.09% | |
+| Most-frequent-tag baseline | 92.74% | |
+
+The unknown-word classes are the largest gain (94.8% → 96.9%): NLTK's tagger has no special handling
+for unseen words and gets 40% of them right. On the mentions, 94% of English rows get at least one noun
+and 74% at least one noun phrase; the most frequent phrases are "business class", "first class",
+"cabin crew" and "customer service", and for Etihad also "premier league" and "man city"
+(its sponsorship of Manchester City).
+
+**Limits.** Trained on 1980s financial news, not social media: words like "app" or "lol" and missing
+capital letters hurt it (the domain gap). Arabic is not covered: NLTK has no Arabic tagged corpus, and
+Arabic words must first be segmented (article + noun + pronoun are written as one word), so Arabic rows
+get empty POS columns.
+
+## 10. GRU relevance classifier (`smm/models/gru_relevance.py`)
+
+**Task.** Given a brand and a text, is the text about the airline (1) or not (0)? The rules are word
+lists; a GRU can learn from context, e.g. that "Emirates" next to "Arsenal" or "stadium" is not the
+airline.
+
+**Data.** 6,768 rows whose label comes from the text itself: kept rows whose own text names the brand
+(`relevance_basis = own_text`, label 1), rows the rules rejected (label 0) and the hard negatives
+(true labels). Comments kept only because of their video, and app reviews, are left out: their label
+depends on context the model cannot see. Splits are the leakage-safe ones; the gold rows and their
+groups are removed from val. Each text starts with a brand marker token (`<brand_etihad>`), because the
+same text can be about one brand and not another. Before training, the data was checked for size: 3,422
+own-text rows and 3,341 negatives, above the 1,000 / 200 minimum agreed in advance.
+
+**Model.** Embedding (64) → one bidirectional GRU layer (64 per direction) → the final hidden states of
+both directions (128) → dropout 0.3 → linear → one logit; 536,001 parameters. Padding is skipped with
+`pack_padded_sequence`. Training: binary cross-entropy with a positive-class weight (negatives :
+positives in train), Adam (learning rate 0.001), batches of 64, at most 15 epochs, early stopping on
+validation F1 with patience 3 (best epoch 13). Fixed seeds and deterministic algorithms: two runs give
+the same weights. About 2 minutes on a laptop CPU.
+
+**Baselines.** A *context-only* baseline predicts the majority label of the row's brand × source ×
+language without reading the text; a *keyword* baseline predicts 1 when the text contains the brand
+word (`emirates`, `etihad`, `qatar`).
+
+**Results so far (test split, 906 rows; `reports/gru_relevance_results.json`).** These are scored
+against the **rule labels**, so they measure how well the GRU reproduces the rules from the text; the
+gold set will measure the truth.
+
+| F1 (positive = about the airline) | GRU | Context baseline | Keyword baseline |
+|---|---|---|---|
+| Overall | **0.959** | 0.841 | 0.863 |
+| YouTube | **0.955** | 0.927 | 0.948 |
+| Google News | **0.951** | 0.343 | 0.627 |
+| NewsAPI | 0.818 | 0.571 | **0.947** |
+| Google Play | 0.986 | 1.000 | 0.995 |
+| App Store | 0.982 | 1.000 | 1.000 |
+| English | **0.963** | 0.879 | 0.904 |
+| Arabic | **0.919** | 0.179 | 0.590 |
+
+The GRU's advantage is on news and Arabic text, where the brand word is ambiguous; app reviews are
+almost all positive, so any method scores high there. NewsAPI has only a few test rows, so its score is
+unreliable.
+
+On the **193 test hard negatives (true labels)**, the GRU is right on 91.2% of rows and the rules on
+94.3%: the GRU wrongly keeps 17 texts and the rules 11, many of them Arsenal comments that use
+"the Emirates" for the stadium. The rules already include these exclusions by hand; the GRU learns
+them only from the few examples it has seen.
+
+**Limits.** Labels for training are mostly the rules' own decisions, so the GRU can at best copy the
+rules, including their mistakes; the gold set is needed to compare both with the truth. The model is
+small and trained on 5,406 rows; Arabic has fewer examples.
+
+## 11. Ethics and data use
+
+* **Public data only, through official or public interfaces:** the YouTube Data API (under the
+  YouTube API Services Terms), Apple's public review feed, Google Play's public review pages, Google
+  News RSS and NewsAPI. No logins, private groups or paywalled content. Reddit (new apps need approval)
+  and X (paid API) were not used.
+* **Data minimisation:** only the fields needed for the analysis are stored. Real user names stay on
+  the collecting laptop (`data/raw/`, never committed); every shared file has a salted hash instead,
+  and `@handles` inside texts are masked. API keys and the salt live in `.env`, which is never
+  committed.
+* **Pseudonymised, not anonymous:** a quoted comment can still be found online. The report should
+  quote short texts only where needed and name no private individuals; the repository stays private.
+* **Purpose:** academic analysis of brands, not profiling of individuals. No analysis per author is
+  reported.
+* **Labelled datasets:** Skytrax reviews are released under CC0 and cited. App-review labels come from
+  the reviewers' own stars.
+* **Bias:** the data over-represents YouTube audiences of flight-review channels and English
+  speakers, so it is not a sample of all customers (section 12).
+
+## 12. Limitations and future work
+
+* The splits are by video and story, so test scores measure performance on new videos and stories; but
+  test videos come from the same searches and period as train videos, so performance on future topics
+  may be lower.
+* The relevance filter's real precision and recall are not yet known: until the gold set is labelled,
+  the GRU and rule results are measured against the rules themselves.
+* The HMM is trained on newspaper English and covers English only.
 * X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments and app reviews only.
 * Share of voice covers YouTube, app stores and news only, and two competitors. Views are dominated by
   a few viral videos (one Qatar Airways Short has 140 million views), so views share moves a lot from day to day.
@@ -229,16 +503,42 @@ positive ones would. Exact duplicates and reviews without an overall rating were
   adds only about one relevant article with a description per run.
 * Arabic customer opinion is scarce in every free source: the Emirates app has only about 50 usable Arabic reviews since 2025
   (Google Play and App Store together), against more than 2,000 English ones.
-* App reviews are about the app (booking, check-in, Skywards) as well as the airline, and their ratings are skewed
-  positive (about 73% are 5 stars).
+* App reviews are about the app (booking, check-in, Skywards) as well as the airline, and their ratings are
+  polarised: of the 6,573 labelled reviews of the three apps since 2025, 52% have 1-2 stars, 44% 4-5 stars
+  and only 4% 3 stars, so a neutral class is hard to learn from them.
 * YouTube comments come mostly from fans of flight-review channels and lean positive. Search by
   relevance favours popular videos, and the API returns at most 5 replies per comment, so long
   arguments are only partly captured.
 * The labelled Skytrax set is English only and from 2013-2015, so it measures the sentiment model on
-  English airline reviews; there is no labelled Arabic test set. Its long, written reviews are also
-  easier than short YouTube comments, so real accuracy on the monitoring data will likely be lower.
+  English airline reviews. Its long, written reviews are also easier than short YouTube comments, so
+  real accuracy on the monitoring data will likely be lower. The app-review set adds 366 Arabic
+  reviews, but with weak (star) labels.
 * Duplicate detection is exact after normalization; near-duplicates (minor edits) could be caught
   with MinHash or embedding similarity.
 * Dialectal Arabic (Gulf or Egyptian) is normalized only at the spelling level; there is no dialect-specific stemming.
 * The stopword-profile method assumes Latin-script text is English unless another language clearly
   wins, which matches this project's scope (Arabic and English).
+
+## 13. References
+
+* Bird, S., Klein, E. & Loper, E. (2009). *Natural Language Processing with Python*. O'Reilly. (NLTK, used
+  for the Treebank sample and the comparison tagger.)
+* Cho, K., van Merriënboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H. & Bengio, Y. (2014).
+  Learning phrase representations using RNN encoder-decoder for statistical machine translation. *EMNLP*.
+  (The GRU.)
+* Cohen, J. (1960). A coefficient of agreement for nominal scales. *Educational and Psychological
+  Measurement*, 20(1), 37–46.
+* Jurafsky, D. & Martin, J. H. (2024). *Speech and Language Processing* (3rd ed. draft), chapter on sequence labelling
+  (HMM part-of-speech tagging and the Viterbi algorithm).
+* Marcus, M., Santorini, B. & Marcinkiewicz, M. A. (1993). Building a large annotated corpus of English:
+  the Penn Treebank. *Computational Linguistics*, 19(2), 313–330.
+* Petrov, S., Das, D. & McDonald, R. (2012). A universal part-of-speech tagset. *LREC*.
+* Paszke, A. et al. (2019). PyTorch: an imperative style, high-performance deep learning library.
+  *NeurIPS*.
+* Hunter, J. D. (2007). Matplotlib: a 2D graphics environment. *Computing in Science & Engineering*,
+  9(3), 90–95.
+* Skytrax User Reviews Dataset (Quan Nguyen, 2015), https://github.com/quankiquanki/skytrax-reviews-dataset,
+  CC0. Reviews from airlinequality.com.
+* Libraries used in collection and preprocessing: `requests`, `feedparser`, `google-play-scraper`,
+  `langdetect`, `pandas`, `python-dotenv`, `truststore`, `praw` (Reddit, turned off) and `pytest` (see
+  `requirements.txt`); for the models: `torch`, `nltk`, `numpy`, `matplotlib` (`requirements-models.txt`).
