@@ -18,7 +18,8 @@ Counts are from the run of 10 Dec 2026 (data collected 7–8 Dec). `reports/stat
 | `data/labelled/appstore_reviews_labelled.csv` | 6,573 | yes | `scripts/build_appstore_labels.py` | MI: Arabic + recent sentiment test |
 | `data/labelled/relevance_hard_negatives.csv` | 1,131 | yes | `scripts/collect_hard_negatives.py build` | GRU relevance |
 | `data/labelled/relevance_hard_negatives_checks.csv` | 119 | yes | by hand | decisions applied by the build step |
-| `data/labelled/relevance_gold_TODO_A.csv`, `_B.csv`, `_key.csv` | 300 / 100 / 300 | after labelling | `scripts/make_label_sample.py` | gold relevance labels |
+| `data/labelled/relevance_gold_TODO_A.csv`, `_key.csv` | 300 / 300 | yes | `scripts/make_label_sample.py` | rows to label, rule decisions |
+| `data/labelled/relevance_gold_LLM.csv`, `_human_check.csv` | 300 / 50 | yes | the LLM assistant / `scripts/make_human_check.py` | relevance evaluation labels |
 | `data/model_ready/<name>/` | see below | yes | `scripts/build_model_data.py` | RNN / LSTM / GRU / Transformer input |
 | `data/snapshots/<date>/` | copies | CSVs + manifest | `scripts/freeze_snapshot.py` | the frozen version the report uses |
 | `data/external/hard_negatives/` | raw | no | `scripts/collect_hard_negatives.py collect` | input of the build step |
@@ -193,15 +194,20 @@ YouTube. **A separate file:** never merged into `mentions.csv` or `brand_metrics
 `relevance_hard_negatives_checks.csv` (`id`, `brand`, `is_relevant`, `note`) holds the hand-check
 decisions; the build step applies them, so a rebuild keeps them.
 
-## 7. Gold relevance sample (`data/labelled/relevance_gold_*`)
+## 7. Relevance evaluation set (`data/labelled/relevance_gold_*`)
 
 300 rows from the val and test splits: 170 kept, 90 rejected and 40 hard negatives, stratified by brand
-× source × language. Labelling rules: `docs/relevance_labelling_guide.md`.
+× source × language. Labelled by the LLM assistant; 50 labels checked by a human (methodology §8).
+Labelling rules: `docs/relevance_labelling_guide.md`.
 
 | File | Columns |
 |---|---|
-| `relevance_gold_TODO_A.csv` (annotator A, 300 rows) and `_B.csv` (annotator B, 100 of the same rows, different order) | `gold_id`, `annotator`, `brand`, `source_type`, `lang`, `context_title`, `text`, `is_relevant` (fill in 1 or 0), `notes` |
-| `relevance_gold_key.csv` (do not open while labelling) | `gold_id`, `origin` (kept / rejected / hard_negative), `overlap` (in B's file too), `id`, `split_group`, `brand`, `source`, `source_type`, `lang`, `split`, `rule_keep`, `relevance_basis`, `matched_exclusion`, `text_clean` |
+| `relevance_gold_TODO_A.csv` (300 rows, labels blank) | `gold_id`, `annotator`, `brand`, `source_type`, `lang`, `context_title`, `text`, `is_relevant`, `notes` |
+| `relevance_gold_LLM.csv` (300 rows) | the same columns; `annotator` = `LLM`, `is_relevant` = 1 / 0 / blank (could not decide), `notes` explains uncertain labels |
+| `relevance_gold_human_check.csv` (50 rows, random, seed 42) | `gold_id`, `brand`, `source_type`, `lang`, `context_title`, `text`, `llm_is_relevant`, `llm_notes`, `human_agrees` (1 / 0 / blank), `notes` |
+| `relevance_gold_key.csv` (do not open while labelling) | `gold_id`, `origin` (kept / rejected / hard_negative), `overlap` (from the dropped two-annotator plan, unused), `id`, `split_group`, `brand`, `source`, `source_type`, `lang`, `split`, `rule_keep`, `relevance_basis`, `matched_exclusion`, `text_clean` |
+
+The reference label = the LLM's label, or the human's where `human_agrees` = 0.
 
 ## 8. `data/model_ready/<name>/`
 
@@ -242,5 +248,5 @@ listed in `too_big_for_github`. `.jsonl` copies stay local (gitignored). Check a
 | `reports/appstore_labels.json` | Label distribution of the app-review set |
 | `reports/hmm_pos_results.json` | HMM tuning, test accuracy against NLTK and a baseline, examples |
 | `reports/gru_relevance_results.json` | GRU training history and results against two baselines, per source |
-| `reports/relevance_gold_eval.json` | Cohen's kappa and rule/GRU scores on the gold set (after labelling) |
+| `reports/relevance_gold_eval.json` | LLM–human agreement, and rule/GRU scores on the evaluation set |
 | `reports/eda_summary.md`, `reports/figures/*.png` | Exploratory figures and their numbers |

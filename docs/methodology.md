@@ -131,7 +131,7 @@ review times in the computer's local time without a timezone; they are converted
 
 ## 4. Testing
 
-`python -m pytest -q` runs 218 tests in about 20 seconds, with no internet or API keys needed (the HMM
+`python -m pytest -q` runs 221 tests in about 20 seconds, with no internet or API keys needed (the HMM
 comparison with NLTK is skipped if NLTK or its Treebank data is not installed):
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
@@ -153,8 +153,8 @@ comparison with NLTK is skipped if NLTK or its Treebank data is not installed):
   in one split, identical texts share a split without chaining videos, later copies flagged, row order
   does not matter); app-review labels; the Skytrax validation split; snapshot freeze and verify;
   vocabulary, encoding and loaders; the new relevance phrases (spelling variants match, ignore phrases
-  are normalised and never hide a real mention, dropped phrases stay out); hard negatives; gold sampling
-  (proportional allocation with a minimum, blind files, two annotators, a cap per video); precision,
+  are normalised and never hide a real mention, dropped phrases stay out); hard negatives; evaluation-set sampling
+  (proportional allocation with a minimum, blind files, a cap per video) and the LLM–human check (fixed sample, corrections applied, agreement rate); precision,
   recall, F1 and Cohen's kappa checked against values worked out by hand; the HMM (Viterbi finds the
   same path as brute force, no underflow on long input, smoothing, unknown-word classes, save/load, and
   better than NLTK's tagger and the baseline on the same split); the GRU (brand marker, own-text rows
@@ -313,7 +313,7 @@ seeded PyTorch `DataLoader`, so every teammate's model is trained on identical b
 that made it, and `--verify` detects any later change. The daily collection keeps running, but all
 models and figures in the report use the snapshot.
 
-## 8. Relevance filter revision, hard negatives and gold set
+## 8. Relevance filter revision, hard negatives and evaluation set
 
 **Rule changes (10 Dec 2026).** A review of the rejected rows showed two kinds of errors: Arabic
 spellings of the airlines that the rules did not know, and texts kept because a country phrase
@@ -349,23 +349,50 @@ Their label is 0 (from the search), except that every row the rules would keep o
 airline word was read by hand (119 rows): 5 are really about the airline (e.g. a sponsorship deal) and
 are labelled 1.
 
-**Gold set (`smm/gold.py`, `docs/relevance_labelling_guide.md`).** The rule labels cannot measure
-the rules themselves, so a hand-labelled sample is used:
+**Evaluation set (`smm/gold.py`, `docs/relevance_labelling_guide.md`).** The rule labels cannot
+measure the rules themselves, so a separately labelled sample is used. It is an **LLM-labelled
+evaluation set with a human-verified sample**, not a fully hand-labelled gold standard:
 * 300 rows from the **val and test** splits only (the GRU is trained on train): 170 kept rows, 90
   rejected rows and 40 hard negatives. Test alone has no rejected YouTube comments (they come from 13
   videos), so val is included, and the gold rows and their whole video/story groups are removed from
   val before early stopping.
 * Each part is stratified by brand × source × language, with a minimum per stratum so Arabic news is
   not left out, and at most 15 rows (30 for kept rows) per video or story so one video cannot dominate.
-* Labelling is **blind**: the files to label show the brand, source type, language, video/article
-  title and text, but not the rule's decision, which is in a separate key file.
-* Two annotators: A labels all 300, B labels 100 of the same rows in another order and a separate file.
-  Agreement is measured with Cohen's kappa; disagreements are listed for discussion.
-* `scripts/eval_relevance.py` reports precision, recall and F1 of the rules and the GRU against the
-  gold labels, overall and per brand, source, source type, language and origin.
+* The file to label shows the brand, source type, language, video/article title and text, but not
+  the rule's decision, which is in a separate key file.
+* **Labelling (change of plan).** The original plan was two human annotators, with 100 rows labelled by
+  both for Cohen's kappa. A second annotator was not available, so instead:
+  1. The LLM assistant (Claude, the AI coding assistant used in this project) labelled all 300 rows
+     following `docs/relevance_labelling_guide.md`, without opening the key file or the rule decisions
+     (`data/labelled/relevance_gold_LLM.csv`, `annotator = LLM`). It labelled 126 rows 1, 171 rows 0
+     and left 3 blank because the text did not say which Manchester City sponsor (Etihad Airways or
+     Etisalat) was meant; blank rows are left out. Each uncertain decision has a note.
+  2. Lujayn checked a random sample of **50** of the labelled rows (seed 42,
+     `data/labelled/relevance_gold_human_check.csv`), marking each `human_agrees` = 1 / 0 / blank.
+  3. The reference label is the LLM's label, **replaced by the human's label wherever she
+     disagreed**. `scripts/eval_relevance.py` reports the LLM–human agreement rate and Cohen's kappa
+     on the checked rows, and lists the corrections.
+* `scripts/eval_relevance.py` then reports precision, recall and F1 of the rules and the GRU against
+  the reference labels, overall and per brand, source, source type, language and origin.
 
-Status (10 Dec): labelling in progress; results will be added to `reports/relevance_gold_eval.json`
-and this section.
+**LLM–human agreement:** [to be filled in after the check: agreement rate __ of __ checked rows,
+Cohen's kappa __, __ corrections].
+
+**Results before the human check** (297 rows with an LLM label; `reports/relevance_gold_eval.json`
+will be regenerated after the check):
+
+| Against the reference labels | Precision | Recall | F1 | Accuracy |
+|---|---|---|---|---|
+| Rule filter | 0.653 | 0.913 | 0.762 | 0.758 |
+| GRU | 0.767 | 0.548 | 0.639 | 0.737 |
+
+The rules find almost every relevant row but keep many that are not. Most of these are YouTube
+comments kept only because of their video ("nice video", greetings, prayers), which the labelling
+guide counts as not about the airline: the rules are 0.62 F1 on YouTube but 0.97–0.99 on app reviews.
+The GRU's low recall has a known cause: it was trained only on rows whose own text names the brand,
+so it misses app reviews ("easy to use") and video comments that refer to the airline only through
+their context; it was not designed for those rows. On the 40 hard negatives the GRU is right on 87.5%
+and the rules on 85%.
 
 ## 9. HMM part-of-speech tagger (`smm/models/hmm_pos.py`)
 
@@ -443,7 +470,7 @@ word (`emirates`, `etihad`, `qatar`).
 
 **Results so far (test split, 906 rows; `reports/gru_relevance_results.json`).** These are scored
 against the **rule labels**, so they measure how well the GRU reproduces the rules from the text; the
-gold set will measure the truth.
+evaluation set above measures them against independent labels.
 
 | F1 (positive = about the airline) | GRU | Context baseline | Keyword baseline |
 |---|---|---|---|
@@ -466,7 +493,7 @@ On the **193 test hard negatives (true labels)**, the GRU is right on 91.2% of r
 them only from the few examples it has seen.
 
 **Limits.** Labels for training are mostly the rules' own decisions, so the GRU can at best copy the
-rules, including their mistakes; the gold set is needed to compare both with the truth. The model is
+rules, including their mistakes; the evaluation set compares both with separate labels. The model is
 small and trained on 5,406 rows; Arabic has fewer examples.
 
 ## 11. Ethics and data use
@@ -493,8 +520,14 @@ small and trained on 5,406 rows; Arabic has fewer examples.
 * The splits are by video and story, so test scores measure performance on new videos and stories; but
   test videos come from the same searches and period as train videos, so performance on future topics
   may be lower.
-* The relevance filter's real precision and recall are not yet known: until the gold set is labelled,
-  the GRU and rule results are measured against the rules themselves.
+* The relevance evaluation set is labelled by an LLM, and only 50 of its 300 rows were checked by a
+  human, so its labels contain some errors that were not caught; the agreement rate on the checked rows
+  estimates how many.
+* The LLM labeller is the same assistant that designed the relevance rules (the new phrases, the ignore
+  phrases and the hard negatives), so it is **not fully independent of them**: it may share the rules'
+  view of what counts as "about the airline", which would make the rules look better than they are.
+  The labelling guide fixed the definitions before labelling, and the labeller did not see the rule
+  decisions, but this does not remove the shared bias. A second human annotator would.
 * The HMM is trained on newspaper English and covers English only.
 * X/Twitter is not covered (paid API), and Reddit needs approval, so social conversation comes from YouTube comments and app reviews only.
 * Share of voice covers YouTube, app stores and news only, and two competitors. Views are dominated by

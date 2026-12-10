@@ -97,3 +97,49 @@ def test_pipeline_marks_relevance_basis_and_collects_rejected():
     assert {r["id"]: r["relevance_basis"] for r in out} == {"youtube_video_A": "own_text", "c1": "own_text",
                                                             "c2": "parent_video"}
     assert {r["id"]: r["matched_exclusion"] for r in rejected} == {"youtube_video_B": False, "c3": False, "c4": True}
+
+
+# ---- LLM labels checked by a human ---------------------------------------------------------
+
+from smm.gold import HUMAN_CHECK_COLUMNS, llm_human_agreement, make_human_check, reference_labels  # noqa: E402
+
+
+def llm_file(n=10):
+    return pd.DataFrame({"gold_id": [f"g{i:04d}" for i in range(1, n + 1)], "annotator": "LLM",
+                         "brand": "Emirates", "source_type": "comment", "lang": "en", "context_title": "",
+                         "text": [f"text {i}" for i in range(n)],
+                         "is_relevant": ["1", "0"] * (n // 2 - 1) + ["", "1"], "notes": ""})
+
+
+def test_human_check_sample_is_fixed_blank_and_skips_unlabelled_rows():
+    llm = llm_file(20)
+    a, b = make_human_check(llm, n=5, seed=42), make_human_check(llm, n=5, seed=42)
+    assert a.equals(b) and list(a.columns) == HUMAN_CHECK_COLUMNS and len(a) == 5
+    assert set(a["llm_is_relevant"]) <= {"0", "1"}                       # the blank row is never sampled
+    assert (a["human_agrees"] == "").all() and a["gold_id"].is_monotonic_increasing
+    assert not make_human_check(llm, n=5, seed=1).equals(a)
+
+
+def test_reference_uses_llm_labels_and_human_corrections():
+    llm = llm_file(6)                       # labels: 1 0 1 0 '' 1
+    check = pd.DataFrame({"gold_id": ["g0001", "g0002", "g0003", "g0005"],
+                          "llm_is_relevant": ["1", "0", "1", ""],
+                          "human_agrees": ["1", "0", "", "1"], "notes": ["", "about the stadium", "", ""]})
+    ref = reference_labels(llm, check).set_index("gold_id")
+    assert "g0005" not in ref.index                                     # LLM blank: no label
+    assert ref.loc["g0001", "is_relevant"] == 1 and ref.loc["g0001", "label_source"] == "llm_confirmed_by_human"
+    assert ref.loc["g0002", "is_relevant"] == 1 and ref.loc["g0002", "label_source"] == "human_correction"
+    assert ref.loc["g0003", "label_source"] == "llm"                    # human unsure: LLM label stays
+    assert ref.loc["g0004", "is_relevant"] == 0
+    assert reference_labels(llm)["label_source"].eq("llm").all()
+
+
+def test_llm_human_agreement_counts_and_kappa():
+    check = pd.DataFrame({"gold_id": ["a", "b", "c", "d", "e"], "llm_is_relevant": ["1", "1", "0", "0", "1"],
+                          "human_agrees": ["1", "0", "1", "1", ""], "notes": ""})
+    r = llm_human_agreement(check)
+    assert (r["checked"], r["agree"], r["disagree"], r["unsure_or_blank"]) == (4, 3, 1, 1)
+    assert r["agreement_rate"] == 0.75
+    # LLM 1 1 0 0 vs human 1 0 0 0: p_o = 0.75, p_e = 0.5*0.25 + 0.5*0.75 = 0.5, kappa = 0.5
+    assert r["cohens_kappa_llm_vs_human"]["kappa"] == 0.5
+    assert r["disagreements"] == [{"gold_id": "b", "llm": 1, "human": 0, "notes": ""}]

@@ -107,7 +107,7 @@ is also Man City's stadium, Etihad Rail and Al-Ittihad club (`ملعب الات�
 ```powershell
 python collect.py                 # all sources, all brands (or: --sources youtube, --brands Emirates)
 python preprocess.py              # cleans everything in data/raw/ (adds POS columns if models/hmm_pos exists)
-python -m pytest -q               # run the tests (218)
+python -m pytest -q               # run the tests (221)
 ```
 
 Everything else, in order (each step reads the output of the steps above it):
@@ -119,9 +119,10 @@ Everything else, in order (each step reads the output of the steps above it):
 | `python scripts/collect_hard_negatives.py collect` then `... build` | one-off: `data/labelled/relevance_hard_negatives.csv` (about 600 YouTube quota units) |
 | `python scripts/run_hmm.py` | `models/hmm_pos/`, `reports/hmm_pos_results.json`; then rerun `preprocess.py` for the POS columns |
 | `python scripts/build_model_data.py` | `data/model_ready/{skytrax,appstore,mentions}/` (add `--source data/snapshots/<date>` to build from a snapshot) |
-| `python scripts/make_label_sample.py` | `data/labelled/relevance_gold_TODO_A.csv`, `_B.csv`, `_key.csv` (refuses to overwrite labels) |
+| `python scripts/make_label_sample.py` | `data/labelled/relevance_gold_TODO_A.csv`, `_key.csv` (refuses to overwrite labels) |
+| `python scripts/make_human_check.py` | `data/labelled/relevance_gold_human_check.csv`: 50 of the LLM's labels to check (seed 42) |
 | `python scripts/train_gru.py` | `models/gru_relevance/`, `reports/gru_relevance_results.json` (about 2 minutes on CPU) |
-| `python scripts/eval_relevance.py` | `reports/relevance_gold_eval.json` (after the gold files are labelled) |
+| `python scripts/eval_relevance.py` | `reports/relevance_gold_eval.json`: LLM–human agreement, rule and GRU scores |
 | `python scripts/eda.py` | `reports/figures/*.png`, `reports/eda_summary.md` |
 | `python scripts/freeze_snapshot.py` | `data/snapshots/<today>/` + `manifest.json`; `--verify data/snapshots/<date>` checks one |
 
@@ -289,13 +290,13 @@ smm/splits.py        leakage-safe train / val / test splits
 smm/news_dedup.py    the same story from two news sources
 smm/labelled.py      Skytrax labelled reviews (run by prepare_skytrax.py)
 smm/appreviews.py    app reviews labelled from their stars
-smm/hard_negatives.py, smm/gold.py   relevance hard negatives and the hand-labelled gold sample
+smm/hard_negatives.py, smm/gold.py   relevance hard negatives; the evaluation sample, LLM labels and the human check
 smm/datasets.py      vocabulary, encoding, loaders for the neural models
 smm/metrics.py       precision / recall / F1, confusion matrix, Cohen's kappa (written by hand)
 smm/snapshot.py      frozen, checksummed copies of the data
 smm/models/          hmm_pos.py (HMM POS tagger), gru_relevance.py (GRU relevance classifier)
 scripts/             one script per task (table in section 3), run_daily.ps1
-tests/               218 unit tests (no internet or API keys needed)
+tests/               221 unit tests (no internet or API keys needed)
 docs/                methodology.md, data_dictionary.md, relevance_labelling_guide.md
 reports/             stats.md, eda_summary.md, figures/, *_results.json
 ```

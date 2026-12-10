@@ -4,15 +4,18 @@ Files (in `data/labelled/`):
 
 | File | Who | Rows |
 |---|---|---|
-| `relevance_gold_TODO_A.csv` | Annotator A (Lujayn) | 300 |
-| `relevance_gold_TODO_B.csv` | Annotator B (a second person) | 100 of the same rows, in a different order |
+| `relevance_gold_TODO_A.csv` | the rows to label (blank labels) | 300 |
+| `relevance_gold_LLM.csv` | labelled by the LLM assistant (`annotator = LLM`) | 300 |
+| `relevance_gold_human_check.csv` | a random 50 of the LLM's labels, checked by Lujayn | 50 |
+
+The plan originally had a second human annotator (file B); this was dropped (see
+docs/methodology.md §8).
 
 Rules for the process:
 
-- Do **not** open `relevance_gold_key.csv` while labelling. It contains the rule filter's decisions, and seeing them would bias your labels.
-- B must not see A's file, and A must not see B's.
-- Before starting, write your name in the `annotator` column (replace "A" or "B").
-- Open the file in Excel. It is UTF-8 with a BOM, so Arabic displays correctly. Save it as CSV UTF-8.
+- Do **not** open `relevance_gold_key.csv` while labelling. It contains the rule filter's decisions, and seeing them would bias the labels.
+- Open the files in Excel. They are UTF-8 with a BOM, so Arabic displays correctly. Save as CSV UTF-8.
+- **Human check:** for each row of `relevance_gold_human_check.csv`, read `text` and `context_title`, then write in `human_agrees` `1` if the LLM's label (`llm_is_relevant`) is right under the rules below, `0` if it is wrong, or leave it blank if you are unsure. Add a reason in `notes` when you disagree.
 
 ## The question
 
@@ -68,5 +71,5 @@ Judge each row for **its own brand only**. A comment about Emirates in a row who
 
 Run `python scripts/eval_relevance.py`. It reports:
 
-- Cohen's kappa between A and B (above 0.6 is usually seen as substantial agreement), and the rows where you disagree. Talk these through and correct A's file if A was wrong; A's file is the gold standard.
-- Precision, recall and F1 of the rule filter, and of the GRU once trained, overall and per brand, source, language and origin.
+- The LLM–human agreement on the checked rows (agreement rate and Cohen's kappa; above 0.6 is usually seen as substantial agreement) and the rows where the human disagreed. Those rows take the human's label.
+- Precision, recall and F1 of the rule filter and of the GRU, overall and per brand, source, language and origin.

@@ -23,7 +23,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from smm.config import ROOT  # noqa: E402
-from smm.gold import read_labels  # noqa: E402
+from smm.gold import reference_labels  # noqa: E402
 from smm.metrics import binary_metrics  # noqa: E402
 from smm.models import gru_relevance as g  # noqa: E402
 
@@ -89,8 +89,11 @@ def main() -> None:
         "gru_wrongly_kept": hard.loc[(hard["gru"] == 1) & (hard["label"] == 0), "text_clean"].str[:150].tolist(),
         "rules_wrongly_kept": hard.loc[(hard["rule_filter"] == 1) & (hard["label"] == 0), "text_clean"].str[:150].tolist()}
 
-    if key is not None and (labelled / "relevance_gold_TODO_A.csv").exists():
-        gold = read_labels(read(labelled / "relevance_gold_TODO_A.csv"), key)
+    if key is not None and (labelled / "relevance_gold_LLM.csv").exists():
+        check_path = labelled / "relevance_gold_human_check.csv"
+        ref = reference_labels(read(labelled / "relevance_gold_LLM.csv"),
+                               read(check_path) if check_path.exists() else None)
+        gold = key.merge(ref, on="gold_id", how="inner")
         if len(gold):
             gold = gold.rename(columns={"is_relevant": "label"})
             gold["gru"] = g.predict(model, meta, gold["text_clean"].tolist(), gold["brand"].tolist())
@@ -99,7 +102,7 @@ def main() -> None:
                                                     for name in ("gru", "rule_filter")}}
             result["gold_errors_gru"] = errors(gold.assign(id=gold["gold_id"]), "gru")
     if "gold" not in result:
-        result["gold"] = "not labelled yet: fill in relevance_gold_TODO_A.csv, then rerun this script"
+        result["gold"] = "no gold labels: data/labelled/relevance_gold_LLM.csv is missing"
 
     (ROOT / "reports" / "gru_relevance_results.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")

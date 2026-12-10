@@ -3,10 +3,10 @@
     python scripts/make_label_sample.py        # 170 kept + 90 rejected + 40 hard negatives, seed 42
 
 Writes, in data/labelled/:
-    relevance_gold_TODO_A.csv   300 rows for annotator A (you): fill in is_relevant = 1 or 0
-    relevance_gold_TODO_B.csv   100 of the same rows for annotator B (a second person), in a
-                                different order, for Cohen's kappa. B must not see A's file.
+    relevance_gold_TODO_A.csv   the 300 rows to label (is_relevant = 1 or 0), without the rule's decision
     relevance_gold_key.csv      the rule's decision for each row: do not open while labelling
+The second-annotator file (B) is no longer written: the rows were labelled by the LLM assistant
+(relevance_gold_LLM.csv) and 50 of them checked by a human (scripts/make_human_check.py).
 How to label: docs/relevance_labelling_guide.md. When done: python scripts/eval_relevance.py
 Refuses to overwrite a file that already has labels in it.
 """
@@ -24,7 +24,7 @@ from smm.config import ROOT  # noqa: E402
 from smm.gold import make_gold_sample  # noqa: E402
 
 LABELLED = ROOT / "data" / "labelled"
-FILE_A, FILE_B = LABELLED / "relevance_gold_TODO_A.csv", LABELLED / "relevance_gold_TODO_B.csv"
+FILE_A = LABELLED / "relevance_gold_TODO_A.csv"
 KEY = LABELLED / "relevance_gold_key.csv"
 
 
@@ -43,19 +43,18 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="overwrite even if labels were entered")
     args = ap.parse_args()
 
-    for f in (FILE_A, FILE_B):
+    for f in (FILE_A,):
         if f.exists() and not args.force and read(f)["is_relevant"].astype(str).str.strip().ne("").any():
             raise SystemExit(f"{f.name} already has labels: not overwritten (use --force to replace it)")
 
     src = Path(args.source)
-    file_a, file_b, key = make_gold_sample(
+    file_a, _, key = make_gold_sample(
         read(src / "processed" / "mentions.csv"), read(src / "processed" / "rejected.csv"),
         read(src / "labelled" / "relevance_hard_negatives.csv"),
         args.n_kept, args.n_rejected, args.n_hard, args.n_overlap, args.seed)
     file_a.to_csv(FILE_A, index=False, encoding="utf-8-sig")
-    file_b.to_csv(FILE_B, index=False, encoding="utf-8-sig")
     key.to_csv(KEY, index=False, encoding="utf-8-sig")
-    print(f"A: {len(file_a)} rows -> {FILE_A.name}   B: {len(file_b)} rows -> {FILE_B.name}   key: {KEY.name}")
+    print(f"{len(file_a)} rows -> {FILE_A.name}   key: {KEY.name}")
     print(pd.crosstab([key["origin"], key["brand"]], [key["source_type"]], margins=True).to_string())
     print(pd.crosstab(key["lang"], key["origin"]).to_string())
     print(pd.crosstab(key["split"], key["overlap"]).to_string())

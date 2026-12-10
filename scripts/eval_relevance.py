@@ -2,9 +2,13 @@
 
     python scripts/eval_relevance.py
 
-Reads relevance_gold_TODO_A.csv (the gold labels), relevance_gold_TODO_B.csv (second annotator,
-for Cohen's kappa) and relevance_gold_key.csv. Saves reports/relevance_gold_eval.json with:
-    - agreement between A and B (Cohen's kappa) and the rows where they disagree
+Reads, in data/labelled/:
+    relevance_gold_LLM.csv          all 300 rows labelled by the LLM assistant (blind)
+    relevance_gold_human_check.csv  50 of them checked by a human (human_agrees 1 / 0 / blank)
+    relevance_gold_key.csv          the rule filter's decision and the row's metadata
+The reference label is the LLM's label, replaced by the human's where the human disagreed
+(smm.gold.reference_labels). Saves reports/relevance_gold_eval.json with:
+    - LLM-human agreement on the checked rows (agreement rate, Cohen's kappa, disagreements)
     - precision / recall / F1 / confusion matrix of the rules and, if trained, of the GRU:
       overall, per brand, per source, per source_type, per language and per origin
       (kept / rejected / hard_negative), plus example errors
@@ -20,8 +24,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from smm.config import ROOT  # noqa: E402
-from smm.gold import read_labels  # noqa: E402
-from smm.metrics import binary_metrics, cohens_kappa  # noqa: E402
+from smm.gold import llm_human_agreement, reference_labels  # noqa: E402
+from smm.metrics import binary_metrics  # noqa: E402
 
 LABELLED = ROOT / "data" / "labelled"
 GROUPS = ("brand", "source", "source_type", "lang", "origin")
@@ -46,26 +50,25 @@ def errors(gold: pd.DataFrame, column: str, n: int = 10) -> dict:
             "false_negatives": fn[cols].head(n).to_dict("records")}
 
 
-def agreement(key: pd.DataFrame) -> dict:
-    a = read_labels(read(LABELLED / "relevance_gold_TODO_A.csv"), key)[["gold_id", "is_relevant"]]
-    b_path = LABELLED / "relevance_gold_TODO_B.csv"
-    if not b_path.exists():
-        return {"note": "no second annotator file"}
-    b = read_labels(read(b_path), key)[["gold_id", "is_relevant"]]
-    both = a.merge(b, on="gold_id", suffixes=("_a", "_b"))
-    result = cohens_kappa(both["is_relevant_a"].tolist(), both["is_relevant_b"].tolist())
-    diff = both[both["is_relevant_a"] != both["is_relevant_b"]].merge(key[["gold_id", "brand", "text_clean"]])
-    result["disagreements"] = diff.to_dict("records")
-    return result
+def load_gold(labelled: Path = LABELLED) -> tuple[pd.DataFrame, dict]:
+    """The key joined with the reference labels, and the LLM-human agreement."""
+    key = read(labelled / "relevance_gold_key.csv")
+    llm = read(labelled / "relevance_gold_LLM.csv")
+    check_path = labelled / "relevance_gold_human_check.csv"
+    check = read(check_path) if check_path.exists() else None
+    ref = reference_labels(llm, check)
+    agreement = llm_human_agreement(check) if check is not None else {"note": "no human check file"}
+    return key.merge(ref, on="gold_id", how="inner"), agreement
 
 
 def main() -> None:
-    key = read(LABELLED / "relevance_gold_key.csv")
-    gold = read_labels(read(LABELLED / "relevance_gold_TODO_A.csv"), key)
+    gold, agreement = load_gold()
     if gold.empty:
-        raise SystemExit("No labels yet: fill in is_relevant (1/0) in data/labelled/relevance_gold_TODO_A.csv")
-    result = {"labelled_rows": len(gold), "truly_relevant": int(gold["is_relevant"].sum()),
-              "annotator_agreement": agreement(key),
+        raise SystemExit("No labels: data/labelled/relevance_gold_LLM.csv has no 0/1 labels")
+    result = {"reference": "LLM labels (blind), replaced by the human's label where a human check disagreed",
+              "labelled_rows": len(gold), "truly_relevant": int(gold["is_relevant"].sum()),
+              "label_sources": gold["label_source"].value_counts().to_dict(),
+              "llm_human_agreement": agreement,
               "rule_filter": evaluate(gold, "rule_keep"), "rule_errors": errors(gold, "rule_keep")}
 
     model_dir = ROOT / "models" / "gru_relevance"
@@ -81,9 +84,10 @@ def main() -> None:
 
     (ROOT / "reports" / "relevance_gold_eval.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    k = result["annotator_agreement"]
-    print(f"Labelled rows: {len(gold)} (truly relevant: {result['truly_relevant']})   "
-          f"Cohen's kappa A/B: {k.get('kappa', '-')} on {k.get('n', 0)} rows")
+    k = result["llm_human_agreement"]
+    print(f"Labelled rows: {len(gold)} (relevant: {result['truly_relevant']})   "
+          f"LLM-human agreement: {k.get('agreement_rate', '-')} on {k.get('checked', 0)} checked rows "
+          f"({k.get('disagree', 0)} corrections)")
     for name in ("rule_filter", "gru"):
         if name in result:
             m = result[name]["overall"]

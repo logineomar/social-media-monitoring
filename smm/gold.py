@@ -11,8 +11,12 @@ Sampling:
     news are not left out;
   - fixed seed, rows shuffled, and the rule's decision NOT in the files to label (blind
     labelling): it goes to a separate key file;
-  - two annotators: A labels all rows, B labels 100 of them in a separate file (so neither sees
-    the other's labels), for Cohen's kappa.
+  - (original plan) two annotators: A labels all rows, B labels 100 of them in a separate file.
+
+Labelling as done (change of plan, 10 Dec 2026): the LLM assistant labelled all 300 rows blind
+(relevance_gold_LLM.csv), and a human checked a random sample of 50 of them
+(relevance_gold_human_check.csv: human_agrees = 1 / 0 / blank). The reference label is the LLM
+label, replaced by the human's label where the human disagreed (reference_labels below).
 """
 from __future__ import annotations
 
@@ -24,6 +28,8 @@ LABEL_COLUMNS = ["gold_id", "annotator", "brand", "source_type", "lang", "contex
                  "is_relevant", "notes"]
 KEY_COLUMNS = ["gold_id", "origin", "overlap", "id", "split_group", "brand", "source", "source_type",
                "lang", "split", "rule_keep", "relevance_basis", "matched_exclusion", "text_clean"]
+HUMAN_CHECK_COLUMNS = ["gold_id", "brand", "source_type", "lang", "context_title", "text",
+                       "llm_is_relevant", "llm_notes", "human_agrees", "notes"]
 
 
 def allocate(sizes: pd.Series, n: int, min_per_stratum: int = 2) -> pd.Series:
@@ -136,3 +142,60 @@ def read_labels(label_file: pd.DataFrame, key_file: pd.DataFrame) -> pd.DataFram
     lab["is_relevant"] = pd.to_numeric(lab["is_relevant"].astype(str).str.strip(), errors="coerce")
     lab = lab[lab["is_relevant"].isin([0, 1])].astype({"is_relevant": int})
     return key_file.merge(lab, on="gold_id", how="inner")
+
+
+# ---- LLM labels checked by a human -----------------------------------------------------------
+
+def _as_label(values: pd.Series) -> pd.Series:
+    """'1' / '0' / 1 / 0.0 -> 1 / 0; anything else (blank, 'x') -> NaN."""
+    out = pd.to_numeric(values.astype(str).str.strip(), errors="coerce")
+    return out.where(out.isin([0, 1]))
+
+
+def make_human_check(llm: pd.DataFrame, n: int = 50, seed: int = 42) -> pd.DataFrame:
+    """A random sample (fixed seed) of n rows the LLM labelled 0 or 1, for a human to check.
+    Rows the LLM left blank (could not decide) are not sampled: there is no label to agree with."""
+    labelled = llm[_as_label(llm["is_relevant"]).notna()]
+    rows = labelled.sample(n=min(n, len(labelled)), random_state=seed).sort_values("gold_id")
+    out = rows.rename(columns={"is_relevant": "llm_is_relevant", "notes": "llm_notes"})
+    return out.assign(human_agrees="", notes="")[HUMAN_CHECK_COLUMNS].reset_index(drop=True)
+
+
+def _checked(check: pd.DataFrame) -> pd.DataFrame:
+    c = check[["gold_id", "llm_is_relevant", "human_agrees", "notes"]].copy()
+    c["llm"] = _as_label(c["llm_is_relevant"])
+    c["agrees"] = _as_label(c["human_agrees"])
+    c = c[c["llm"].notna() & c["agrees"].notna()].astype({"llm": int, "agrees": int})
+    c["human"] = np.where(c["agrees"] == 1, c["llm"], 1 - c["llm"])     # binary: disagree = the other label
+    return c
+
+
+def reference_labels(llm: pd.DataFrame, check: pd.DataFrame | None = None) -> pd.DataFrame:
+    """gold_id, is_relevant, label_source. The LLM label, replaced by the human's label on the rows
+    the human disagreed with. label_source: llm / llm_confirmed_by_human / human_correction.
+    Rows without a label (LLM blank) are dropped."""
+    ref = llm[["gold_id"]].assign(is_relevant=_as_label(llm["is_relevant"]), label_source="llm")
+    if check is not None and len(check):
+        c = _checked(check).set_index("gold_id")
+        human = ref["gold_id"].map(c["human"])
+        agrees = ref["gold_id"].map(c["agrees"])
+        ref["is_relevant"] = human.where(human.notna(), ref["is_relevant"])
+        ref.loc[agrees == 1, "label_source"] = "llm_confirmed_by_human"
+        ref.loc[agrees == 0, "label_source"] = "human_correction"
+    ref = ref[ref["is_relevant"].notna()]
+    return ref.astype({"is_relevant": int}).reset_index(drop=True)
+
+
+def llm_human_agreement(check: pd.DataFrame) -> dict:
+    """On the checked rows: how often the human agreed with the LLM, and Cohen's kappa between
+    the LLM's labels and the human's (where disagreeing on a 0/1 label means the other label)."""
+    from smm.metrics import cohens_kappa
+
+    total = len(check)
+    c = _checked(check)
+    result = {"rows_in_check_file": total, "checked": len(c), "unsure_or_blank": total - len(c),
+              "agree": int((c["agrees"] == 1).sum()), "disagree": int((c["agrees"] == 0).sum())}
+    result["agreement_rate"] = round(result["agree"] / len(c), 4) if len(c) else None
+    result["cohens_kappa_llm_vs_human"] = cohens_kappa(c["llm"].tolist(), c["human"].tolist()) if len(c) else None
+    result["disagreements"] = c[c["agrees"] == 0][["gold_id", "llm", "human", "notes"]].to_dict("records")
+    return result
