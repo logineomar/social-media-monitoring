@@ -161,3 +161,32 @@ def test_eval_side_by_side_subsets():
     assert r["own_text_only"]["rule_filter"]["recall"] == 1.0 and r["own_text_only"]["rule_filter"]["precision"] == 0.5
     assert r["judged_on_own_text"]["gru"]["recall"] == 1.0          # finds the relevant rejected row
     assert r["judged_on_own_text"]["rule_filter"]["recall"] == 0.5
+
+
+def test_mean_std_across_seeds():
+    from smm.metrics import mean_std
+    out = mean_std([{"f1": 0.9, "acc": 1.0}, {"f1": 0.8, "acc": 1.0}, {"f1": 0.7, "acc": 1.0}])
+    assert out["f1"]["mean"] == 0.8 and out["f1"]["std"] == 0.1 and out["f1"]["n"] == 3   # sample std (n - 1)
+    assert out["acc"]["std"] == 0.0 and out["acc"]["values"] == [1.0, 1.0, 1.0]
+    assert mean_std([{"f1": 0.5}])["f1"]["std"] == 0.0 and mean_std([]) == {}
+
+
+def test_human_check_excludes_rows_from_earlier_rounds():
+    llm = llm_file(20)
+    first = make_human_check(llm, n=5, seed=42)
+    second = make_human_check(llm, n=5, seed=42, exclude=first["gold_id"])
+    assert len(second) == 5 and not set(second["gold_id"]) & set(first["gold_id"])
+
+
+def test_reference_with_several_rounds_and_relabelled_llm():
+    llm = llm_file(6)                       # current labels: 1 0 1 0 '' 1
+    # Round 1 was made from older labels: g0001 was then 0 and the human said that was wrong.
+    r1 = pd.DataFrame({"gold_id": ["g0001", "g0002"], "llm_is_relevant": ["0", "0"],
+                       "human_agrees": ["0", "1"], "notes": ""})
+    r2 = pd.DataFrame({"gold_id": ["g0002", "g0004"], "llm_is_relevant": ["0", "0"],
+                       "human_agrees": ["0", "1"], "notes": ""})
+    ref = reference_labels(llm, [r1, r2]).set_index("gold_id")
+    assert ref.loc["g0001", "is_relevant"] == 1          # the human's label is absolute (0 flipped)
+    assert ref.loc["g0002", "is_relevant"] == 1          # a later round wins over an earlier one
+    assert ref.loc["g0004", "is_relevant"] == 0 and ref.loc["g0003", "label_source"] == "llm"
+    assert reference_labels(llm, [None]).equals(reference_labels(llm))

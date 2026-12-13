@@ -57,3 +57,18 @@ def cohens_kappa(labels_a, labels_b) -> dict:
     kappa = 1.0 if p_e == 1 else (p_o - p_e) / (1 - p_e)
     return {"n": n, "observed_agreement": round(p_o, 4), "chance_agreement": round(p_e, 4),
             "kappa": round(kappa, 4)}
+
+
+def mean_std(runs: list[dict]) -> dict:
+    """Mean and sample standard deviation (n - 1) of each number across runs (e.g. seeds).
+
+    runs = [{"f1": 0.9, "recall": 0.8}, {"f1": 0.8, "recall": 0.7}] ->
+    {"f1": {"mean": 0.85, "std": 0.0707, "n": 2, "values": [0.9, 0.8]}, ...}. One run has std 0.
+    """
+    out = {}
+    for k in (runs[0] if runs else {}):
+        vals = [float(r[k]) for r in runs]
+        m = sum(vals) / len(vals)
+        var = sum((v - m) ** 2 for v in vals) / (len(vals) - 1) if len(vals) > 1 else 0.0
+        out[k] = {"mean": round(m, 4), "std": round(var ** 0.5, 4), "n": len(vals), "values": [round(v, 4) for v in vals]}
+    return out

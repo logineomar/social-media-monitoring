@@ -1,6 +1,11 @@
 """Train and evaluate the GRU relevance classifier (task 5). CPU, about a minute.
 
-    python scripts/train_gru.py
+    python scripts/train_gru.py                 # seeds 42-46
+    python scripts/train_gru.py --seeds 42      # one run
+
+One GRU is trained per seed. The first seed's model is saved and described in full; every seed
+gives the summary scores, reported as mean +- sample std under "seeds" (single runs of a small
+GRU move by a few F1 points between seeds).
 
 Saves models/gru_relevance/ (weights + vocabulary) and reports/gru_relevance_results.json:
   - data: rows per split / label / source, and the check that there is enough data
@@ -14,6 +19,7 @@ Saves models/gru_relevance/ (weights + vocabulary) and reports/gru_relevance_res
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -24,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from smm.config import ROOT  # noqa: E402
 from smm.gold import reference_labels  # noqa: E402
-from smm.metrics import binary_metrics  # noqa: E402
+from smm.metrics import binary_metrics, mean_std  # noqa: E402
 from smm.models import gru_relevance as g  # noqa: E402
 
 MIN_ROWS, MIN_NEGATIVES = 1000, 200
@@ -44,7 +50,29 @@ def errors(df: pd.DataFrame, col: str, n: int = 10) -> dict:
     return {"false_positives": trim(fp), "false_negatives": trim(fn)}
 
 
+# The gold rows the GRU was built for: judged on their own text (see scripts/eval_relevance.py).
+def judged_on_own_text(gold: pd.DataFrame) -> pd.Series:
+    return (gold["relevance_basis"] == "own_text") | gold["origin"].isin(["rejected", "hard_negative"])
+
+
+def run_scores(model, meta, test: pd.DataFrame, hard: pd.DataFrame, gold: pd.DataFrame | None) -> dict:
+    """The summary numbers of one trained model, for the mean +- std across seeds."""
+    t = binary_metrics(test["label"], g.predict(model, meta, test["text_clean"].tolist(), test["brand"].tolist()))
+    h = binary_metrics(hard["label"], g.predict(model, meta, hard["text_clean"].tolist(), hard["brand"].tolist()))
+    out = {"best_epoch": meta["best_epoch"], "test_precision": t["precision"], "test_recall": t["recall"],
+           "test_f1": t["f1"], "hard_negatives_accuracy": h["accuracy"]}
+    if gold is not None and len(gold):
+        pred = pd.Series(g.predict(model, meta, gold["text_clean"].tolist(), gold["brand"].tolist()), index=gold.index)
+        for name, rows in (("gold_all", gold.index == gold.index), ("gold_own_text_judged", judged_on_own_text(gold))):
+            m = binary_metrics(gold.loc[rows, "label"], pred[rows])
+            out.update({f"{name}_precision": m["precision"], f"{name}_recall": m["recall"], f"{name}_f1": m["f1"]})
+    return out
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46])
+    args = ap.parse_args()
     labelled = ROOT / "data" / "labelled"
     key = read(labelled / "relevance_gold_key.csv") if (labelled / "relevance_gold_key.csv").exists() else None
     df = g.build_relevance_data(read(ROOT / "data" / "processed" / "mentions.csv"),
@@ -58,7 +86,7 @@ def main() -> None:
     if counts["rows"] < MIN_ROWS or counts["negatives"] < MIN_NEGATIVES:
         raise SystemExit(f"Not enough data (need {MIN_ROWS} rows and {MIN_NEGATIVES} negatives): stopping.")
 
-    model, meta, history = g.train(df)
+    model, meta, history = g.train(df, seed=args.seeds[0])
     g.save_model(model, meta, ROOT / "models" / "gru_relevance")
 
     train_df, test = df[df["split"] == "train"], df[df["split"] == "test"].copy()
@@ -89,10 +117,10 @@ def main() -> None:
         "gru_wrongly_kept": hard.loc[(hard["gru"] == 1) & (hard["label"] == 0), "text_clean"].str[:150].tolist(),
         "rules_wrongly_kept": hard.loc[(hard["rule_filter"] == 1) & (hard["label"] == 0), "text_clean"].str[:150].tolist()}
 
+    gold = None
     if key is not None and (labelled / "relevance_gold_LLM.csv").exists():
-        check_path = labelled / "relevance_gold_human_check.csv"
-        ref = reference_labels(read(labelled / "relevance_gold_LLM.csv"),
-                               read(check_path) if check_path.exists() else None)
+        checks = [read(f) for f in sorted(labelled.glob("relevance_gold_human_check*.csv"))]
+        ref = reference_labels(read(labelled / "relevance_gold_LLM.csv"), checks or None)
         gold = key.merge(ref, on="gold_id", how="inner")
         if len(gold):
             gold = gold.rename(columns={"is_relevant": "label"})
@@ -103,6 +131,14 @@ def main() -> None:
             result["gold_errors_gru"] = errors(gold.assign(id=gold["gold_id"]), "gru")
     if "gold" not in result:
         result["gold"] = "no gold labels: data/labelled/relevance_gold_LLM.csv is missing"
+
+    runs = [{"seed": args.seeds[0], **run_scores(model, meta, test, hard, gold)}]
+    for seed in args.seeds[1:]:
+        print(f"\n--- seed {seed} ---")
+        m_s, meta_s, _ = g.train(df, seed=seed)
+        runs.append({"seed": seed, **run_scores(m_s, meta_s, test, hard, gold)})
+    result["seeds"] = {"seeds": args.seeds, "saved_model_seed": args.seeds[0], "per_seed": runs,
+                       "mean_std": mean_std([{k: v for k, v in r.items() if k != "seed"} for r in runs])}
 
     (ROOT / "reports" / "gru_relevance_results.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -119,6 +155,9 @@ def main() -> None:
     print(f"HARD NEGATIVES in test ({h['rows']} rows, true labels): accuracy GRU "
           f"{h['gru']['overall']['accuracy']:.3f}  rules {h['rule_filter']['overall']['accuracy']:.3f}  "
           f"(wrongly kept: GRU {len(h['gru_wrongly_kept'])}, rules {len(h['rules_wrongly_kept'])})")
+    print(f"\nACROSS SEEDS {args.seeds} (mean +- std):")
+    for k, v in result["seeds"]["mean_std"].items():
+        print(f"  {k:<32} {v['mean']:.3f} +- {v['std']:.3f}")
     print("Saved models/gru_relevance/ and reports/gru_relevance_results.json")
 
 

@@ -44,7 +44,10 @@ Arabic-speaking viewers.
    `top_videos_views_relevant`, the same views without the videos the relevance filter rejected for
    that brand (section 8).
 6. Collection runs **daily** (Windows Task Scheduler, `scripts/run_daily.ps1`, 21:00), followed by
-   preprocessing. Each run adds new raw files; preprocessing merges all runs and removes repeats, so
+   preprocessing; if both succeed and the tests pass, the data files are committed and pushed for the
+   team. The task wakes the computer and also runs when nobody is logged in (9, 10 and 12 Dec were
+   missed before this was set, while the laptop was asleep or restarted for updates). API keys are
+   removed from every log message (`smm/redact.py`), because HTTP errors include the request URL. Each run adds new raw files; preprocessing merges all runs and removes repeats, so
    the dataset grows into a time series for spike detection.
 
 ## 3. Preprocessing pipeline (`smm/preprocessing/pipeline.py`)
@@ -133,7 +136,7 @@ review times in the computer's local time without a timezone; they are converted
 
 ## 4. Testing
 
-`python -m pytest -q` runs 232 tests in about 20 seconds, with no internet or API keys needed (the HMM
+`python -m pytest -q` runs 254 tests in about 20 seconds, with no internet or API keys needed (the HMM
 comparison with NLTK is skipped if NLTK or its Treebank data is not installed):
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible
@@ -238,7 +241,7 @@ positive ones would. Exact duplicates and reviews without an overall rating were
 
 ## 6. Data checks and dataset (10 Dec 2026)
 
-**Dates.** Every one of the 137,900 raw records was checked (`smm/schema.check_dates`, counts in
+**Dates.** Every one of the 331,378 raw records (13 Dec) was checked (`smm/schema.check_dates`, counts in
 `preprocessing_report.json` → `collection.date_checks`): all `created_at` and `collected_at` values are
 ISO-8601 UTC, none is empty, and none is later than its collection time. Google Play's library returns
 local time without a timezone; a fresh download was compared with the stored values (397 of 397
@@ -259,22 +262,43 @@ splits so both copies always land in the same split (`reports/news_duplicates.js
 
 | Step | Emirates | Qatar Airways | Etihad |
 |---|---|---|---|
-| Raw records | 83,745 | 29,906 | 24,249 |
-| After removing repeat collections (same id) | 16,614 | 12,791 | 11,431 |
-| After quality filters (empty, < 2 tokens, other language, before 2025) | 11,369 | 8,123 | 7,265 |
-| After the relevance filter | 10,421 | 6,941 | 6,779 |
-| Final (after removing duplicate texts) | **9,543** | **6,602** | **6,624** |
-| Kept, of unique posts | 57% | 52% | 58% |
+| Raw records | 152,548 | 99,113 | 79,717 |
+| After removing repeat collections (same id) | 18,362 | 15,381 | 13,420 |
+| After quality filters (empty, < 2 tokens, other language, before 2025) | 12,616 | 10,299 | 8,935 |
+| After the relevance filter | 11,555 | 9,081 | 8,404 |
+| Final (after removing duplicate texts) | **10,614** | **8,666** | **8,209** |
+| Kept, of unique posts | 58% | 56% | 61% |
 
 Raw records include every daily re-collection of the same post (Emirates has been collected more
 often), so the share kept is measured against unique posts. The largest single loss is the
-**Emirates App Store: 1,757 unique reviews, 254 kept**. Apple's feed returns the 500 most recent reviews
+**Emirates App Store: 1,757 unique reviews, 253 kept**. Apple's feed returns the 500 most recent reviews
 per country, and for the Emirates app most of them were posted before `min_date` (2025-01-01).
 
-**Dataset after all changes (11 Dec 2026):** 22,769 clean mentions (Emirates 9,543, Qatar Airways
-6,602, Etihad 6,624); 15,156 YouTube comments and replies, 6,574 app reviews, 862 news items, 177
-videos; 18,917 English, 3,838 Arabic. 913 comments are by the video's own channel (`is_creator`).
+**Dataset after all changes (13 Dec 2026):** 27,489 clean mentions (Emirates 10,614, Qatar Airways
+8,666, Etihad 8,209); 19,591 YouTube comments and replies, 6,591 app reviews, 1,062 news items, 245
+videos; 23,444 English, 4,030 Arabic, 15 mixed. 1,243 comments are by the video's own channel
+(`is_creator`). 2,728 rows were rejected as not about the brand.
 Exploratory figures and tables: `reports/eda_summary.md`.
+
+**`low_content` flag (11 Dec 2026, `smm/low_content.py`).** Under the relevance definition of §8, a
+comment under an airline video is a mention even if it says nothing about the airline. Such comments
+are kept, but flagged so that the sentiment and topic parts can leave them out. Only comments and
+replies are checked (reviews and news are never flagged; emoji-only texts were already removed by the
+quality filter). A comment is flagged `low_content = True` when it contains no word about an airline
+aspect or brand (seat, food, crew, airways, screen, a brand name, …) and is one of:
+
+| `low_content_reason` | Meaning | Rows |
+|---|---|---|
+| `short_reaction` | at most 3 words ("wow amazing", "first") | 2,414 |
+| `about_the_video` | praise or questions for the video or YouTuber ("nice video", "which camera?") | 1,204 |
+| `prayer` | starts with a religious phrase ("ماشاءالله", "اللهم") | 76 |
+| `greeting_or_reaction` | only greetings and reaction words ("hello", "good", "❤") | 86 |
+
+In the 13 Dec data, 3,780 of the 19,591 comments and replies are flagged (Emirates 1,708 of 7,992,
+Qatar Airways 1,260 of 6,120, Etihad 812 of 5,479). A hand check of a random sample of flagged rows
+(11 Dec data) found about 92% correctly
+flagged; the errors are short comments that do carry an opinion. Use `mentions[~mentions.low_content]`
+for sentiment and topic analysis, and all rows for mention counts and share of voice.
 
 ## 7. Splits, privacy, snapshot and model-ready data
 
@@ -285,7 +309,7 @@ into a larger one; merging freely chained 10,230 rows into one group through gen
 "thank you"). Each group's split comes from a SHA-1 hash of its key with a fixed seed text, 70/15/15,
 so it is identical on every run and computer, and new data never moves old rows. The remaining 49
 copies of a text in a later split are flagged `text_in_earlier_split` and left out of val/test
-in the model-ready data. Result: train 15,345, val 3,674, test 3,750; 0 groups and 0 texts in two splits.
+in the model-ready data. Result (13 Dec): train 17,970, val 5,171, test 4,348; 0 groups and 0 texts in two splits.
 
 **Pseudonymisation (`smm/privacy.py`).** Real user names stay in `data/raw/` on one laptop. Every
 committed file has `author_hash` (salted SHA-256, 16 hex characters) instead of `author`, and other
@@ -392,22 +416,62 @@ evaluation set with a human-verified sample**, not a fully hand-labelled gold st
   both for Cohen's kappa. A second annotator was not available, so instead:
   1. The LLM assistant (Claude, the AI coding assistant used in this project) labelled all 300 rows
      following `docs/relevance_labelling_guide.md`, without opening the key file or the rule decisions
-     (`data/labelled/relevance_gold_LLM.csv`, `annotator = LLM`). It labelled 126 rows 1, 171 rows 0
+     (now kept in `data/labelled/relevance_gold_LLM_round1.csv`). It labelled 126 rows 1, 171 rows 0
      and left 3 blank because the text did not say which Manchester City sponsor (Etihad Airways or
      Etisalat) was meant; blank rows are left out. Each uncertain decision has a note.
   2. Lujayn checked a random sample of **50** of the labelled rows (seed 42,
      `data/labelled/relevance_gold_human_check.csv`), marking each `human_agrees` = 1 / 0 / blank.
-  3. The reference label is the LLM's label, **replaced by the human's label wherever she
+  3. Her disagreements showed that the guide's definition of relevant did not match hers, so the
+     guide was clarified (below) and the LLM **relabelled all 300 rows** with it
+     (`data/labelled/relevance_gold_LLM.csv`, the final labels).
+  4. The reference label is the final LLM label, **replaced by the human's label wherever she
      disagreed**. `scripts/eval_relevance.py` reports the LLM–human agreement rate and Cohen's kappa
      on the checked rows, and lists the corrections.
 * `scripts/eval_relevance.py` then reports precision, recall and F1 of the rules and the GRU against
   the reference labels, overall and per brand, source, source type, language and origin.
 
-**LLM–human agreement:** [to be filled in after the check: agreement rate __ of __ checked rows,
-Cohen's kappa __, __ corrections].
+**Definition of relevant (clarified 11 Dec 2026 after the human check).** A row is relevant to a
+brand if it is **about the airline, or audience engagement with content about the airline**. In
+practice:
+* a comment or reply under a video about this airline is relevant whatever it says (praise or
+  questions for the YouTuber, greetings, prayers, jokes);
+* it is not relevant if the video itself is not about this airline (another airline, a stadium, a
+  club, the country);
+* the one exception is **spam and self-promotion** (links, ads, "will my channel be monetized?"),
+  which is not relevant even under an airline video.
 
-**Results before the human check** (297 rows with an LLM label; `reports/relevance_gold_eval.json`
-will be regenerated after the check). The rule decisions are those at sampling time; the 11 Dec rule
+Rows that are relevant but carry no opinion about the airline (greetings, prayers, YouTuber praise)
+are marked with the `low_content` flag in `mentions.csv` (§6) so that the sentiment and topic parts
+can leave them out; they are still counted as mentions.
+
+A consequence: for YouTube comments and replies, the gold label now depends **mostly on the video**,
+not on the comment. These rows therefore mostly test the rules' video-level decision (is this video
+about the airline?), which is easier than judging each comment, and the rules make that decision
+from the video title and description. This partly explains the rules' high precision on YouTube
+(below): it is a measure of video selection, not of how well the rules read individual comments.
+
+**Human check (50 rows, seed 42).** Lujayn answered 48 of the 50 rows (2 left blank) and
+agreed with the LLM on 35: **agreement 72.9%, Cohen's kappa 0.485** (observed agreement 0.729, chance
+agreement 0.474), 13 corrections. 12 of the 13 were one pattern: comments under an airline video that
+the first version of the guide labelled 0 (greetings, prayers, praise for the YouTuber); Lujayn judged
+them relevant, which led to the clarified definition above. The 13th (g0063, the app review "easy to
+use and handy to have") was labelled 0 by Lujayn; her label is the reference and the guide was not
+changed for reviews.
+
+**Relabelling.** After the guide was clarified, the LLM relabelled all 300 rows, again without the
+key or the rule decisions (`data/labelled/relevance_gold_LLM.csv`, `annotator = LLM (round 2)`; the
+first labels are kept in `relevance_gold_LLM_round1.csv`). 49 comment and reply rows changed from 0
+to 1 (one spam comment stayed 0); other row types kept their labels. The final labels are 175 rows
+1, 122 rows 0 and the same 3 blanks. They match Lujayn's labels on 47 of the 48 checked rows (the
+exception is g0063, where her label is used). **No second human check was made**: the 48 checked rows
+shaped the clarified definition, so their agreement with the final labels is not an independent
+measure of the relabelling (see §12).
+
+The reference label is the final LLM label, replaced by Lujayn's label where she disagreed (in
+practice only g0063).
+
+**Final results** (297 labelled rows, of which 174 relevant; final labels with the human correction
+applied; `reports/relevance_gold_eval.json`, GRU across seeds in `reports/gru_relevance_results.json`). The rule decisions are those at sampling time; the 11 Dec rule
 change affects no row of this sample.
 
 Rules and GRU are compared on three subsets, because the GRU was built for only part of the data. It
@@ -415,28 +479,39 @@ was trained to judge a text **on its own**: rows kept because their own text nam
 rules rejected, and hard negatives. It never saw comments kept only because of their video, or app
 reviews, whose label depends on context it does not get.
 
-| Subset | Rows (relevant) | Rules P / R / F1 | GRU P / R / F1 |
-|---|---|---|---|
-| All rows | 297 (126) | 0.653 / 0.913 / **0.762** | 0.734 / 0.548 / 0.627 |
-| `relevance_basis = own_text` | 49 (44) | 0.898 / 1.000 / 0.946 | 0.898 / 1.000 / 0.946 |
-| Judged on own text (own text + rejected + hard negatives) | 176 (55) | 0.800 / 0.800 / **0.800** | 0.742 / 0.836 / 0.786 |
+The rules are deterministic. The GRU was trained with 5 seeds (42–46, §10); its scores are the mean ±
+sample standard deviation over the 5 models, except on the `own_text` subset, which gives only the saved
+seed-42 model (from `eval_relevance.py`).
 
-* **All rows.** The rules find almost every relevant row but keep many that are not. Most of these are
-  YouTube comments kept only because of their video ("nice video", greetings, prayers), which the
-  labelling guide counts as not about the airline: the rules reach 0.62 F1 on YouTube but 0.97–0.99 on
-  app reviews. The GRU's low recall here is expected, not a fault of the model: it misses app reviews
-  ("easy to use") and video comments that refer to the airline only through their context, rows it was
-  not designed for.
-* **`own_text` rows only** (the subset asked for). The rules kept all 49 by definition, so their recall
-  is 1 by construction; the GRU also keeps all 49, so the two are identical: 5 of the 49 name the airline but
-  are not about it: three sporting events named after their title sponsor (e.g. "Emirates Airline
-  Twenty20 Trophy" fixtures), a personal message to an Etihad pilot, and "pin me, I'm watching Emirates
-  videos". This subset cannot separate the two methods, because it contains no row the rules rejected.
-* **Judged on own text** (the GRU's whole task). The two are close: the rules F1 0.800, the GRU 0.786.
-  The GRU finds 2 more relevant rows (recall 0.836 vs 0.800) but keeps 5 more irrelevant ones
-  (precision 0.742 vs 0.800). On the 40 hard negatives the GRU is right on 92.5% and the rules on 85%.
-  With 55 relevant rows, a difference of 1–2 rows is within noise: the evaluation does not show either
-  method to be better on this task.
+| Subset | Rows (relevant) | Rules P / R / F1 | GRU P / R / F1 (5 seeds) |
+|---|---|---|---|
+| All rows | 297 (174) | 0.926 / 0.937 / **0.931** | 0.835 ± 0.038 / 0.428 ± 0.028 / 0.565 ± 0.030 |
+| `relevance_basis = own_text` | 49 (46) | 0.939 / 1.000 / 0.968 | 0.936 / 0.957 / 0.946 (seed 42) |
+| Judged on own text (own text + rejected + hard negatives) | 176 (57) | 0.836 / 0.807 / **0.821** | 0.759 ± 0.050 / 0.810 ± 0.026 / 0.784 ± 0.037 |
+
+Under the first definition (round-1 LLM labels, before the human check) the rules scored 0.653 / 0.913
+/ 0.762 on all rows; the change comes almost entirely from the comment rows, as explained above.
+
+* **All rows.** By source the rules reach F1 0.97 on YouTube (precision 0.95), 0.97 on app reviews and
+  only 0.65 on Google News. Their 11 missed rows are all news: most are Arabic headlines that name the
+  airline by a short form the rules do not accept on their own ("«الإمارات»", "القطرية", "«الاتحاد»"),
+  and two are English reports of an incident on a Melbourne–Doha flight that do not name the airline. Their 13 false
+  positives include sports events named after a sponsor (Grands Prix, Etihad Stadium), app reviews
+  with no content ("Masha Allah", a name) and one spam comment. The GRU's low recall here is expected,
+  not a fault of the model: it misses app reviews and video comments that refer to the airline only
+  through their context, rows it was not designed for.
+* **`own_text` rows only.** The rules kept all 49 by definition, so their recall is 1 by construction.
+  3 of the 49 name the airline but are not about it: sporting events named after their title sponsor
+  (e.g. "Emirates Airline Twenty20 Trophy" fixtures); the seed-42 GRU also wrongly keeps 3 rows and
+  drops 2 relevant ones. This subset cannot really separate the two methods, because it contains no row the
+  rules rejected.
+* **Judged on own text** (the GRU's whole task). The rules have F1 0.821, the GRU 0.784 ± 0.037 over
+  5 seeds (single seeds from 0.727 to 0.817). The GRU's recall is about the same as the rules' (0.810
+  vs 0.807), its precision lower (0.759 vs 0.836). The rules' F1 is about one standard deviation above
+  the GRU's mean and above each of the 5 seeds, though only just above the best (0.817); with 57
+  relevant rows, one row moves F1 by about 1.5 points. The evaluation therefore does not show the GRU to be better than the rules on
+  this task; if anything the rules are slightly ahead. On the 40 hard negatives in the set, the rules
+  and the seed-42 GRU are both right on 85% (34 of 40).
 
 ## 9. HMM part-of-speech tagger (`smm/models/hmm_pos.py`)
 
@@ -524,58 +599,64 @@ get empty POS columns.
 lists; a GRU can learn from context, e.g. that "Emirates" next to "Arsenal" or "stadium" is not the
 airline.
 
-**Data.** 6,722 rows whose label comes from the text itself: kept rows whose own text names the brand
+**Data.** 7,702 rows (13 Dec data) whose label comes from the text itself: kept rows whose own text names the brand
 (`relevance_basis = own_text`, label 1), rows the rules rejected (label 0) and the hard negatives
 (true labels). Comments kept only because of their video, and app reviews, are left out: their label
 depends on context the model cannot see. Splits are the leakage-safe ones; the gold rows and their
 groups are removed from val. Each text starts with a brand marker token (`<brand_etihad>`), because the
-same text can be about one brand and not another. Before training, the data was checked for size: 3,425
-own-text rows and 3,292 negatives, above the 1,000 / 200 minimum agreed in advance.
+same text can be about one brand and not another. Before training, the data was checked for size: 4,226
+positive rows (4,221 own-text kept rows and 5 hard negatives that are really about the airline) and
+3,476 negatives (2,395 rejected rows, 1,081 hard negatives), above the 1,000 / 200 minimum agreed in
+advance. Train has 6,053 rows, val 626 and test 1,023.
 
 **Model.** Embedding (64) → one bidirectional GRU layer (64 per direction) → the final hidden states of
-both directions (128) → dropout 0.3 → linear → one logit; 533,313 parameters (the vocabulary is built on train). Padding is skipped with
+both directions (128) → dropout 0.3 → linear → one logit; 566,721 parameters (the vocabulary is built on train). Padding is skipped with
 `pack_padded_sequence`. Training: binary cross-entropy with a positive-class weight (negatives :
 positives in train), Adam (learning rate 0.001), batches of 64, at most 15 epochs, early stopping on
-validation F1 with patience 3 (best epoch 12). Fixed seeds and deterministic algorithms: two runs give
-the same weights. About 2 minutes on a laptop CPU.
+validation F1 with patience 3. Fixed seeds and deterministic algorithms: two runs with the same seed
+give the same weights. The model is trained with **5 seeds (42–46)**; the seed-42 model is saved and
+used by `eval_relevance.py`, and every score below is also given as mean ± sample std over the 5
+(best epoch 7.8 ± 2.2). About 1 minute per seed on a laptop CPU.
 
 **Baselines.** A *context-only* baseline predicts the majority label of the row's brand × source ×
 language without reading the text; a *keyword* baseline predicts 1 when the text contains the brand
 word (`emirates`, `etihad`, `qatar`).
 
-**Results so far (test split, 906 rows; `reports/gru_relevance_results.json`).** These are scored
+**Results (test split, 1,023 rows; `reports/gru_relevance_results.json`).** These are scored
 against the **rule labels**, so they measure how well the GRU reproduces the rules from the text; the
 evaluation set above measures them against independent labels.
 
-| F1 (positive = about the airline) | GRU | Context baseline | Keyword baseline |
+Over 5 seeds the GRU's test F1 is **0.970 ± 0.002** (precision 0.971 ± 0.004, recall 0.969 ± 0.005).
+The breakdown is for the saved seed-42 model:
+
+| F1 (positive = about the airline) | GRU (seed 42) | Context baseline | Keyword baseline |
 |---|---|---|---|
-| Overall | **0.970** | 0.841 | 0.863 |
-| YouTube | **0.970** | 0.927 | 0.948 |
-| Google News | **0.965** | 0.343 | 0.627 |
-| NewsAPI | 0.750 | 0.571 | **0.947** |
-| Google Play | 0.995 | 1.000 | 0.995 |
-| App Store | 0.982 | 1.000 | 1.000 |
-| English | **0.970** | 0.879 | 0.904 |
-| Arabic | **0.968** | 0.179 | 0.590 |
+| Overall (1,023 rows) | **0.972** | 0.861 | 0.877 |
+| YouTube (460) | **0.973** | 0.963 | 0.955 |
+| Google News (367) | **0.980** | 0.355 | 0.665 |
+| NewsAPI (32) | 0.714 | 0.560 | **0.957** |
+| Google Play (109) | 0.981 | 1.000 | 0.995 |
+| App Store (55) | 0.991 | 1.000 | 1.000 |
+| English (861) | **0.975** | 0.899 | 0.916 |
+| Arabic (162) | **0.948** | 0.162 | 0.606 |
 
 The GRU's advantage is on news and Arabic text, where the brand word is ambiguous; app reviews are
 almost all positive, so any method scores high there. NewsAPI has only a few test rows, so its score is
 unreliable.
 
-On the **193 test hard negatives (true labels)**, the GRU is right on 95.9% of rows and the rules on
-94.3%: the GRU wrongly keeps 8 texts and the rules 11, many of them Arsenal comments that use
-"the Emirates" for the stadium.
+On the **193 test hard negatives (true labels)**, the GRU is right on **92.1% ± 1.5%** of rows over 5
+seeds (89.6% to 93.8%) and the rules on 94.3%: the seed-42 GRU wrongly keeps 14 texts and the rules 11,
+many of them Arsenal comments that use "the Emirates" for the stadium.
 
-**Stability.** Before the 11 Dec rule change (49 more own-text and 49 fewer rejected rows, out of
-6,768), the same model and seed gave test F1 0.959 and 91.2% on the hard negatives (the GRU then wrongly
-kept 17, more than the rules). A change this small moving the result by 1–5 points shows that one
-training run is not a precise estimate: differences of a few points between the GRU and the rules
-should not be over-read. Averaging several seeds would give a firmer number.
+**Stability.** Single runs differ: earlier single-seed runs on smaller data gave hard-negative accuracy
+from 91.2% to 95.9%, and on the evaluation set the judged-on-own-text F1 ranges from 0.727 to 0.817
+across the 5 seeds. Test F1 against the rule labels is stable (± 0.002); the scores against true labels,
+on small sets, are not. This is why the results are given as mean ± std over seeds.
 
 **Limits.** Labels for training are mostly the rules' own decisions, so the GRU can at best copy the
-rules, including their mistakes; on the evaluation set, on the rows it was built for, it is level with
-the rules (F1 0.786 vs 0.800, section 8), and it is not meant for app reviews or context-only comments. The model is
-small and trained on 5,360 rows; Arabic has fewer examples.
+rules, including their mistakes; on the evaluation set, on the rows it was built for, it does not beat
+the rules (F1 0.784 ± 0.037 vs 0.821, section 8), and it is not meant for app reviews or context-only
+comments. The model is small and trained on 6,053 rows; Arabic has fewer examples.
 
 ## 11. Ethics and data use
 
@@ -602,8 +683,16 @@ small and trained on 5,360 rows; Arabic has fewer examples.
   test videos come from the same searches and period as train videos, so performance on future topics
   may be lower.
 * The relevance evaluation set is labelled by an LLM, and only 50 of its 300 rows were checked by a
-  human, so its labels contain some errors that were not caught; the agreement rate on the checked rows
-  estimates how many.
+  human. That check (72.9% agreement, kappa 0.485) measured the **first** labels; it led to the
+  clarified definition and the relabelling of all 300 rows, and **no second human check was made of
+  the final labels**. Their error rate is therefore not measured: the 47-of-48 match with the checked
+  rows is not independent, because those rows shaped the new definition. A fresh random sample checked
+  by a human (or a second annotator) would be needed to estimate it.
+* Under the revised definition, YouTube comments are labelled mostly by their video, so the gold set
+  says little about how well the rules (or the GRU) judge individual comments; the high YouTube
+  precision is mainly a measure of video selection.
+* The `low_content` flag is rule-based (word lists and a length limit) and was checked by hand on a
+  sample only; it will miss some empty comments and flag a few short ones that do carry an opinion.
 * The LLM labeller is the same assistant that designed the relevance rules (the new phrases, the ignore
   phrases and the hard negatives), so it is **not fully independent of them**: it may share the rules'
   view of what counts as "about the airline", which would make the rules look better than they are.

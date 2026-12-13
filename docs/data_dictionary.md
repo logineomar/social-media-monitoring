@@ -10,16 +10,16 @@ Counts are from the run of 11 Dec 2026 (data collected 7–8 Dec). `reports/stat
 
 | File | Rows | Committed | Made by | For |
 |---|---|---|---|---|
-| `data/raw/*.jsonl` | 137,900 | no (has real user names) | `collect.py` | input of `preprocess.py` |
-| `data/processed/mentions.csv` / `.jsonl` | 22,769 | yes | `preprocess.py` | everyone |
-| `data/processed/rejected.csv` | 2,543 | yes | `preprocess.py` | GRU negatives, checking the filter |
+| `data/raw/*.jsonl` | 331,378 | no (has real user names) | `collect.py` | input of `preprocess.py` |
+| `data/processed/mentions.csv` / `.jsonl` | 27,489 | yes | `preprocess.py` | everyone |
+| `data/processed/rejected.csv` | 2,728 | yes | `preprocess.py` | GRU negatives, checking the filter |
 | `data/processed/brand_metrics.csv` | 184 | yes | `collect.py` | share of voice |
 | `data/labelled/skytrax_reviews.csv` | 1,696 | yes | `prepare_skytrax.py` | MI: sentiment train/test |
 | `data/labelled/appstore_reviews_labelled.csv` | 6,573 | yes | `scripts/build_appstore_labels.py` | MI: Arabic + recent sentiment test |
 | `data/labelled/relevance_hard_negatives.csv` | 1,131 | yes | `scripts/collect_hard_negatives.py build` | GRU relevance |
 | `data/labelled/relevance_hard_negatives_checks.csv` | 119 | yes | by hand | decisions applied by the build step |
 | `data/labelled/relevance_gold_TODO_A.csv`, `_key.csv` | 300 / 300 | yes | `scripts/make_label_sample.py` | rows to label, rule decisions |
-| `data/labelled/relevance_gold_LLM.csv`, `_human_check.csv` | 300 / 50 | yes | the LLM assistant / `scripts/make_human_check.py` | relevance evaluation labels |
+| `data/labelled/relevance_gold_LLM.csv`, `_LLM_round1.csv`, `_human_check.csv` | 300 / 300 / 50 | yes | the LLM assistant / `scripts/make_human_check.py` | relevance evaluation labels (final, first labelling) and the human check |
 | `data/model_ready/<name>/` | see below | yes | `scripts/build_model_data.py` | RNN / LSTM / GRU / Transformer input |
 | `data/snapshots/<date>/` | copies | CSVs + manifest | `scripts/freeze_snapshot.py` | the frozen version the report uses |
 | `data/external/hard_negatives/` | raw | no | `scripts/collect_hard_negatives.py collect` | input of the build step |
@@ -42,7 +42,7 @@ same rows, with `tokens` and `tokens_nostop` as lists and `extra` as an object.
 | `title` | str | Video or article title; the video's title for its comments; app name for reviews | |
 | `channel` | str | YouTube channel or news outlet | `BBC News` |
 | `url` | str | Link to the item | |
-| `created_at` | str, ISO-8601 UTC | When it was posted, e.g. `2026-11-16T09:12:44+00:00`. All 137,900 raw records were checked: every date is UTC and none is after its collection time | |
+| `created_at` | str, ISO-8601 UTC | When it was posted, e.g. `2026-11-16T09:12:44+00:00`. All 331,378 raw records (13 Dec) were checked: every date is UTC and none is after its collection time | |
 | `collected_at` | str, ISO-8601 UTC | When it was first downloaded | `2026-12-07T21:03:10+00:00` |
 | `engagement` | int | Likes (YouTube), "helpful" votes (reviews), 0 for news | `12` |
 | `extra` | JSON str | Source-specific fields (§1.2) | `{"rating": 5, "country": "ae"}` |
@@ -60,8 +60,8 @@ same rows, with `tokens` and `tokens_nostop` as lists and `extra` as an object.
 | `author_hash` | str (16 hex) | **New, replaces `author`.** Salted SHA-256 of the author name (§1.4) | `eb3053d2b6f2b0b8` |
 | `split_group` | str | **New.** The group that decides the split: video id, news story key or own id (§1.5) | `app_store_12138528507` |
 | `split` | str | **New.** `train`, `val` or `test` (70/15/15 by groups) | `train` |
-| `text_in_earlier_split` | bool | **New.** True when the same text is already in an earlier split (train < val < test). Leave these rows out of val/test scores. 49 rows | `False` |
-| `low_content` | bool | **New.** True for a comment or reply with no content about the airline: a greeting, prayer, very short reaction or praise for the video/YouTuber (§1.7). Always False for reviews, news and videos. 3,660 rows | `False` |
+| `text_in_earlier_split` | bool | **New.** True when the same text is already in an earlier split (train < val < test). Leave these rows out of val/test scores. 70 rows | `False` |
+| `low_content` | bool | **New.** True for a comment or reply with no content about the airline: a greeting, prayer, very short reaction or praise for the video/YouTuber (§1.7). Always False for reviews, news and videos. 3,780 rows | `False` |
 | `low_content_reason` | str | **New.** Why it was flagged: `short_reaction`, `about_the_video`, `prayer`, `greeting_or_reaction`; empty when not flagged | `` |
 
 **Removed column:** `author` (real names) is no longer in any committed file. Use `author_hash` to count
@@ -71,11 +71,11 @@ distinct people or comments per person.
 
 | Value | What it is | Sources | Rows |
 |---|---|---|---|
-| `comment` | Top-level comment under a YouTube video | youtube | 11,474 |
-| `reply` | Reply to a YouTube comment (the API gives at most 5 per thread) | youtube | 3,682 |
-| `review` | App review of the brand's own app, with a 1–5 star rating | app_store, google_play | 6,574 |
-| `news` | News headline (+ summary when the source gives one) | news_rss, newsapi | 862 |
-| `video` | Video title + description | youtube | 177 |
+| `comment` | Top-level comment under a YouTube video | youtube | 14,903 |
+| `reply` | Reply to a YouTube comment (the API gives at most 5 per thread) | youtube | 4,688 |
+| `review` | App review of the brand's own app, with a 1–5 star rating | app_store, google_play | 6,591 |
+| `news` | News headline (+ summary when the source gives one) | news_rss, newsapi | 1,062 |
+| `video` | Video title + description | youtube | 245 |
 
 ### 1.2 `extra`
 
@@ -88,7 +88,7 @@ distinct people or comments per person.
 | `article` | empty (`{}`) |
 
 `is_creator` is true when the video's own channel wrote the comment (chapter lists, "thanks for
-watching"): 913 rows. **Filter them out when measuring audience opinion:**
+watching"): 1,243 rows. **Filter them out when measuring audience opinion:**
 `df[~df["extra"].str.contains('"is_creator": true')]`. To read `extra` as a dict:
 `df["extra"].apply(json.loads)`.
 
@@ -96,9 +96,9 @@ watching"): 913 rows. **Filter them out when measuring audience opinion:**
 
 | Value | Meaning | Rows |
 |---|---|---|
-| `own_text` | The row's own text (or, for videos, the channel name) names the brand | 3,704 |
-| `parent_video` | A YouTube comment/reply kept because its video is about the brand | 13,449 |
-| `brand_app_review` | A review of the brand's own app (kept without naming the brand) | 5,616 |
+| `own_text` | The row's own text (or, for videos, the channel name) names the brand | 4,509 |
+| `parent_video` | A YouTube comment/reply kept because its video is about the brand | 17,350 |
+| `brand_app_review` | A review of the brand's own app (kept without naming the brand) | 5,630 |
 | `no_rules` | The brand has no relevance rules (not used at present) | 0 |
 
 Only `own_text` rows tell you what the text itself says; the GRU relevance classifier is trained on them.
@@ -114,13 +114,13 @@ pseudonymisation, not anonymisation: the text, url and date can still lead to th
 A whole group always goes to one split: a video with all its comments and replies; one news story
 (same normalised title, also across Google News and NewsAPI); otherwise the row itself. Groups that
 share an identical text are merged. The split is decided by a SHA-1 hash of the group key, so it never
-changes between runs or computers, and new days' data never moves old rows. Rows per split: train
-15,345, val 3,674, test 3,750. Check in `preprocessing_report.json` → `splits.leakage_check`: 0 groups and
-0 texts in two splits (after leaving out the 49 `text_in_earlier_split` rows).
+changes between runs or computers, and new days' data never moves old rows. Rows per split (13 Dec): train
+17,970, val 5,171, test 4,348. Check in `preprocessing_report.json` → `splits.leakage_check`: 0 groups and
+0 texts in two splits (after leaving out the 70 `text_in_earlier_split` rows).
 
 ### 1.6 Source imbalance
 
-YouTube gives 15,156 of the 22,769 rows (comments + replies), app reviews 6,574 and news only 862.
+YouTube gives 19,591 of the 27,489 rows (comments + replies), app reviews 6,591 and news only 1,062.
 Every source is capped per search, so row counts are samples, **not share of voice** (use
 `brand_metrics.csv`). Report topic and sentiment results per `source_type`, or a few YouTube audiences
 dominate the result.
@@ -136,20 +136,20 @@ Arabic equivalents).
 
 | `low_content_reason` | Rule | Example | Rows |
 |---|---|---|---|
-| `short_reaction` | at most 3 words | `wow amazing` | 2,341 |
-| `about_the_video` | praise or questions about the video, channel or YouTuber | `nice video, which camera do you use?` | 1,162 |
+| `short_reaction` | at most 3 words | `wow amazing` | 2,414 |
+| `about_the_video` | praise or questions about the video, channel or YouTuber | `nice video, which camera do you use?` | 1,204 |
 | `prayer` | starts with a religious phrase | `ماشاءالله تبارك الله` | 76 |
-| `greeting_or_reaction` | only greeting and reaction words | `hello`, `good` | 81 |
+| `greeting_or_reaction` | only greeting and reaction words | `hello`, `good` | 86 |
 
-3,660 of 18,798 comments and replies are flagged in the 13 Dec data (Emirates 1,708, Qatar Airways
-1,140, Etihad 812). A hand check of a random sample (11 Dec data) found about 92% correctly flagged; the misses are short comments that
+3,780 of 19,591 comments and replies are flagged in the 13 Dec data (Emirates 1,708, Qatar Airways
+1,260, Etihad 812). A hand check of a random sample (11 Dec data) found about 92% correctly flagged; the misses are short comments that
 do give an opinion. **Use:** leave them out of sentiment and topic analysis
 (`df[~df["low_content"]]`); keep them for mention counts and share of voice. In the CSV the column
 reads as `True`/`False`; with `pd.read_csv` it is already a bool.
 
 ## 2. `data/processed/rejected.csv`
 
-The rows the relevance filter removed as not about the brand: 2,543 rows, same columns as
+The rows the relevance filter removed as not about the brand: 2,728 rows, same columns as
 `mentions.csv` without `pos_nouns` / `pos_noun_phrases`, plus:
 
 | Column | Type | Meaning |
@@ -229,17 +229,20 @@ decisions; the build step applies them, so a rebuild keeps them.
 ## 7. Relevance evaluation set (`data/labelled/relevance_gold_*`)
 
 300 rows from the val and test splits: 170 kept, 90 rejected and 40 hard negatives, stratified by brand
-× source × language. Labelled by the LLM assistant; 50 labels checked by a human (methodology §8).
+× source × language. Labelled by the LLM assistant; 50 labels checked by a human, which led to a clarified
+definition of relevant, after which all 300 rows were relabelled (methodology §8).
 Labelling rules: `docs/relevance_labelling_guide.md`.
 
 | File | Columns |
 |---|---|
 | `relevance_gold_TODO_A.csv` (300 rows, labels blank) | `gold_id`, `annotator`, `brand`, `source_type`, `lang`, `context_title`, `text`, `is_relevant`, `notes` |
-| `relevance_gold_LLM.csv` (300 rows) | the same columns; `annotator` = `LLM`, `is_relevant` = 1 / 0 / blank (could not decide), `notes` explains uncertain labels |
-| `relevance_gold_human_check.csv` (50 rows, random, seed 42) | `gold_id`, `brand`, `source_type`, `lang`, `context_title`, `text`, `llm_is_relevant`, `llm_notes`, `human_agrees` (1 / 0 / blank), `notes` |
+| `relevance_gold_LLM.csv` (300 rows, final) | the same columns; `annotator` = `LLM (round 2)` (the relabelling), `is_relevant` = 1 / 0 / blank (could not decide), `notes` explains uncertain labels |
+| `relevance_gold_LLM_round1.csv` (300 rows) | the first labels, under the first version of the guide (`annotator` = `LLM`) |
+| `relevance_gold_human_check.csv` (50 rows of the first labels, random, seed 42) | `gold_id`, `brand`, `source_type`, `lang`, `context_title`, `text`, `llm_is_relevant`, `llm_notes`, `human_agrees` (1 / 0 / blank), `notes` |
 | `relevance_gold_key.csv` (do not open while labelling) | `gold_id`, `origin` (kept / rejected / hard_negative), `overlap` (from the dropped two-annotator plan, unused), `id`, `split_group`, `brand`, `source`, `source_type`, `lang`, `split`, `rule_keep`, `relevance_basis`, `matched_exclusion`, `text_clean` |
 
-The reference label = the LLM's label, or the human's where `human_agrees` = 0.
+The reference label = the final LLM label, or the human's label where `human_agrees` = 0 (the human
+label is the check file's `llm_is_relevant`, flipped). Only g0063 differs from the final LLM label.
 
 ## 8. `data/model_ready/<name>/`
 
@@ -256,7 +259,7 @@ Built by `scripts/build_model_data.py` for `skytrax`, `appstore` and `mentions`.
 |---|---|---|---|---|
 | `skytrax` | 301 | 4,290 | 1,142 / 194 / 360 | `label`, `label_binary` |
 | `appstore` | 78 | 3,783 | 4,534 / 984 / 1,055 | `label` |
-| `mentions` | 59 | 10,849 | 17,809 / 4,504 / 4,309 (13 Dec data) | none; `text.csv` keeps `brand`, `source`, `source_type`, `lang`, `created_at`, `split_group`, `pos_nouns`, `pos_noun_phrases`, `low_content`, `low_content_reason` |
+| `mentions` | 59 | 10,906 | 17,970 / 5,132 / 4,317 (13 Dec data) | none; `text.csv` keeps `brand`, `source`, `source_type`, `lang`, `created_at`, `split_group`, `pos_nouns`, `pos_noun_phrases`, `low_content`, `low_content_reason` |
 
 `max_len` is the 95th percentile of the train texts' token counts (texts keep their first `max_len`
 tokens). `mentions` val/test leave out the `text_in_earlier_split` rows. How to load: README §5.

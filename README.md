@@ -107,7 +107,7 @@ is also Man City's stadium, Etihad Rail and Al-Ittihad club (`ملعب الات�
 ```powershell
 python collect.py                 # all sources, all brands (or: --sources youtube, --brands Emirates)
 python preprocess.py              # cleans everything in data/raw/ (adds POS columns if models/hmm_pos exists)
-python -m pytest -q               # run the tests (246)
+python -m pytest -q               # run the tests (254)
 ```
 
 Everything else, in order (each step reads the output of the steps above it):
@@ -120,7 +120,7 @@ Everything else, in order (each step reads the output of the steps above it):
 | `python scripts/run_hmm.py` | `models/hmm_pos/`, `reports/hmm_pos_results.json`; then rerun `preprocess.py` for the POS columns |
 | `python scripts/build_model_data.py` | `data/model_ready/{skytrax,appstore,mentions}/` (add `--source data/snapshots/<date>` to build from a snapshot) |
 | `python scripts/make_label_sample.py` | `data/labelled/relevance_gold_TODO_A.csv`, `_key.csv` (refuses to overwrite labels) |
-| `python scripts/make_human_check.py` | `data/labelled/relevance_gold_human_check.csv`: 50 of the LLM's labels to check (seed 42) |
+| `python scripts/make_human_check.py` | `data/labelled/relevance_gold_human_check.csv`: 50 of the LLM's labels to check (seed 42). `--round N` makes a further check file without the rows already checked (not used) |
 | `python scripts/train_gru.py` | `models/gru_relevance/`, `reports/gru_relevance_results.json` (about 2 minutes on CPU) |
 | `python scripts/eval_relevance.py` | `reports/relevance_gold_eval.json`: LLM–human agreement, rule and GRU scores |
 | `python scripts/eda.py` | `reports/figures/*.png`, `reports/eda_summary.md` |
@@ -132,7 +132,11 @@ Each run of `collect.py` writes new timestamped files, and `preprocess.py` merge
 duplicates. Run collection on several days to build a time series.
 
 **Daily collection (Windows Task Scheduler).** `scripts/run_daily.ps1` runs `collect.py` and then
-`preprocess.py`, and logs to `logs/`. Register it once from the repo folder:
+`preprocess.py`, and logs to `logs/`. If both succeed and the tests pass, it commits **only** the data
+files (`data/processed/mentions.csv`, `.jsonl`, `rejected.csv`, `brand_metrics.csv`) as
+`daily data <date>` and pushes them; a failed push is logged as `DAILY PUSH FAILED` and not retried
+(push by hand). API keys are hidden (`REDACTED`) in every log line (`smm/redact.py`). Register it
+once from the repo folder:
 
 ```powershell
 schtasks /Create /SC DAILY /ST 21:00 /TN "SMM daily collect" /TR "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PWD\scripts\run_daily.ps1`""
@@ -140,8 +144,9 @@ schtasks /Create /SC DAILY /ST 21:00 /TN "SMM daily collect" /TR "powershell -No
 
 YouTube quota per run is about 800 units per brand, so about 2,400 of the free 10,000 units/day for
 the three brands (5 searches × 100 each, plus statistics and comment pages). A daily run is safe. On Lujayn's laptop the task is registered for 21:00 with "run as soon as
-possible after a missed start", so a day when the laptop is off at 9 pm is caught up later. It does not push:
-run `git add data/processed reports; git commit -m "Daily data"; git push` to share new data.
+possible after a missed start", "wake the computer to run this task" (wake timers enabled in the power
+plan) and "run whether user is logged on or not" (S4U, no stored password), so a day when the laptop is
+asleep or restarted for an update at 9 pm is still run or caught up. Run history is on in Task Scheduler.
 
 ## 4. Output for teammates: `data/processed/mentions.csv`
 
@@ -176,9 +181,9 @@ to get the latest version after each collection. The raw files in `data/raw/` st
 | `lang` | `ar`, `en` or `mixed` | MI (choose the model), MT |
 | `relevance_basis` | why the row was kept: `own_text` (its text names the brand), `parent_video` (comment under a brand video), `brand_app_review` | all |
 | `pos_nouns`, `pos_noun_phrases` | nouns and noun phrases from the HMM tagger, `\|`-separated, English rows only (`business class\|cabin crew`) | **MT: topic labels and keywords** |
-| `low_content`, `low_content_reason` | True for comments/replies with no content about the airline (greetings, prayers, very short reactions, praise for the YouTuber); 3,660 rows. Data dictionary §1.7 | **MT, MI: leave out of topic and sentiment analysis** (`df[~df["low_content"]]`), keep for mention counts |
+| `low_content`, `low_content_reason` | True for comments/replies with no content about the airline (greetings, prayers, very short reactions, praise for the YouTuber); 3,780 rows. Data dictionary §1.7 | **MT, MI: leave out of topic and sentiment analysis** (`df[~df["low_content"]]`), keep for mention counts |
 | `split_group`, `split` | leakage-safe `train` / `val` / `test` (70/15/15): a video and all its comments are always in the same split | MT, MI |
-| `text_in_earlier_split` | the same text is already in an earlier split; leave these 49 rows out of val/test scores | MT, MI |
+| `text_in_earlier_split` | the same text is already in an earlier split; leave these 70 rows out of val/test scores | MT, MI |
 
 **YouTube fields in `extra`:**
 
@@ -255,7 +260,7 @@ three neural models use the same tokens, vocabulary (built on train only) and sp
 |---|---|---|---|
 | `data/model_ready/skytrax` | `label` (0 negative, 1 neutral, 2 positive), `label_binary` | 301 | 1,142 / 194 / 360 |
 | `data/model_ready/appstore` | `label` | 78 | 4,534 / 984 / 1,055 |
-| `data/model_ready/mentions` | none (MT) | 58 | 15,345 / 3,646 / 3,729 |
+| `data/model_ready/mentions` | none (MT) | 59 | 17,970 / 5,132 / 4,317 |
 
 ```python
 import torch
@@ -297,7 +302,7 @@ smm/metrics.py       precision / recall / F1, confusion matrix, Cohen's kappa (w
 smm/snapshot.py      frozen, checksummed copies of the data
 smm/models/          hmm_pos.py (HMM POS tagger), gru_relevance.py (GRU relevance classifier)
 scripts/             one script per task (table in section 3), run_daily.ps1
-tests/               246 unit tests (no internet or API keys needed)
+tests/               254 unit tests (no internet or API keys needed)
 docs/                methodology.md, data_dictionary.md, relevance_labelling_guide.md
 reports/             stats.md, eda_summary.md, figures/, *_results.json
 ```

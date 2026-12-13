@@ -3,8 +3,10 @@
     python scripts/eval_relevance.py
 
 Reads, in data/labelled/:
-    relevance_gold_LLM.csv          all 300 rows labelled by the LLM assistant (blind)
-    relevance_gold_human_check.csv  50 of them checked by a human (human_agrees 1 / 0 / blank)
+    relevance_gold_LLM.csv          all 300 rows labelled by the LLM assistant (blind), final labels
+                                    (relabelled with the clarified guide; first labels in _round1.csv)
+    relevance_gold_human_check.csv  50 of the first labels checked by a human (human_agrees 1 / 0 / blank)
+    relevance_gold_human_check_round<N>.csv  further check rounds, if any (none was made)
     relevance_gold_key.csv          the rule filter's decision and the row's metadata
 The reference label is the LLM's label, replaced by the human's where the human disagreed
 (smm.gold.reference_labels). Saves reports/relevance_gold_eval.json with:
@@ -71,14 +73,37 @@ def errors(gold: pd.DataFrame, column: str, n: int = 10) -> dict:
             "false_negatives": fn[cols].head(n).to_dict("records")}
 
 
+def check_files(labelled: Path = LABELLED) -> dict[int, pd.DataFrame]:
+    """{round: check file}: relevance_gold_human_check.csv (round 1), ..._round2.csv, ..."""
+    out, r = {}, 1
+    while True:
+        path = labelled / ("relevance_gold_human_check.csv" if r == 1 else f"relevance_gold_human_check_round{r}.csv")
+        if not path.exists():
+            return out
+        out[r], r = read(path), r + 1
+
+
 def load_gold(labelled: Path = LABELLED) -> tuple[pd.DataFrame, dict]:
-    """The key joined with the reference labels, and the LLM-human agreement."""
+    """The key joined with the reference labels, and the LLM-human agreement of each check round.
+    Reference = the current LLM labels, replaced by the human's label wherever a human check (any
+    round) disagreed with the LLM label shown in that check."""
     key = read(labelled / "relevance_gold_key.csv")
     llm = read(labelled / "relevance_gold_LLM.csv")
-    check_path = labelled / "relevance_gold_human_check.csv"
-    check = read(check_path) if check_path.exists() else None
-    ref = reference_labels(llm, check)
-    agreement = llm_human_agreement(check) if check is not None else {"note": "no human check file"}
+    checks = check_files(labelled)
+    ref = reference_labels(llm, list(checks.values()) or None)
+    agreement = {f"round_{r}": llm_human_agreement(c) for r, c in checks.items()} or {"note": "no human check file"}
+    if len(checks) > 1 and (labelled / "relevance_gold_LLM_round1.csv").exists():
+        # How the relabelled (current) LLM labels compare with the human's round-1 labels.
+        c1 = checks[1].drop(columns=["llm_is_relevant"]).merge(
+            llm[["gold_id", "is_relevant"]].rename(columns={"is_relevant": "current"}), on="gold_id")
+        r1 = reference_labels(read(labelled / "relevance_gold_LLM_round1.csv"), checks[1])
+        both = c1.merge(r1, on="gold_id")
+        both = both[(both["human_agrees"].astype(str).str.strip() != "") & (both["current"].astype(str).str.strip() != "")]
+        human, now = both["is_relevant"].astype(int), both["current"].astype(int)
+        agreement["current_llm_vs_round_1_human"] = {
+            "rows": len(both), "agree": int((human == now).sum()),
+            "agreement_rate": round(float((human == now).mean()), 4) if len(both) else None,
+            "still_different": both.loc[human != now, "gold_id"].tolist()}
     return key.merge(ref, on="gold_id", how="inner"), agreement
 
 
@@ -106,10 +131,14 @@ def main() -> None:
 
     (ROOT / "reports" / "relevance_gold_eval.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    k = result["llm_human_agreement"]
-    print(f"Labelled rows: {len(gold)} (relevant: {result['truly_relevant']})   "
-          f"LLM-human agreement: {k.get('agreement_rate', '-')} on {k.get('checked', 0)} checked rows "
-          f"({k.get('disagree', 0)} corrections)")
+    print(f"Labelled rows: {len(gold)} (relevant: {result['truly_relevant']})   label sources: {result['label_sources']}")
+    for name, k in result["llm_human_agreement"].items():
+        if "checked" in k:
+            kappa = (k.get("cohens_kappa_llm_vs_human") or {}).get("kappa", "-")
+            print(f"  {name}: agreement {k['agreement_rate']} on {k['checked']} checked rows, kappa {kappa}, "
+                  f"{k['disagree']} corrections")
+        elif "agreement_rate" in k:
+            print(f"  {name}: {k['agree']} of {k['rows']} ({k['agreement_rate']}); still different: {k['still_different']}")
     for name in ("rule_filter", "gru"):
         if name in result:
             m = result[name]["overall"]

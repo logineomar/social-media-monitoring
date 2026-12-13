@@ -152,10 +152,11 @@ def _as_label(values: pd.Series) -> pd.Series:
     return out.where(out.isin([0, 1]))
 
 
-def make_human_check(llm: pd.DataFrame, n: int = 50, seed: int = 42) -> pd.DataFrame:
+def make_human_check(llm: pd.DataFrame, n: int = 50, seed: int = 42, exclude=()) -> pd.DataFrame:
     """A random sample (fixed seed) of n rows the LLM labelled 0 or 1, for a human to check.
-    Rows the LLM left blank (could not decide) are not sampled: there is no label to agree with."""
-    labelled = llm[_as_label(llm["is_relevant"]).notna()]
+    Rows the LLM left blank (could not decide) are not sampled: there is no label to agree with.
+    `exclude`: gold_ids already checked in an earlier round, never sampled again."""
+    labelled = llm[_as_label(llm["is_relevant"]).notna() & ~llm["gold_id"].isin(set(exclude))]
     rows = labelled.sample(n=min(n, len(labelled)), random_state=seed).sort_values("gold_id")
     out = rows.rename(columns={"is_relevant": "llm_is_relevant", "notes": "llm_notes"})
     return out.assign(human_agrees="", notes="")[HUMAN_CHECK_COLUMNS].reset_index(drop=True)
@@ -170,11 +171,18 @@ def _checked(check: pd.DataFrame) -> pd.DataFrame:
     return c
 
 
-def reference_labels(llm: pd.DataFrame, check: pd.DataFrame | None = None) -> pd.DataFrame:
+def reference_labels(llm: pd.DataFrame, check=None) -> pd.DataFrame:
     """gold_id, is_relevant, label_source. The LLM label, replaced by the human's label on the rows
-    the human disagreed with. label_source: llm / llm_confirmed_by_human / human_correction.
+    the human disagreed with. `check` is one check file or a list of them (one per round); the
+    human's label is absolute (the check file's own LLM label, flipped if the human disagreed), so a
+    round-1 check still applies after the LLM relabels. label_source: llm / llm_confirmed_by_human / human_correction.
     Rows without a label (LLM blank) are dropped."""
     ref = llm[["gold_id"]].assign(is_relevant=_as_label(llm["is_relevant"]), label_source="llm")
+    if isinstance(check, (list, tuple)):          # several check rounds: later rounds win
+        check = pd.concat([c for c in check if c is not None], ignore_index=True) if any(
+            c is not None for c in check) else None
+        if check is not None:
+            check = check.drop_duplicates("gold_id", keep="last")
     if check is not None and len(check):
         c = _checked(check).set_index("gold_id")
         human = ref["gold_id"].map(c["human"])
