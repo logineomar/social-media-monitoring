@@ -25,6 +25,7 @@ from smm.splits import assign_splits, check_no_leakage, split_summary
 from smm.stats import collection_stats, processed_stats, to_markdown
 from smm.storage import load_dir, save_jsonl
 from smm.views import relevant_views, write_metric
+from smm.low_content import add_low_content
 
 
 def dedupe_within_brand(records: list[dict]) -> list[dict]:
@@ -79,6 +80,9 @@ def main() -> None:
     n_views = write_metric(relevant_views(raw, rejected), f"{args.output}/brand_metrics.csv")
 
     add_pos_columns(processed)
+    # Comments with no opinion about the airline ("nice video", prayers, greetings): kept, but
+    # flagged so topic / sentiment analysis can leave them out (smm/low_content.py).
+    add_low_content(processed)
     # Real user names stay in data/raw/ only: the shared files get a salted hash instead.
     processed = pseudonymise(processed, salt)
     rejected = pseudonymise(dedupe_within_brand(rejected), salt)

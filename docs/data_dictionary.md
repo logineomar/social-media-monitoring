@@ -61,6 +61,8 @@ same rows, with `tokens` and `tokens_nostop` as lists and `extra` as an object.
 | `split_group` | str | **New.** The group that decides the split: video id, news story key or own id (§1.5) | `app_store_12138528507` |
 | `split` | str | **New.** `train`, `val` or `test` (70/15/15 by groups) | `train` |
 | `text_in_earlier_split` | bool | **New.** True when the same text is already in an earlier split (train < val < test). Leave these rows out of val/test scores. 49 rows | `False` |
+| `low_content` | bool | **New.** True for a comment or reply with no content about the airline: a greeting, prayer, very short reaction or praise for the video/YouTuber (§1.7). Always False for reviews, news and videos. 3,660 rows | `False` |
+| `low_content_reason` | str | **New.** Why it was flagged: `short_reaction`, `about_the_video`, `prayer`, `greeting_or_reaction`; empty when not flagged | `` |
 
 **Removed column:** `author` (real names) is no longer in any committed file. Use `author_hash` to count
 distinct people or comments per person.
@@ -122,6 +124,28 @@ YouTube gives 15,156 of the 22,769 rows (comments + replies), app reviews 6,574 
 Every source is capped per search, so row counts are samples, **not share of voice** (use
 `brand_metrics.csv`). Report topic and sentiment results per `source_type`, or a few YouTube audiences
 dominate the result.
+
+### 1.7 `low_content`
+
+A comment under a video about the airline is kept as a mention whatever it says
+(`relevance_basis = parent_video`), so many kept comments carry no opinion about the airline. They are
+flagged by `smm/low_content.py`. Only `comment` and `reply` rows can be flagged; emoji-only texts are
+already removed earlier by the quality filter. A row is **never** flagged if it contains an airline
+aspect word or a brand name (seat, food, crew, lounge, airways, screen, bags, a brand name, and the
+Arabic equivalents).
+
+| `low_content_reason` | Rule | Example | Rows |
+|---|---|---|---|
+| `short_reaction` | at most 3 words | `wow amazing` | 2,341 |
+| `about_the_video` | praise or questions about the video, channel or YouTuber | `nice video, which camera do you use?` | 1,162 |
+| `prayer` | starts with a religious phrase | `ماشاءالله تبارك الله` | 76 |
+| `greeting_or_reaction` | only greeting and reaction words | `hello`, `good` | 81 |
+
+3,660 of 18,798 comments and replies are flagged in the 13 Dec data (Emirates 1,708, Qatar Airways
+1,140, Etihad 812). A hand check of a random sample (11 Dec data) found about 92% correctly flagged; the misses are short comments that
+do give an opinion. **Use:** leave them out of sentiment and topic analysis
+(`df[~df["low_content"]]`); keep them for mention counts and share of voice. In the CSV the column
+reads as `True`/`False`; with `pd.read_csv` it is already a bool.
 
 ## 2. `data/processed/rejected.csv`
 
@@ -232,7 +256,7 @@ Built by `scripts/build_model_data.py` for `skytrax`, `appstore` and `mentions`.
 |---|---|---|---|---|
 | `skytrax` | 301 | 4,290 | 1,142 / 194 / 360 | `label`, `label_binary` |
 | `appstore` | 78 | 3,783 | 4,534 / 984 / 1,055 | `label` |
-| `mentions` | 58 | 9,951 | 15,345 / 3,646 / 3,729 | none; `text.csv` keeps `brand`, `source`, `source_type`, `lang`, `created_at`, `split_group`, `pos_nouns`, `pos_noun_phrases` |
+| `mentions` | 59 | 10,849 | 17,809 / 4,504 / 4,309 (13 Dec data) | none; `text.csv` keeps `brand`, `source`, `source_type`, `lang`, `created_at`, `split_group`, `pos_nouns`, `pos_noun_phrases`, `low_content`, `low_content_reason` |
 
 `max_len` is the 95th percentile of the train texts' token counts (texts keep their first `max_len`
 tokens). `mentions` val/test leave out the `text_in_earlier_split` rows. How to load: README §5.

@@ -1,18 +1,45 @@
 {
   "rule": "same brand + same normalised title + same UTC day (and within 1 day)",
   "articles": {
-    "news_rss": 791,
-    "newsapi": 71
+    "news_rss": 975,
+    "newsapi": 84
   },
   "same_day": {
-    "cross_source_groups": 2,
-    "cross_source_articles": 4,
-    "extra_copies": 2,
+    "cross_source_groups": 7,
+    "cross_source_articles": 14,
+    "extra_copies": 7,
     "within_source_groups": 0,
     "by_brand": {
-      "Etihad": 2
+      "Etihad": 5,
+      "Qatar Airways": 2
     },
     "examples": [
+      {
+        "brand": "Qatar Airways",
+        "title": "Qatar Airways and IndiGo annouce Loyalty Partnership for its respective frequent flyers",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_162888973db100fc",
+          "news_rss_4a9652d619426105"
+        ]
+      },
+      {
+        "brand": "Qatar Airways",
+        "title": "You can now earn Avios for your IndiGo flights with Qatar Airways Privilege Club",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_7d92290017db9529",
+          "news_rss_b582a458d1c16e64"
+        ]
+      },
       {
         "brand": "Etihad",
         "title": "Etihad Airways Increases Capacity On its Newly Launched Flight to Calgary After Seeing Strong Early Bookings",
@@ -37,19 +64,85 @@
         "ids": [
           "news_rss_930fe32385fa4a8f",
           "newsapi_d5af2b6035b987eb"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad’s Next Chapter: Growth in a Fractured World",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_07ebfd0f85677ab6",
+          "newsapi_e14e7705eb927cf2"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad & Hyatt Expand Partnership: Dual Accrual, Plus A Status Match Challenge",
+        "day": "2026-12-10",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_ab67ace0785ce343",
+          "newsapi_e5058c7af8a5d84d"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad Says It’s Too Successful To Offer Premium Economy, A Stark Contrast To Emirates",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_9d53430db6bbbad2",
+          "newsapi_9874c69205e11f19"
         ]
       }
     ]
   },
   "within_1_day": {
-    "cross_source_groups": 2,
-    "cross_source_articles": 4,
-    "extra_copies": 2,
+    "cross_source_groups": 7,
+    "cross_source_articles": 14,
+    "extra_copies": 7,
     "within_source_groups": 0,
     "by_brand": {
-      "Etihad": 2
+      "Etihad": 5,
+      "Qatar Airways": 2
     },
     "examples": [
+      {
+        "brand": "Qatar Airways",
+        "title": "Qatar Airways and IndiGo annouce Loyalty Partnership for its respective frequent flyers",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_162888973db100fc",
+          "news_rss_4a9652d619426105"
+        ]
+      },
+      {
+        "brand": "Qatar Airways",
+        "title": "You can now earn Avios for your IndiGo flights with Qatar Airways Privilege Club",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_7d92290017db9529",
+          "news_rss_b582a458d1c16e64"
+        ]
+      },
       {
         "brand": "Etihad",
         "title": "Etihad Airways Increases Capacity On its Newly Launched Flight to Calgary After Seeing Strong Early Bookings",
@@ -74,6 +167,45 @@
         "ids": [
           "news_rss_930fe32385fa4a8f",
           "newsapi_d5af2b6035b987eb"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad’s Next Chapter: Growth in a Fractured World",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_07ebfd0f85677ab6",
+          "newsapi_e14e7705eb927cf2"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad & Hyatt Expand Partnership: Dual Accrual, Plus A Status Match Challenge",
+        "day": "2026-12-10",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_ab67ace0785ce343",
+          "newsapi_e5058c7af8a5d84d"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad Says It’s Too Successful To Offer Premium Economy, A Stark Contrast To Emirates",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_9d53430db6bbbad2",
+          "newsapi_9874c69205e11f19"
         ]
       }
     ]

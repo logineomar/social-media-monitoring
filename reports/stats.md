@@ -1,71 +1,71 @@
 # Data collection and preprocessing report
 
-**Raw mentions collected:** 137900  
-**Date range:** ['2009-04-30', '2026-12-08']  
-**After preprocessing:** 22769 (115131 removed)
+**Raw mentions collected:** 289040  
+**Date range:** ['2006-05-18', '2026-12-13']  
+**After preprocessing:** 26683 (262357 removed)
 
 ## Mentions per source (raw)
 
 | Source | Count |
 |---|---|
-| youtube | 80532 |
-| google_play | 38751 |
-| app_store | 13607 |
-| news_rss | 4532 |
-| newsapi | 478 |
+| youtube | 163699 |
+| google_play | 89021 |
+| app_store | 26399 |
+| news_rss | 8701 |
+| newsapi | 1220 |
 
 ## Mentions per keyword (raw)
 
 | Keyword | Count |
 |---|---|
-| (none) | 52358 |
-| Fly Emirates | 19363 |
-| Emirates airline | 12917 |
-| درجة رجال الأعمال طيران الإمارات | 8683 |
-| طيران الإمارات | 8622 |
-| Qatar Airways | 5065 |
-| Qatar Airways flight | 4493 |
-| Etihad Airways | 3896 |
-| تجربة طيران الإمارات | 3530 |
-| درجة رجال الأعمال القطرية | 3362 |
-| الخطوط الجوية القطرية | 3239 |
-| تجربة الخطوط القطرية | 3115 |
-| درجة رجال الأعمال طيران الاتحاد | 2956 |
-| Etihad flight | 2651 |
-| تجربة طيران الاتحاد | 2024 |
-| طيران الاتحاد | 1626 |
+| (none) | 115420 |
+| Fly Emirates | 29244 |
+| Emirates airline | 19391 |
+| Qatar Airways | 14506 |
+| درجة رجال الأعمال طيران الإمارات | 13817 |
+| طيران الإمارات | 13532 |
+| Qatar Airways flight | 12186 |
+| درجة رجال الأعمال القطرية | 11632 |
+| Etihad Airways | 11173 |
+| درجة رجال الأعمال طيران الاتحاد | 9236 |
+| تجربة الخطوط القطرية | 8390 |
+| الخطوط الجوية القطرية | 7271 |
+| Etihad flight | 6235 |
+| تجربة طيران الإمارات | 6063 |
+| تجربة طيران الاتحاد | 5532 |
+| طيران الاتحاد | 5412 |
 
 ## Top channels (raw)
 
 | Channel | Count |
 |---|---|
-| Google Play (AE) | 38751 |
-| Emirates | 10926 |
-| Ossy Flies I اوسي يطير | 9893 |
-| App Store (GB) | 4414 |
-| Razgriz Flight & Spotting | 4407 |
-| Nonstop Dan | 4089 |
-| App Store (AE) | 3650 |
-| App Store (US) | 3650 |
-| Luxury Travel Club | 3022 |
-| Ahmed Show | 2902 |
-| Lounge Guru | 2479 |
-| Josh Cahill | 1892 |
-| Bruna Fava | 1800 |
-| Sam Chui | 1759 |
-| حكاوي - عمرو عابدين | 1655 |
+| Google Play (AE) | 89021 |
+| Ossy Flies I اوسي يطير | 19224 |
+| Emirates | 15950 |
+| Lounge Guru | 9496 |
+| App Store (US) | 8200 |
+| App Store (GB) | 8171 |
+| Nonstop Dan | 7786 |
+| App Store (AE) | 6375 |
+| Luxury Travel Club | 5858 |
+| Josh Cahill | 5672 |
+| Razgriz Flight & Spotting | 4806 |
+| Adam W | 4738 |
+| Sam Chui | 4210 |
+| ابو شايع  | 4182 |
+| Ahmed Show | 3889 |
 
 ## Records removed during preprocessing
 
 | Reason | Count |
 |---|---|
-| duplicate_id | 97064 |
-| empty_after_cleaning | 1301 |
-| too_short | 3659 |
-| other_language | 1143 |
-| too_old | 7976 |
-| not_about_brand | 2616 |
-| duplicate_text | 1372 |
+| duplicate_id | 242935 |
+| empty_after_cleaning | 1613 |
+| too_short | 4114 |
+| other_language | 1339 |
+| too_old | 8028 |
+| not_about_brand | 2809 |
+| duplicate_text | 1519 |
 
 ## Data funnel (rows left after each step)
 
@@ -76,33 +76,33 @@
 
 | Brand | Source | Raw records | After repeat collections | After quality filters | After relevance filter | Final | Kept (of unique) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Emirates | app_store | 7935 | 1757 | 254 | 254 | 253 | 14.4% |
-| Emirates | google_play | 22695 | 4541 | 2490 | 2489 | 1955 | 43.1% |
-| Emirates | news_rss | 2400 | 443 | 343 | 271 | 265 | 59.8% |
-| Emirates | newsapi | 42 | 9 | 9 | 1 | 1 | 11.1% |
-| Emirates | youtube | 50673 | 9864 | 8273 | 7406 | 7069 | 71.7% |
-| **Emirates** | **all** | 83745 | 16614 | 11369 | 10421 | 9543 | 57.4% |
-| Qatar Airways | app_store | 2416 | 1208 | 534 | 534 | 534 | 44.2% |
-| Qatar Airways | google_play | 8216 | 4108 | 1636 | 1636 | 1522 | 37.0% |
-| Qatar Airways | news_rss | 1335 | 427 | 364 | 287 | 282 | 66.0% |
-| Qatar Airways | newsapi | 306 | 97 | 97 | 34 | 34 | 35.1% |
-| Qatar Airways | youtube | 17633 | 6951 | 5492 | 4450 | 4230 | 60.9% |
-| **Qatar Airways** | **all** | 29906 | 12791 | 8123 | 6941 | 6602 | 51.6% |
-| Etihad | app_store | 3256 | 1628 | 716 | 716 | 714 | 43.9% |
-| Etihad | google_play | 7840 | 3920 | 1642 | 1642 | 1596 | 40.7% |
-| Etihad | news_rss | 797 | 403 | 326 | 248 | 244 | 60.5% |
-| Etihad | newsapi | 130 | 63 | 63 | 36 | 36 | 57.1% |
-| Etihad | youtube | 12226 | 5417 | 4518 | 4137 | 4034 | 74.5% |
-| **Etihad** | **all** | 24249 | 11431 | 7265 | 6779 | 6624 | 57.9% |
-| **All brands** | **all** | 137900 | 40836 | 26757 | 24141 | 22769 | 55.8% |
+| Emirates | app_store | 13206 | 1757 | 254 | 254 | 253 | 14.4% |
+| Emirates | google_play | 40851 | 4549 | 2497 | 2496 | 1959 | 43.1% |
+| Emirates | news_rss | 3196 | 541 | 419 | 326 | 318 | 58.8% |
+| Emirates | newsapi | 78 | 10 | 10 | 1 | 1 | 10.0% |
+| Emirates | youtube | 78773 | 11502 | 9433 | 8476 | 8082 | 70.3% |
+| **Emirates** | **all** | 136104 | 18359 | 12613 | 11553 | 10613 | 57.8% |
+| Qatar Airways | app_store | 6093 | 1214 | 540 | 540 | 538 | 44.3% |
+| Qatar Airways | google_play | 24650 | 4115 | 1642 | 1642 | 1525 | 37.1% |
+| Qatar Airways | news_rss | 3106 | 557 | 481 | 380 | 365 | 65.5% |
+| Qatar Airways | newsapi | 722 | 111 | 110 | 38 | 38 | 34.2% |
+| Qatar Airways | youtube | 50157 | 8338 | 6697 | 5652 | 5402 | 64.8% |
+| **Qatar Airways** | **all** | 84728 | 14335 | 9470 | 8252 | 7868 | 54.9% |
+| Etihad | app_store | 7100 | 1631 | 719 | 719 | 717 | 44.0% |
+| Etihad | google_play | 23520 | 3925 | 1646 | 1646 | 1599 | 40.7% |
+| Etihad | news_rss | 2399 | 493 | 398 | 305 | 292 | 59.2% |
+| Etihad | newsapi | 420 | 77 | 77 | 45 | 45 | 58.4% |
+| Etihad | youtube | 34769 | 7285 | 6088 | 5682 | 5549 | 76.2% |
+| **Etihad** | **all** | 68208 | 13411 | 8928 | 8397 | 8202 | 61.2% |
+| **All brands** | **all** | 289040 | 46105 | 31011 | 28202 | 26683 | 57.9% |
 
 ## Mentions per brand and source (clean)
 
 | Brand | app_store | google_play | news_rss | newsapi | youtube | Total |
 |---|---|---|---|---|---|---|
-| Emirates | 253 | 1955 | 265 | 1 | 7069 | 9543 |
-| Qatar Airways | 534 | 1522 | 282 | 34 | 4230 | 6602 |
-| Etihad | 714 | 1596 | 244 | 36 | 4034 | 6624 |
+| Emirates | 253 | 1959 | 318 | 1 | 8082 | 10613 |
+| Qatar Airways | 538 | 1525 | 365 | 38 | 5402 | 7868 |
+| Etihad | 717 | 1599 | 292 | 45 | 5549 | 8202 |
 
 These are **sampled** counts: every source has a cap per search, so they are not share of voice on their own. See the README section "Share of voice".
 
@@ -110,63 +110,63 @@ These are **sampled** counts: every source has a cap per search, so they are not
 
 | Source | Count |
 |---|---|
-| youtube | 15333 |
-| google_play | 5073 |
-| app_store | 1501 |
-| news_rss | 791 |
-| newsapi | 71 |
+| youtube | 19033 |
+| google_play | 5083 |
+| app_store | 1508 |
+| news_rss | 975 |
+| newsapi | 84 |
 
 ## Mentions per source type (clean)
 
 | Source type | Count |
 |---|---|
-| comment | 11474 |
-| review | 6574 |
-| reply | 3682 |
-| news | 862 |
-| video | 177 |
+| comment | 14276 |
+| review | 6591 |
+| reply | 4522 |
+| news | 1059 |
+| video | 235 |
 
 ## Mentions per language (clean)
 
 | Language | Count |
 |---|---|
-| en | 18917 |
-| ar | 3838 |
+| en | 22643 |
+| ar | 4026 |
 | mixed | 14 |
 
-Average tokens per mention: **17.0**
+Average tokens per mention: **17.2**
 
 ## Most frequent words (stopwords removed)
 
 | Token | Count |
 |---|---|
-| app | 3235 |
-| flight | 2091 |
-| airline | 1255 |
-| class | 1186 |
-| good | 1137 |
-| like | 1092 |
-| time | 1087 |
-| one | 1083 |
-| experience | 996 |
-| best | 986 |
-| service | 946 |
-| first | 859 |
-| business | 848 |
-| great | 835 |
-| use | 811 |
-| even | 794 |
-| love | 792 |
-| video | 749 |
-| airlines | 741 |
-| easy | 712 |
-| fly | 711 |
-| always | 663 |
-| flights | 620 |
-| never | 605 |
-| much | 560 |
-| economy | 534 |
-| really | 532 |
-| nice | 525 |
-| booking | 518 |
-| travel | 512 |
+| app | 3252 |
+| flight | 2529 |
+| class | 1581 |
+| airline | 1420 |
+| like | 1365 |
+| good | 1308 |
+| one | 1284 |
+| time | 1222 |
+| experience | 1200 |
+| business | 1161 |
+| best | 1160 |
+| service | 1093 |
+| first | 1056 |
+| airlines | 996 |
+| great | 993 |
+| video | 964 |
+| love | 929 |
+| even | 915 |
+| fly | 891 |
+| use | 853 |
+| always | 786 |
+| flights | 747 |
+| economy | 733 |
+| easy | 726 |
+| never | 713 |
+| much | 690 |
+| nice | 638 |
+| really | 632 |
+| dubai | 622 |
+| travel | 620 |

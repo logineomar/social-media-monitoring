@@ -52,7 +52,7 @@ def main() -> None:
                      {"label": ("label", LABELS_3)}, ("brand", "source", "lang", "rating", "country"), None),
         "mentions": (src / "processed" / "mentions.csv", None,
                      ("brand", "source", "source_type", "lang", "created_at", "split_group",
-                      "pos_nouns", "pos_noun_phrases"),
+                      "pos_nouns", "pos_noun_phrases", "low_content", "low_content_reason"),
                      lambda d: d[~d["text_in_earlier_split"].astype(str).eq("True")]),
     }
     for name, (path, labels, keep, row_filter) in jobs.items():
