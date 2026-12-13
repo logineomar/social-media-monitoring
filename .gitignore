@@ -8,3 +8,4 @@ data/raw/*.jsonl
 logs/
 data/external/
 dataset/
+data/snapshots/**/*.jsonl

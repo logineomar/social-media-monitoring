@@ -21,6 +21,7 @@ from datetime import datetime
 
 from smm import collectors
 from smm.config import ROOT, brand_configs, load_config, load_secrets
+from smm.redact import install as install_redaction, redact
 from smm.schema import utc_now_iso
 from smm.storage import append_metrics, save_jsonl
 
@@ -41,6 +42,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     cfg, keys = load_config(args.config), load_secrets()
+    # Error messages from requests contain the full URL, key included: hide keys in every log line.
+    install_redaction(keys.values())
     brands = [b for b in brand_configs(cfg) if not args.brands or b["brand"] in args.brands]
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     summary: dict[str, object] = {}
@@ -55,7 +58,7 @@ def main() -> None:
                 mentions = fn(*a, **kw)
             except Exception as e:
                 log.error("%s failed: %s", key, e)
-                summary[key] = f"error: {e}"
+                summary[key] = f"error: {redact(e, keys.values())}"
                 return
             path = ROOT / "data" / "raw" / f"{name}_{tag}_{stamp}.jsonl"
             summary[key] = save_jsonl(mentions, path)

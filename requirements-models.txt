@@ -1,0 +1,13 @@
+# Extra packages for the models (HMM, GRU, datasets for RNN/LSTM/Transformer) and the EDA figures.
+# The daily collection only needs requirements.txt.
+#
+# Install (CPU-only torch, ~200 MB):
+#   .venv\Scripts\python -m pip install -r requirements.txt
+#   .venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   .venv\Scripts\python -m pip install -r requirements-models.txt
+#   .venv\Scripts\python -m nltk.downloader treebank universal_tagset
+#
+# Tested with Python 3.14, torch 2.15.0+cpu, nltk 3.10.4, matplotlib 3.11.2.
+torch>=2.5
+nltk>=3.9
+matplotlib>=3.8

@@ -1,0 +1,44 @@
+{
+  "max_len": 301,
+  "max_len_rule": "95th percentile of train token counts",
+  "vocab_size": 4290,
+  "min_freq": 2,
+  "splits": {
+    "train": {
+      "rows": 1142,
+      "unk_rate": 0.0181,
+      "truncated": 57
+    },
+    "val": {
+      "rows": 194,
+      "unk_rate": 0.0345,
+      "truncated": 11
+    },
+    "test": {
+      "rows": 360,
+      "unk_rate": 0.0348,
+      "truncated": 21
+    }
+  },
+  "labels": {
+    "label": {
+      "column": "label",
+      "classes": [
+        "negative",
+        "neutral",
+        "positive"
+      ]
+    },
+    "label_binary": {
+      "column": "label_binary",
+      "classes": [
+        0,
+        1
+      ]
+    }
+  },
+  "source_file": {
+    "path": "data\\labelled\\skytrax_reviews.csv",
+    "sha256": "dea90d649720fbe31cb44c391e82cb331e78a67147b517be8ceb27fee4404a9a"
+  }
+}
