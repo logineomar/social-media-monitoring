@@ -1,19 +1,24 @@
-"""Tests for part 2 (audience, keywords, NER helpers, validation scoring). No models needed."""
+"""Tests for part 2 (audience, topics helpers, keywords, NER helpers, validation scoring).
+No models needed: everything runs on small synthetic tables (KeyBERT gets a fake embedder)."""
+import numpy as np
 import pandas as pd
 import pytest
 
 from smm.analysis import audience as aud
 from smm.analysis.coherence import topic_diversity, unigram_words
 from smm.analysis.data import prepare
-from smm.analysis.keywords import aggregate
+from smm.analysis.keywords import aggregate, build_candidates, ngram_candidates, phrase_candidates
 from smm.analysis.ner import (chunk_text, combine, compile_products, find_products, parse_entities,
                               to_string, top_entities)
-from smm.analysis.topics import split_indices
-from smm.analysis.validation import (ner_confusion, score_ner, score_ner_sheet, score_topic_sheet,
-                                    topic_sample)
+from smm.analysis.topics import (OUTLIER_LABEL, distinctive_topics, embedding_key, reference_mask,
+                                 reproducibility, share_matrix, topic_flags, topic_share, topics_matching,
+                                 unique_docs)
+from smm.analysis.validation import (TOPIC_SHEET_COLUMNS, allocate, ner_confusion, score_ner, score_ner_sheet,
+                                    score_topic_sheet, topic_sheet)
 
 
-def _df():
+def _df(**extra):
+    """Six mentions of one airline; `extra` adds raw columns (one value per row) before `prepare`."""
     rows = [
         # id, kind, channel, created_at, likes, lang, parent
         ("v1", "video", "Sam Chui", "2025-03-03T10:00:00+00:00", 0, "en", None),
@@ -28,7 +33,7 @@ def _df():
                         "source_type": {"article": "news"}.get(k, k),
                         "title": "t", "extra": {"parent_video_id": p} if p else {},
                         "tokens_nostop": ["a"]} for i, k, ch, t, e, lang, p in rows])
-    return prepare(df)
+    return prepare(df.assign(**extra))
 
 
 def test_prepare_adds_time_and_video_columns():
@@ -157,17 +162,6 @@ def test_score_ner_sheet_skips_empty_and_dash_means_none():
     assert s.loc["ALL (micro)", "tp"] == 1 and s.loc["ALL (micro)", "fp"] == 1    # row 3 not labelled
 
 
-def test_topic_sample_and_scoring():
-    df = pd.DataFrame({"id": list("abcdefg"), "topic": [0, 0, 0, 1, 1, -1, -1],
-                       "topic_label": ["T0"] * 3 + ["T1"] * 2 + ["out"] * 2, "topic_words": "w",
-                       "text_clean": "text"})
-    s = topic_sample(df, per_topic=2)
-    assert len(s) == 4 and -1 not in set(s.topic)
-    s["fits_topic"] = ["y", "n", "Y", ""]
-    summary, per = score_topic_sheet(s)
-    assert summary["labelled"] == 3 and summary["precision_%"] == pytest.approx(66.7)
-
-
 def test_ner_confusion_matrix():
     gold = [[("Dubai", "LOC"), ("Sam Chui", "PER"), ("Skywards", "PRODUCT")]]
     pred = [[("dubai", "LOC"), ("Sam Chui", "ORG"), ("London", "LOC")]]
@@ -177,15 +171,6 @@ def test_ner_confusion_matrix():
     assert m.loc["PRODUCT", "MISSED"] == 1        # not found
     assert m.loc["NOT AN ENTITY", "LOC"] == 1     # invented
     assert m.values.sum() == 4
-
-
-def test_split_is_stratified_and_disjoint():
-    df = pd.DataFrame({"source": ["youtube"] * 80 + ["news_rss"] * 20,
-                       "lang": (["en"] * 60 + ["ar"] * 20) + (["en"] * 10 + ["ar"] * 10)})
-    train, test = split_indices(df, 0.2, seed=1)
-    assert len(test) == 20 and not set(train) & set(test) and len(train) + len(test) == 100
-    t = df.iloc[test]
-    assert (t.source == "news_rss").sum() == 4 and ((t.source == "youtube") & (t.lang == "ar")).sum() == 4
 
 
 def test_new_arabic_aliases_and_hall_is_not_lounge():
@@ -355,3 +340,232 @@ def test_topic_stopwords_cover_all_three_airlines():
     from smm.config import load_config
     stop = topic_stopwords(load_config())
     assert {"emirates", "qatar", "etihad", "airways", "القطريه", "الاتحاد"} <= stop
+
+
+# ---------------------------------------------------------------- part 1's split
+
+def test_prepare_reads_split_and_earlier_split_flag():
+    df = _df(split=["train", " TEST", "Val", "bogus", None, "train"],
+             text_in_earlier_split=["True", "false", "1", "", None, False])
+    assert df["split"].tolist()[:3] == ["train", "test", "val"]
+    assert pd.isna(df["split"].iloc[3]) and pd.isna(df["split"].iloc[4])     # unknown or missing -> NaN
+    assert df["text_in_earlier_split"].tolist() == [True, False, True, False, False, False]
+
+
+def test_prepare_without_split_columns():
+    df = _df()
+    assert df["split"].isna().all()                  # analyze.py stops with a clear message
+    assert not df["text_in_earlier_split"].any()
+
+
+def test_unique_docs_one_document_per_id():
+    df = pd.DataFrame({"id": ["a", "b", "a", "c"], "brand": ["Emirates", "Emirates", "Etihad", "Etihad"],
+                       "split": ["train", "test", "train", "val"]})
+    u, pos = unique_docs(df)
+    assert u["id"].tolist() == ["a", "b", "c"]
+    assert pos.tolist() == [0, 1, 0, 2]              # both "a" rows point to the same document
+    assert u["id"].to_numpy()[pos].tolist() == df["id"].tolist()
+
+
+def test_unique_docs_rejects_an_id_in_two_splits():
+    df = pd.DataFrame({"id": ["a", "a"], "brand": ["Emirates", "Etihad"], "split": ["train", "test"]})
+    with pytest.raises(ValueError, match="more than one split"):
+        unique_docs(df)
+
+
+def test_reference_mask_drops_texts_seen_earlier_except_in_train():
+    u = pd.DataFrame({"split": ["train", "test", "test", "val"],
+                      "text_in_earlier_split": [True, False, True, False]})
+    assert reference_mask(u, "train").tolist() == [True, False, False, False]
+    assert reference_mask(u, "test").tolist() == [False, True, False, False]
+    assert reference_mask(u, "val").tolist() == [False, False, False, True]
+
+
+def test_embedding_key_changes_with_model_ids_and_texts():
+    k = embedding_key("m", ["a", "b"], ["x", "y"])
+    assert k == embedding_key("m", ["a", "b"], ["x", "y"])
+    assert k != embedding_key("m2", ["a", "b"], ["x", "y"])
+    assert k != embedding_key("m", ["a", "c"], ["x", "y"])
+    assert k != embedding_key("m", ["a", "b"], ["x", "y!"])
+    assert k != embedding_key("m", ["a", "b"], ["xy", ""])      # separators keep the texts apart
+
+
+# ---------------------------------------------------------------- topic share per airline
+
+def _topic_rows():
+    rows = ([("Emirates", 0)] * 3 + [("Emirates", 1)] + [("Emirates", -1)]
+            + [("Etihad", 0)] + [("Etihad", 1)] * 4)
+    labels = {0: "T0", 1: "T1", -1: OUTLIER_LABEL}
+    return pd.DataFrame([{"brand": b, "topic": t, "topic_label": labels[t]} for b, t in rows])
+
+
+def test_topic_share_sums_to_100_per_brand():
+    s = topic_share(_topic_rows())
+    assert s.groupby("brand")["share_%"].sum().round(6).eq(100).all()
+    e = s[s.brand == "Emirates"].set_index("topic")
+    assert e.loc[0, "share_%"] == 60.0 and e.loc[-1, "share_%"] == 20.0
+    assert e.loc[0, "share_excl_outliers_%"] == 75.0          # 3 of the 4 Emirates rows with a topic
+    assert pd.isna(e.loc[-1, "share_excl_outliers_%"])
+
+
+def test_share_matrix_largest_topic_first_without_outliers():
+    m = share_matrix(topic_share(_topic_rows()))
+    assert m.index.tolist() == ["T1", "T0"]                    # T1 has 5 rows, T0 4
+    assert m.columns.tolist() == ["Emirates", "Etihad"]
+    assert m.loc["T1", "Etihad"] == 80.0
+    assert len(share_matrix(topic_share(_topic_rows()), top=1)) == 1
+
+
+def test_distinctive_topics_lift_and_min_rows():
+    d = distinctive_topics(topic_share(_topic_rows()), min_rows=2)
+    assert d[["brand", "topic_label"]].values.tolist() == [["Emirates", "T0"], ["Etihad", "T1"]]
+    assert d.set_index("brand").loc["Emirates", "lift"] == 3.0    # 60% vs Etihad's 20%
+    assert d.set_index("brand").loc["Etihad", "lift"] == 4.0      # 80% vs Emirates' 20%
+
+
+def test_distinctive_topics_floor_when_others_never_mention_it():
+    df = pd.DataFrame({"brand": ["Emirates"] * 2 + ["Etihad"] * 2, "topic": [0, 1, 1, 1],
+                       "topic_label": ["T0", "T1", "T1", "T1"]})
+    d = distinctive_topics(topic_share(df), min_rows=1)
+    assert d.set_index(["brand", "topic"]).loc[("Emirates", 0), "lift"] == 500.0   # 50% / 0.1% floor
+
+
+def test_topic_flags_arabic_and_single_video():
+    table = pd.DataFrame({"topic": [-1, 0, 1, 2], "label": ["out", "a", "b", "c"], "size": [9, 5, 5, 5],
+                          "ar_%": [0.0, 90.0, 10.0, 10.0], "top_video": ["", "v1", "v2", "v3"],
+                          "top_video_%": [99.0, 10.0, 60.0, 10.0]})
+    f = topic_flags(table)
+    assert f["topic"].tolist() == [0, 1]                       # outliers never flagged
+    assert "Arabic" in f.iloc[0]["flag"] and "v2" in f.iloc[1]["flag"]
+    assert topic_flags(table.iloc[[0, 3]]).empty
+
+
+def test_topics_matching_looks_inside_phrases():
+    table = pd.DataFrame({"topic": [-1, 0, 1, 2], "ctfidf_words": ["city", "premier league, cup", "seat, food", ""],
+                          "keybert_words": ["", "", "", "man city fans"]})
+    assert topics_matching(table, {"league", "city"}) == [0, 2]   # -1 is never returned
+
+
+def test_reproducibility_ignores_topic_numbers():
+    r = reproducibility([0, 0, 1, 1, -1], [1, 1, 0, 0, -1])
+    assert r["identical_%"] == 20.0 and r["adjusted_rand_index"] == 1.0 and r["topics"] == [2, 2]
+    assert reproducibility([0, 1, 2], [0, 1, 2])["identical_%"] == 100.0
+
+
+# ---------------------------------------------------------------- keywords
+
+def test_phrase_candidates_cut_airline_names():
+    c = phrase_candidates("emirates economy class|dublin airport|emirates", "economy|the|airport",
+                          drop={"emirates"}, stop={"the"})
+    assert c == ["economy class", "dublin airport", "economy", "airport"]   # name-only phrase dropped
+
+
+def test_ngram_candidates_skip_names_stopwords_and_numbers():
+    c = ngram_candidates(["great", "emirates", "crew", "2024", "food"], drop={"emirates"}, stop={"great"})
+    assert c == ["crew", "food", "crew food"]
+
+
+def test_build_candidates_falls_back_to_tokens():
+    df = pd.DataFrame({"pos_noun_phrases": ["business class|etihad", None, ""],
+                       "pos_nouns": ["lounge", np.nan, "etihad"],
+                       "tokens_nostop": [["x"], ["طاقم", "الاتحاد", "ممتاز"], ["etihad", "seat"]]})
+    c = build_candidates(df, drop={"etihad", "الاتحاد"}, stop=set())
+    assert c[0] == ["business class", "lounge"]                 # English: POS phrases
+    assert c[1] == ["طاقم", "ممتاز", "طاقم ممتاز"]               # Arabic: no POS, word n-grams
+    assert c[2] == ["seat"]                                      # POS only had the name
+
+
+def _fake_embedder():
+    from keybert.backend import BaseEmbedder
+
+    vocab = ["crew", "seat", "food", "lounge"]
+
+    class Fake(BaseEmbedder):  # one dimension per vocabulary word
+        def embed(self, documents, verbose=False):
+            return np.array([[float(w in str(d).split()) for w in vocab] for d in documents])
+
+    return Fake()
+
+
+def test_extract_keywords_uses_each_mentions_own_candidates():
+    pytest.importorskip("keybert")
+    from smm.analysis.keywords import extract_keywords
+
+    cands = [["crew", "food"], ["food", "lounge"], []]
+    docs = np.array([[1.0, 0, 0, 0], [0, 0, 1.0, 0], [0, 1.0, 0, 0]])
+    out = extract_keywords(cands, docs, _fake_embedder(), top_n=1)
+    assert [k[0][0] if k else None for k in out] == ["crew", "food", None]   # "seat" is not a candidate of doc 3
+    assert out[0][0][1] == 1.0
+
+
+def test_extract_keywords_edge_cases():
+    pytest.importorskip("keybert")
+    from smm.analysis.keywords import extract_keywords
+
+    one = extract_keywords([["seat"]], np.array([[0, 1.0, 0, 0]]), _fake_embedder(), top_n=3)
+    assert one == [[("seat", 1.0)]]                              # one mention -> still a list per mention
+    assert extract_keywords([[], []], np.zeros((2, 4)), _fake_embedder()) == [[], []]
+
+
+# ---------------------------------------------------------------- manual topic check
+
+def test_allocate_is_proportional_and_exact():
+    a = allocate(pd.Series({"a": 6, "b": 3, "c": 1}), 5)
+    assert a.to_dict() == {"a": 3, "b": 2, "c": 0} and a.sum() == 5
+    assert allocate(pd.Series({"a": 2}), 5).to_dict() == {"a": 2}    # never more than the group has
+    assert allocate(pd.Series({"a": 2, "b": 0}), 0).sum() == 0
+
+
+def _sheet_input():
+    rows = [  # brand, id, split, topic, seen in an earlier split
+        *[("Emirates", f"e{i}", "test", 0, False) for i in range(1, 5)],
+        ("Emirates", "e5", "test", 1, False), ("Emirates", "s1", "test", 0, False),
+        ("Emirates", "e6", "test", -1, False), ("Emirates", "e7", "test", 0, True),
+        ("Emirates", "e8", "train", 0, False),
+        ("Etihad", "s1", "test", 0, False), ("Etihad", "t1", "test", 1, False),
+        ("Etihad", "t2", "test", 1, False), ("Etihad", "t3", "test", 0, False),
+        ("Etihad", "t4", "val", 1, False),
+    ]
+    return pd.DataFrame([{"brand": b, "id": i, "split": s, "topic": t, "topic_label": f"T{t}",
+                          "topic_words": "w1, w2", "text_clean": f"text {i}", "text_in_earlier_split": e}
+                         for b, i, s, t, e in rows])
+
+
+def test_topic_sheet_test_split_only_per_brand():
+    s = topic_sheet(_sheet_input(), per_brand=3, split="test", seed=1)
+    assert s.columns.tolist() == TOPIC_SHEET_COLUMNS
+    assert set(s["split"]) == {"test"} and -1 not in set(s["topic"])
+    assert not {"e6", "e7", "e8", "t4"} & set(s["id"])           # outlier, seen earlier, train, val
+    assert s["id"].is_unique                                     # s1 is used for one airline only
+    assert s["brand"].value_counts().to_dict() == {"Emirates": 3, "Etihad": 3}
+    assert (s[["topic_makes_sense", "better_topic", "notes"]] == "").all().all()
+    assert s.equals(topic_sheet(_sheet_input(), per_brand=3, split="test", seed=1))   # same seed, same sheet
+
+
+def test_topic_sheet_empty_split():
+    s = topic_sheet(_sheet_input(), per_brand=3, split="nope")
+    assert s.empty and s.columns.tolist() == TOPIC_SHEET_COLUMNS
+
+
+def test_score_topic_sheet_counts_only_judged_rows():
+    sheet = pd.DataFrame({"brand": ["Emirates", "Emirates", "Etihad", "Etihad"], "topic": [0, 0, 1, 1],
+                          "topic_label": ["T0", "T0", "T1", "T1"], "topic_makes_sense": ["yes", "no", "Y", ""],
+                          "better_topic": ["", "seats", "", ""]})
+    summary, per_brand, per_topic = score_topic_sheet(sheet)
+    assert summary == {"rows": 4, "labelled": 3, "sensible": 2, "sensible_%": 66.7, "better_topic_given": 1}
+    assert per_brand.set_index("brand")["sensible_%"].to_dict() == {"Emirates": 50.0, "Etihad": 100.0}
+    assert per_topic["labelled"].tolist() == [2, 1]
+    assert score_topic_sheet(sheet.assign(topic_makes_sense=""))[0] == {"labelled": 0, "rows": 4}
+
+
+def test_evaluate_sections_handle_old_and_new_formats():
+    import evaluate
+
+    assert "old format" in "".join(evaluate.topic_section(pd.DataFrame({"fits_topic": ["y"]})))
+    blank = pd.DataFrame({"brand": ["Emirates"], "topic": [0], "topic_label": ["T0"],
+                          "topic_makes_sense": [""], "better_topic": [""]})
+    assert "Not labelled yet" in "".join(evaluate.topic_section(blank))
+    m = {"bertopic": {"topics": 12, "c_v_test": 0.5, "c_npmi_test": 0.05, "diversity": 0.8, "c_v_train": 0.55},
+         "lda": {"best_k": 8, "c_v_test": 0.4, "c_npmi_test": 0.01, "diversity": 0.6, "c_v_train": 0.45}}
+    text = "\n".join(evaluate.coherence_section(m))
+    assert "| BERTopic | 12 | 0.5 |" in text and "| LDA (k=8) | 8 | 0.4 |" in text

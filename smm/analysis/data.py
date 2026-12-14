@@ -9,6 +9,7 @@ import pandas as pd
 from smm.storage import load_jsonl
 
 TRUE_STRINGS = {"true", "1", "yes"}
+SPLITS = ("train", "val", "test")
 
 
 def load_mentions(path: str | Path) -> pd.DataFrame:
@@ -49,6 +50,9 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     low_content            no opinion about the airline ("wow", "nice video", prayers); False if missing
     parent_comment_id      the comment a reply answers
     rating                 app-review stars (1-5), NaN for other rows
+    split                  part 1's train / val / test (grouped by video, story or row), lower-cased;
+                           missing column -> NaN (analyze.py then stops with a clear message)
+    text_in_earlier_split  same text already in an earlier split: leave out of val/test scores
     """
     df = df.copy()
     df["created_at"] = pd.to_datetime(df["created_at"], utc=True, errors="coerce")
@@ -65,6 +69,13 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     df["low_content"] = df["low_content"].map(_as_bool) if "low_content" in df else False
     df["parent_comment_id"] = extra.map(lambda e: e.get("parent_comment_id"))
     df["rating"] = pd.to_numeric(extra.map(lambda e: e.get("rating")), errors="coerce")
+    if "split" in df:
+        s = df["split"].astype("string").str.strip().str.lower()
+        df["split"] = s.where(s.isin(SPLITS)).astype(object)
+    else:
+        df["split"] = None
+    df["text_in_earlier_split"] = (df["text_in_earlier_split"].map(_as_bool)
+                                   if "text_in_earlier_split" in df else False)
     for col in ("tokens", "tokens_nostop"):
         if col in df:
             df[col] = df[col].map(lambda t: t if isinstance(t, list) else str(t or "").split())

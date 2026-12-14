@@ -8,7 +8,7 @@ Part 2 of the project (owner: MT). Input: the cleaned dataset from part 1
 | Task | Technique | Model / library | Input column |
 |---|---|---|---|
 | Topic modeling | **BERTopic** (main), LDA (baseline) | `paraphrase-multilingual-MiniLM-L12-v2` embeddings, UMAP, HDBSCAN, c-TF-IDF; gensim LDA | embeddings: `text_clean`; topic words: `tokens_nostop` |
-| Keyword extraction | **KeyBERT** with MMR | same multilingual sentence-transformer | `text_norm` |
+| Keyword extraction | **KeyBERT** with MMR | same multilingual sentence-transformer | candidates: `pos_noun_phrases` + `pos_nouns` (English), else words and word pairs of `tokens_nostop`; document embeddings: `text_clean` |
 | Named entities | Multilingual transformer NER + product list | `Davlan/xlm-roberta-base-ner-hrl` (PER, ORG, LOC); product aliases in `config.json` | NER: `text_clean`; products: `text_norm` |
 | Audience analysis | pandas | | `channel`, `created_at`, `engagement`, `kind`, `lang` |
 | Visualization | Matplotlib (PNG), BERTopic's Plotly charts (HTML) | | |
@@ -36,32 +36,41 @@ the real mentions: bare "صالة" was removed because it matched "صالة ال
 
 1. **Audience statistics** (pandas): mentions and engagement per source, channel,
    video, language, hour, weekday and month.
-2. **Embeddings** of every mention (cached in `.cache/`).
-3. **BERTopic**: UMAP to 5 dimensions, HDBSCAN (minimum topic size 15), c-TF-IDF topic
-   words from `tokens_nostop` minus a few filler words (`extra_topic_stopwords`).
-   Outliers whose embedding is close to a topic (cosine ≥ 0.35) are moved into it.
-4. **LDA baseline** for k = 5, 8, ... 20 topics.
-5. **Coherence and diversity** for both models (section 3).
-6. **Train/test evaluation**: both models refitted on 80% of the mentions (stratified by
-   source and language) and scored on the unseen 20%.
+2. **Embeddings**, one per document (an id filed under two airlines is one document),
+   on the GPU when there is one, cached in `reports/analysis/embeddings.npy` and reused
+   while the model and every text are unchanged (`embeddings_key.json`).
+3. **BERTopic**, fitted on Part 1's **train** split only: UMAP to 5 dimensions, HDBSCAN
+   (minimum topic size 15), c-TF-IDF topic words from `tokens_nostop` minus a few filler
+   words (`extra_topic_stopwords`). Outliers whose embedding is close to a topic
+   (cosine ≥ 0.35) are moved into it. Val and test mentions are then assigned to the
+   fitted topics with the same outlier step.
+4. **Topic share per airline**: % of each airline's mentions in each topic, the most
+   distinctive topics per airline, and flags for topics that are mostly Arabic or mostly
+   one video's comments (section 7).
+5. **LDA baseline**, fitted on the same train tokens for k = 5, 8, ... 20; k is chosen by
+   c_v on the **val** split.
+6. **Coherence and diversity** of both models on the **test** split (section 3).
 7. **KeyBERT** keywords: 5 per mention (MMR, diversity 0.5), summed over all mentions,
-   per language, per source and per topic.
+   per airline, per language, per source and per topic.
 8. **NER** with word-level grouping (an entity never covers part of a word), plus
    products. The brand itself and religious phrases the model tags as people
    ("God", "الله") are left out of the counts.
 9. **Recommendations** generated from the statistics.
 10. **Validation sheets** for the manual checks (section 3).
 
-All random steps use seed 42, so a rerun on the same data gives the same topics.
+All random steps use seed 42. `python analyze.py --repro-check` fits BERTopic a second time
+on the same train documents and reports the share of identical assignments and the
+adjusted Rand index (1.0 = the same partition, even if the topic numbers differ).
 
 ## 3. Evaluation
 
 | What | How | Where |
 |---|---|---|
-| Topic coherence | c_v (0..1) and NPMI (-1..1) of each topic's top 10 words, computed with gensim against the mentions | `metrics.json`, report §4 |
+| Topic coherence | c_v (0..1) and NPMI (-1..1) of each topic's top 10 words, computed with gensim against the **test** mentions (neither model was fitted on them); train values shown for comparison | `metrics.json`, `tables/model_comparison.csv`, report §4 |
 | Topic diversity | share of unique words among all topics' top 10 words | report §4 |
-| Generalization | coherence on the 20% test mentions for models fitted on the other 80%; share of test mentions BERTopic cannot place | report §4 |
-| Topic quality (manual) | 5 random mentions per topic; a person marks whether each fits its topic (y/n) | `validation/topic_validation_sheet.csv` → `python evaluate.py` |
+| Outliers | share of mentions BERTopic cannot place, per split, before and after outlier reduction | report §4 |
+| Reproducibility | second fit with the same seed (`--repro-check`): identical assignments and adjusted Rand index | `metrics.json`, report §4 |
+| Topic quality (manual) | 20 **test** mentions per airline, spread over the airline's topics in proportion to their size; a person writes yes/no in `topic_makes_sense`, optionally a `better_topic` | `validation/topic_validation_sheet.csv` → `python evaluate.py` |
 | NER (manual) | 60 random mentions (stratified by source and language), entities written by a person **without seeing the model's output** | `validation/ner_validation_sheet.csv` → `python evaluate.py` |
 
 NER is scored with entity-level precision, recall and F1 (exact match of entity
@@ -69,8 +78,8 @@ text and type, after normalization), per type and micro-averaged, plus a confusi
 matrix of entity types with a MISSED column (entities the model did not find) and a
 NOT AN ENTITY row (entities it invented).
 
-**Reading the coherence numbers.** c_v and NPMI can disagree. On this data LDA scores
-higher on c_v and BERTopic higher on NPMI. Coherence only measures word co-occurrence;
+**Reading the coherence numbers.** c_v and NPMI can disagree. In the earlier run (models
+fitted on all mentions, before Part 1's split was used) LDA scored higher on c_v and BERTopic higher on NPMI. Coherence only measures word co-occurrence;
 it does not say whether a topic is useful. Raising BERTopic's minimum topic size to 25
 raised c_v, but merged the food, cabin-crew and seats topics into broad clusters, so the
 smaller size (15) was kept. This is why the manual check is part of the evaluation.
@@ -87,8 +96,8 @@ smaller size (15) was kept. This is why the manual check is part of the evaluati
 
 ## 5. Outputs for the team
 
-`data/processed/mentions_analysis.csv` has one row per mention (join on `id`):
-topic, topic label, keywords and entities. MI can use it to break sentiment down by
+`data/processed/mentions_analysis.csv` has one row per mention (join on `brand` + `id`):
+split, topic, topic label, keywords and entities (entities only when NER was run). MI can use it to break sentiment down by
 topic, for example "negative mentions are concentrated in the topic about seats".
 
 ## 6. Changes for the three-airline data (Dec 2026)
@@ -116,6 +125,26 @@ latest run per (brand, source, search term / country) is kept before summing; sh
 metric. On 13 Dec 2026: YouTube views Qatar Airways 47.5%, Emirates 46.1%, Etihad 6.4%; app ratings
 Qatar Airways 36.7%, Emirates 34.6%, Etihad 28.7%.
 
-**Not changed yet:** the train/test evaluation of the topic models still uses a random split. It
-should use Part 1's `split` column, which keeps all comments of one video in the same split; this
-belongs to the topic-model step.
+## 7. Topic model on Part 1's train / val / test split (Dec 2026)
+
+The earlier version fitted the topic models on all mentions and evaluated them on a random 80/20
+split. Comments of one video then sat on both sides, so test coherence was flattered by
+conversations the model had already seen. The topic step now uses Part 1's `split` column, which
+keeps a video with all its comments (or a story, or an app review) in one split.
+
+| Change | Where | Why |
+|---|---|---|
+| BERTopic and LDA are fitted on `split == "train"`; val and test mentions are assigned to the fitted topics | `fit_on_train()`, `assign_topics()` | Test scores are on conversations the models have not seen |
+| LDA's k is chosen by c_v on **val**; both models are scored on **test** | `select_lda()`, `score_topics()` | Choosing k on test would leak |
+| Val and test scores leave out texts already seen in an earlier split (`text_in_earlier_split`) | `reference_mask()` | Copied comments would count as unseen |
+| An id filed under two airlines is one document: embedded, fitted and scored once, its topic copied to both `(brand, id)` rows | `unique_docs()` | Otherwise it would count twice in fitting and scoring |
+| Topic share per airline (`topic_share_by_brand.csv`, heatmap), most distinctive topics (lift = the airline's share / mean share of the other two, floored at 0.1%, topics with 20+ of its rows) | `topic_share()`, `distinctive_topics()` | Compare what each airline's audience talks about |
+| Topics that are 80%+ Arabic or 50%+ from one video are listed for a careful read | `topic_flags()` | A language cluster or one comment section is not a theme |
+| Sanity check: is there a topic about Etihad and Manchester City / the Premier League? Reported, not forced | `topics_matching()`, `sanity_check_topic_words` | A known sponsorship the topics should find if they work |
+| KeyBERT candidates are Part 1's noun phrases and nouns (English) or words and word pairs (Arabic), with every airline name cut out ("emirates economy class" → "economy class"); flight / airline words are not candidates (`keyword_extra_stopwords`) | `build_candidates()` | Keywords should name things, not airlines, verbs or adjectives |
+| Manual check: 20 **test** mentions per airline, keyed by `(brand, id)` | `topic_sheet()` | Judged on mentions the model was not fitted on |
+| NER is skipped this round (`--skip-ner`) | Kaggle run | Time; the NER sheet is made when NER runs |
+
+**Where it runs.** The full analysis needs a GPU for the embeddings, so it runs on Kaggle with
+`kaggle/run_analysis.ipynb` (`python analyze.py --skip-ner --repro-check`). Locally only the
+unit tests run (`pytest tests/test_analysis.py`), on small synthetic tables.

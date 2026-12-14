@@ -90,6 +90,29 @@ def heatmap(matrix: pd.DataFrame, title: str, path: Path) -> Path:
     return _save(fig, path)
 
 
+def topic_share_heatmap(matrix: pd.DataFrame, title: str, path: Path) -> Path:
+    """Topics (rows) x airlines (columns); each cell = % of that airline's mentions in the topic."""
+    fig, ax = plt.subplots(figsize=(7.5, 0.32 * len(matrix.index) + 1.6))
+    im = ax.imshow(matrix.values, cmap=BLUES, aspect="auto")
+    ax.set_yticks(range(len(matrix.index)), [_shape_arabic(str(i))[:48] for i in matrix.index], fontsize=8)
+    ax.set_xticks(range(len(matrix.columns)), list(matrix.columns))
+    ax.xaxis.tick_top()
+    vmax = float(matrix.values.max()) if matrix.size else 0.0
+    for y in range(matrix.shape[0]):
+        for x in range(matrix.shape[1]):
+            v = float(matrix.iat[y, x])
+            ax.text(x, y, f"{v:.1f}", ha="center", va="center", fontsize=7,
+                    color="white" if v > 0.6 * vmax else TEXT)
+    ax.set_title(title, pad=24)
+    ax.grid(False)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
+    cb.set_label("% of the airline's mentions", color=MUTED)
+    cb.outline.set_visible(False)
+    return _save(fig, path)
+
+
 def lines(table: pd.DataFrame, title: str, ylabel: str, path: Path) -> Path:
     """One line per column (at most 4), with a legend and the series name at the line's end."""
     fig, ax = plt.subplots(figsize=(9, 3.6))
@@ -107,14 +130,15 @@ def lines(table: pd.DataFrame, title: str, ylabel: str, path: Path) -> Path:
     return _save(fig, path)
 
 
-def coherence_sweep(ks: list[int], cv: list[float], bertopic_cv: float, path: Path) -> Path:
+def coherence_sweep(ks: list[int], cv: list[float], bertopic_cv: float, path: Path,
+                    xlabel: str = "Number of LDA topics (k)", ylabel: str = "Coherence c_v (higher is better)") -> Path:
     fig, ax = plt.subplots(figsize=(7, 3.4))
     ax.plot(ks, cv, color=BLUE, linewidth=2, marker="o", markersize=6, label="LDA (by number of topics)")
     ax.axhline(bertopic_cv, color=SERIES[1], linewidth=2, linestyle="--", label="BERTopic")
     ax.annotate(f"BERTopic {bertopic_cv:.3f}", (ks[0], bertopic_cv), xytext=(0, 6),
                 textcoords="offset points", fontsize=9, color=TEXT)
-    ax.set_xlabel("Number of LDA topics (k)")
-    ax.set_ylabel("Coherence c_v (higher is better)")
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
     ax.set_title("Topic coherence: BERTopic vs LDA")
     ax.legend(frameon=False, loc="lower right")
     return _save(fig, path)

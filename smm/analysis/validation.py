@@ -1,7 +1,9 @@
 """Human checks of the models: annotation sheets and the scores computed from them.
 
-1. Topics: a sample of mentions from every topic. The annotator writes y / n in
-   `fits_topic` ("does this mention belong to this topic?"). Score = share of y.
+1. Topics: about 20 test-split mentions per airline, spread over the airline's topics
+   in proportion to their size, keyed by (brand, id). The annotator writes yes / no in
+   `topic_makes_sense` ("does this mention belong to its assigned topic?"), optionally a
+   `better_topic` and `notes`. Score = share of yes, overall and per airline.
 2. NER: a random sample of mentions with an empty `gold_entities` column. The
    annotator writes every entity in the format  Dubai | LOC ; Sam Chui | PER
    (types PER, ORG, LOC, PRODUCT) **without looking at the model's output**,
@@ -20,25 +22,76 @@ NO = {"n", "no", "0", "false", "لا"}
 
 # ---------- topics ----------
 
-def topic_sample(df: pd.DataFrame, per_topic: int = 5, seed: int = 42) -> pd.DataFrame:
-    """`df` needs columns id, topic, topic_label, topic_words, text_clean."""
+TOPIC_SHEET_COLUMNS = ["brand", "id", "split", "topic", "topic_label", "top_words", "text",
+                       "topic_makes_sense", "better_topic", "notes"]
+JUDGMENT_COLUMNS = ["topic_makes_sense", "better_topic", "notes"]
+
+
+def allocate(sizes: pd.Series, n: int) -> pd.Series:
+    """Split n sample rows over groups in proportion to their sizes (largest remainder method)."""
+    sizes = sizes[sizes > 0]
+    n = min(n, int(sizes.sum()))
+    if n <= 0 or sizes.empty:
+        return pd.Series(0, index=sizes.index, dtype=int)
+    quota = sizes * n / sizes.sum()
+    base = quota.astype(int)
+    rest = (quota - base).sort_values(ascending=False, kind="stable")
+    base.loc[rest.index[: n - int(base.sum())]] += 1
+    return base.clip(upper=sizes).astype(int)
+
+
+def topic_sheet(df: pd.DataFrame, per_brand: int = 20, split: str | None = "test", seed: int = 42) -> pd.DataFrame:
+    """Manual-check sheet: `per_brand` mentions per airline, spread over the airline's topics in
+    proportion to their size (outliers left out), keyed by (brand, id).
+
+    Rows come from `split` (default: test, so the check is on mentions the model was not fitted on)
+    and skip texts already seen in an earlier split. An id filed under two airlines is used once.
+    `df` needs brand, id, split, topic, topic_label, topic_words, text_clean.
+    """
     d = df[df["topic"] != -1]
-    s = d.sample(frac=1, random_state=seed).groupby("topic").head(per_topic).sort_values("topic", kind="stable")
-    s = s.assign(text=s["text_clean"].str.slice(0, 600), fits_topic="", comment="")
-    return s[["id", "topic", "topic_label", "topic_words", "text", "fits_topic", "comment"]].reset_index(drop=True)
+    if split:
+        d = d[d["split"] == split]
+    if "text_in_earlier_split" in d:
+        d = d[~d["text_in_earlier_split"].astype(bool)]
+    used: set = set()
+    parts = []
+    for brand in pd.unique(d["brand"]):
+        g = d[(d["brand"] == brand) & ~d["id"].isin(used)].drop_duplicates("id")
+        for topic, k in allocate(g["topic"].value_counts(), per_brand).items():
+            if k:
+                parts.append(g[g["topic"] == topic].sample(k, random_state=seed))
+        used |= set(pd.concat(parts)["id"]) if parts else set()
+    if not parts:
+        return pd.DataFrame(columns=TOPIC_SHEET_COLUMNS)
+    s = pd.concat(parts).sort_values(["brand", "topic", "id"], kind="stable")
+    s = s.assign(text=s["text_clean"].fillna("").str.slice(0, 600), top_words=s["topic_words"],
+                 **{c: "" for c in JUDGMENT_COLUMNS})
+    return s[TOPIC_SHEET_COLUMNS].reset_index(drop=True)
 
 
-def score_topic_sheet(sheet: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
-    v = sheet["fits_topic"].astype(str).str.strip().str.lower()
-    s = sheet.assign(_fit=v.map(lambda x: 1 if x in YES else 0 if x in NO else None)).dropna(subset=["_fit"])
+def _yes_no(v) -> float | None:
+    x = str(v).strip().lower()
+    return 1.0 if x in YES else 0.0 if x in NO else None
+
+
+def score_topic_sheet(sheet: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
+    """Share of sensible topic assignments (`topic_makes_sense` yes/no; blanks are not counted).
+    Returns (overall summary, per-brand table, per-topic table)."""
+    s = sheet.assign(_ok=sheet["topic_makes_sense"].map(_yes_no)).dropna(subset=["_ok"])
     if s.empty:
-        return {"labelled": 0}, pd.DataFrame()
-    per = s.groupby(["topic", "topic_label"])["_fit"].agg(labelled="size", fits="sum").reset_index()
-    per["precision_%"] = (100 * per["fits"] / per["labelled"]).round(1)
-    summary = {"labelled": int(len(s)), "fits": int(s["_fit"].sum()),
-               "precision_%": round(100 * s["_fit"].mean(), 1),
-               "topics_at_least_80%": int((per["precision_%"] >= 80).sum()), "topics": int(len(per))}
-    return summary, per
+        return {"labelled": 0, "rows": int(len(sheet))}, pd.DataFrame(), pd.DataFrame()
+
+    def table(keys):
+        t = s.groupby(keys)["_ok"].agg(labelled="size", sensible="sum").reset_index()
+        t["sensible"] = t["sensible"].astype(int)
+        t["sensible_%"] = (100 * t["sensible"] / t["labelled"]).round(1)
+        return t
+
+    better = s["better_topic"].fillna("").astype(str).str.strip() if "better_topic" in s else pd.Series(dtype=str)
+    summary = {"rows": int(len(sheet)), "labelled": int(len(s)), "sensible": int(s["_ok"].sum()),
+               "sensible_%": round(100 * float(s["_ok"].mean()), 1),
+               "better_topic_given": int((better != "").sum())}
+    return summary, table(["brand"]), table(["topic", "topic_label"])
 
 
 # ---------- NER ----------

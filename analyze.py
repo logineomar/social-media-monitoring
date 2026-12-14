@@ -10,16 +10,19 @@ data/processed/brand_metrics.csv (share of voice), and writes:
     reports/analysis/figures/*.png            charts for the report and slides
     reports/analysis/html/*.html              interactive BERTopic charts
     reports/analysis/validation/*.csv         sheets for the manual topic check and the NER test set
+    reports/analysis/embeddings.npy           cached embeddings (one per id), reused while the texts are unchanged
 
 Every audience table has a `brand` column; charts are made per brand (<name>_<brand>.png).
 Topics, keywords and NER use one shared model for all three airlines, without creator
-comments and low-content comments, with `brand` kept as a column.
+comments and low-content comments, with `brand` kept as a column. BERTopic and LDA are
+fitted on part 1's train split; val chooses LDA's k; coherence is reported on test.
 
 Usage:
     python analyze.py --audience-only  # audience tables + share of voice only (fast, no models)
-    python analyze.py                  # everything (first run downloads ~1.5 GB of models)
-    python analyze.py --skip-ner       # faster: no NER
+    python analyze.py                  # everything (first run downloads ~1.5 GB of models; use a GPU)
+    python analyze.py --skip-ner       # no NER (the Kaggle run: kaggle/run_analysis.ipynb)
     python analyze.py --skip-lda       # no LDA baseline
+    python analyze.py --repro-check    # fit BERTopic twice and compare the assignments
     python analyze.py --refresh        # recompute cached embeddings and NER output
 """
 from __future__ import annotations
@@ -124,6 +127,8 @@ def main() -> None:
     ap.add_argument("--skip-ner", action="store_true")
     ap.add_argument("--skip-lda", action="store_true")
     ap.add_argument("--refresh", action="store_true", help="recompute cached embeddings and NER")
+    ap.add_argument("--repro-check", action="store_true",
+                    help="fit BERTopic a second time on the same data and report how far the topics agree")
     ap.add_argument("--new-sheets", action="store_true",
                     help="overwrite the validation sheets (they are never overwritten otherwise)")
     args = ap.parse_args()
@@ -139,8 +144,6 @@ def main() -> None:
     tables, figs, html, val = (out / d for d in ("tables", "figures", "html", "validation"))
     for d in (tables, figs, html, val):
         d.mkdir(parents=True, exist_ok=True)
-    cache = ROOT / ".cache"
-    cache.mkdir(exist_ok=True)
 
     df = load_mentions(args.input)
     log(f"Loaded {len(df)} mentions", t0)
@@ -177,100 +180,179 @@ def main() -> None:
 
     # ------------------------------------------------------------------ topics
     from smm.analysis import topics as tp
-    from smm.analysis.coherence import coherence, topic_diversity
+    from smm.analysis.data import SPLITS
+    from smm.preprocessing import normalize_text
 
+    if df["split"].isna().any():
+        raise SystemExit(f"{int(df['split'].isna().sum())} topic rows have no train/val/test `split`; "
+                         "re-run part 1 (preprocess.py) so mentions.jsonl has the split column.")
     stop = tp.topic_stopwords(cfg)
-    texts = tp.topic_texts(df, stop)
-    embedder = tp.load_embedder(acfg["embedding_model"])
-    emb_path = cache / "embeddings.npy"
-    ids_path = cache / "embeddings_ids.json"
-    row_keys = (df["brand"] + "|" + df["id"]).tolist()  # id alone is not unique across brands
-    if (not args.refresh and emb_path.exists() and ids_path.exists()
-            and json.loads(ids_path.read_text()) == row_keys):
-        embeddings = np.load(emb_path)
-    else:
-        embeddings = tp.embed(embedder, df["text_clean"].fillna("").tolist())
-        np.save(emb_path, embeddings)
-        ids_path.write_text(json.dumps(row_keys))
-    log("Embeddings ready", t0)
+    names = tp.brand_words(cfg)
+    # One document per id: an id filed under two airlines is embedded, fitted and scored once,
+    # and `pos` copies each document's results back to its (brand, id) rows.
+    u, pos = tp.unique_docs(df)
+    u_texts = tp.topic_texts(u, stop)
+    u_split = u["split"].to_numpy()
+    train_idx = np.flatnonzero(u_split == "train")
+    ref = {s: [u_texts[i] for i in np.flatnonzero(tp.reference_mask(u, s))] for s in SPLITS}
+    metrics["split"] = {
+        "rows": df["split"].value_counts().to_dict(), "documents": u["split"].value_counts().to_dict(),
+        "ids_under_two_brands": int((df.groupby("id")["brand"].nunique() > 1).sum()),
+        "text_in_earlier_split_left_out": int(u["text_in_earlier_split"].sum()),
+        "scored_documents": {s: len(v) for s, v in ref.items()}}
 
-    model, raw_topics, topics = tp.fit_bertopic(texts, embeddings, embedder,
-                                                min_topic_size=acfg.get("min_topic_size", 15), seed=seed)
-    df["topic"] = topics
-    df["topic_label"] = [tp.topic_label(model, t) for t in topics]
-    df["topic_words"] = [", ".join(tp.topic_words(model, t)) if t != -1 else "" for t in topics]
-    ttable = tp.topic_table(model, df, topics)
+    embedder = tp.load_embedder(acfg["embedding_model"])
+    log(f"Embedding model on {embedder.device}", t0)
+    u_clean = u["text_clean"].fillna("").tolist()
+    emb_path, key_path = out / "embeddings.npy", out / "embeddings_key.json"
+    key = tp.embedding_key(acfg["embedding_model"], u["id"].tolist(), u_clean)
+    old_key = json.loads(key_path.read_text(encoding="utf-8")).get("key") if key_path.exists() else None
+    if not args.refresh and emb_path.exists() and old_key == key:
+        embeddings = np.load(emb_path)
+        log("Embeddings loaded from cache (texts unchanged)", t0)
+    else:
+        embeddings = tp.embed(embedder, u_clean)
+        np.save(emb_path, embeddings)
+        key_path.write_text(json.dumps({"key": key, "model": acfg["embedding_model"], "documents": len(u)}),
+                            encoding="utf-8")
+        log(f"Embeddings computed for {len(u)} documents", t0)
+
+    mts, thr = acfg.get("min_topic_size", 15), acfg.get("outlier_threshold", 0.35)
+    model, u_raw, u_topics = tp.fit_on_train(u_texts, embeddings, u_split, embedder, min_topic_size=mts,
+                                             seed=seed, outlier_threshold=thr)
+    u_raw, u_topics = np.asarray(u_raw), np.asarray(u_topics)
+    real = sorted(t for t in model.get_topics() if t != -1)
+    labels = {t: tp.topic_label(model, t) for t in [-1] + real}
+    words_of = {t: ", ".join(tp.topic_words(model, t)) if t != -1 else "" for t in [-1] + real}
+    df["topic"] = u_topics[pos]
+    df["topic_label"] = df["topic"].map(labels)
+    df["topic_words"] = df["topic"].map(words_of)
+    ttable = tp.topic_table(model, df, df["topic"].tolist())
     ttable.to_csv(tables / "topics.csv", index=False, encoding="utf-8-sig")
-    real = [t for t in sorted(set(topics)) if t != -1]
+    flags = tp.topic_flags(ttable)
+    flags.to_csv(tables / "topic_flags.csv", index=False, encoding="utf-8-sig")
+
+    # Held-out evaluation: the topic words come from the train documents only; coherence is
+    # computed on the test documents (texts already seen in an earlier split left out).
     bt_words = [tp.topic_words(model, t) for t in real]
-    bt_cv, bt_cv_per = coherence(bt_words, texts, "c_v")
-    bt_npmi, _ = coherence(bt_words, texts, "c_npmi")
+    bt_test, bt_val, bt_train = (tp.score_topics(bt_words, ref[s]) for s in ("test", "val", "train"))
+    outliers = {s: {"documents": int((u_split == s).sum()),
+                    "before_reduction_%": round(100 * float(np.mean(u_raw[u_split == s] == -1)), 1),
+                    "after_reduction_%": round(100 * float(np.mean(u_topics[u_split == s] == -1)), 1)}
+                for s in SPLITS if (u_split == s).any()}
     metrics["bertopic"] = {
-        "topics": len(real), "c_v": bt_cv, "c_npmi": bt_npmi, "diversity": topic_diversity(bt_words),
-        "outliers_before_reduction_%": round(100 * float(np.mean(np.array(raw_topics) == -1)), 1),
-        "outliers_after_reduction_%": round(100 * float(np.mean(np.array(topics) == -1)), 1),
-        "c_v_per_topic": dict(zip(map(str, real), bt_cv_per)),
+        "topics": len(real), "fitted_on": "train", "min_topic_size": mts, "outlier_threshold": thr,
+        "c_v_test": bt_test["c_v"], "c_npmi_test": bt_test["c_npmi"], "diversity": bt_test["diversity"],
+        "c_v_val": bt_val["c_v"], "c_v_train": bt_train["c_v"], "c_npmi_train": bt_train["c_npmi"],
+        "outliers_by_split": outliers,
+        "outliers_all_rows_%": round(100 * float(np.mean(df["topic"] == -1)), 1),
+        "c_v_per_topic_test": dict(zip(map(str, real), bt_test["c_v_per_topic"])),
+        "flagged_topics": flags.to_dict(orient="records"),
     }
-    log(f"BERTopic: {len(real)} topics, c_v={bt_cv}", t0)
+    log(f"BERTopic: {len(real)} topics, test c_v={bt_test['c_v']}, NPMI={bt_test['c_npmi']}", t0)
+
+    if args.repro_check:  # refit on the same train documents; the assignments should not change
+        _, raw2, top2 = tp.fit_bertopic([u_texts[i] for i in train_idx], embeddings[train_idx], embedder,
+                                        min_topic_size=mts, seed=seed, outlier_threshold=thr)
+        metrics["reproducibility"] = {"clusters": tp.reproducibility(u_raw[train_idx], raw2),
+                                      "after_outlier_reduction": tp.reproducibility(u_topics[train_idx], top2)}
+        log(f"Reproducibility: {metrics['reproducibility']}", t0)
+
     biggest = ttable[ttable.topic != -1].sort_values("size", ascending=False).head(15)
     charts.hbar(biggest.set_index("label")["size"], f"The 15 largest of {len(real)} topics (BERTopic)",
                 "Mentions", figs / "topic_sizes.png")
-    for name, fn in [("topics_map", lambda: model.visualize_topics()),
-                     ("topic_words", lambda: model.visualize_barchart(top_n_topics=len(real), n_words=8)),
-                     ("topic_hierarchy", lambda: model.visualize_hierarchy()),
+    tr_docs = u["text_clean"].fillna("").str.slice(0, 120).iloc[train_idx].tolist()
+    for name, fn in [("topics_map", lambda: model.visualize_topics(custom_labels=True)),
+                     ("topic_words", lambda: model.visualize_barchart(top_n_topics=len(real), n_words=8,
+                                                                      custom_labels=True)),
+                     ("topic_hierarchy", lambda: model.visualize_hierarchy(custom_labels=True)),
                      ("documents_map", lambda: model.visualize_documents(
-                         df["text_clean"].str.slice(0, 120).tolist(), embeddings=embeddings))]:
+                         tr_docs, embeddings=embeddings[train_idx], custom_labels=True))]:
         try:
             fn().write_html(html / f"{name}.html")
         except Exception as e:  # small topic counts can break some BERTopic plots
             print(f"  (skipped {name}: {e})")
 
+    # ------------------------------------------------------------------ topic share per airline
+    share = tp.topic_share(df)
+    share.to_csv(tables / "topic_share_by_brand.csv", index=False, encoding="utf-8-sig")
+    tp.share_matrix(share).to_csv(tables / "topic_share_matrix.csv", encoding="utf-8-sig")
+    charts.topic_share_heatmap(tp.share_matrix(share, top=30),
+                               "Share of each airline's mentions per topic (%, 30 largest topics)",
+                               figs / "topic_share_heatmap.png")
+    distinct = tp.distinctive_topics(share, min_rows=acfg.get("distinctive_min_rows", 20))
+    distinct.to_csv(tables / "distinctive_topics.csv", index=False, encoding="utf-8-sig")
+    out_share = share[share["topic"] == -1].set_index("brand")["share_%"].to_dict()
+    # Sanity check (not forced): is there a topic about Etihad's Manchester City / Premier League ties?
+    city_words = {normalize_text(w) for w in acfg.get("sanity_check_topic_words", [])}
+    city = []
+    for t in tp.topics_matching(ttable, city_words):
+        g = share[share["topic"] == t]
+        rows = g.set_index("brand")["rows"]
+        city.append({"topic": t, "label": labels[t], "rows": int(rows.sum()),
+                     "rows_by_brand": {k: int(v) for k, v in rows.items()},
+                     "etihad_%_of_topic": round(100 * float(rows.get("Etihad", 0)) / max(int(rows.sum()), 1), 1)})
+    metrics["topic_share"] = {"outliers_%_by_brand": out_share, "distinctive": distinct.to_dict(orient="records"),
+                              "sanity_check_man_city": city}
+    log("Topic share per airline done", t0)
+
+    # ------------------------------------------------------------------ LDA baseline
     if not args.skip_lda:
         lo, hi = acfg.get("lda_topic_range", [5, 20])
-        ks = list(range(lo, hi + 1, 3))
-        sweep = tp.fit_lda_sweep(texts, ks, seed=seed)
-        lda_rows = []
-        for k, lda, _ in sweep:
-            words = tp.lda_topic_words(lda)
-            cv, _ = coherence(words, texts, "c_v")
-            npmi, _ = coherence(words, texts, "c_npmi")
-            lda_rows.append({"k": k, "c_v": cv, "c_npmi": npmi, "diversity": topic_diversity(words)})
-        lda_df = pd.DataFrame(lda_rows)
-        lda_df.to_csv(tables / "lda_sweep.csv", index=False)
-        best = lda_df.sort_values("c_v", ascending=False).iloc[0]
-        best_lda = next(m for k, m, _ in sweep if k == best.k)
-        pd.DataFrame({"topic": range(best_lda.num_topics),
-                      "words": [", ".join(w) for w in tp.lda_topic_words(best_lda)]}).to_csv(
+        ks = list(range(lo, hi + 1, acfg.get("lda_topic_step", 3)))
+        sweep, best_k, lda = tp.select_lda([u_texts[i] for i in train_idx], ref["val"], ks, seed=seed)
+        pd.DataFrame(sweep).to_csv(tables / "lda_sweep.csv", index=False)
+        lw = tp.lda_topic_words(lda)
+        lda_test, lda_train = tp.score_topics(lw, ref["test"]), tp.score_topics(lw, ref["train"])
+        pd.DataFrame({"topic": range(lda.num_topics), "words": [", ".join(w) for w in lw]}).to_csv(
             tables / "lda_best_topics.csv", index=False, encoding="utf-8-sig")
-        metrics["lda"] = {"sweep": lda_rows, "best_k": int(best.k), "c_v": float(best.c_v),
-                          "c_npmi": float(best.c_npmi), "diversity": float(best.diversity)}
-        charts.coherence_sweep(ks, lda_df["c_v"].tolist(), bt_cv, figs / "coherence_bertopic_vs_lda.png")
-        log(f"LDA sweep done, best k={int(best.k)} c_v={best.c_v}", t0)
-
-    # Train/test split: refit both models on 80% of the mentions, score them on the unseen 20%.
-    # The topics used in the rest of the report come from the model fitted on all mentions.
-    train, test = tp.split_indices(df, acfg.get("test_size", 0.2), seed)
-    lo, hi = acfg.get("lda_topic_range", [5, 20])
-    metrics["held_out"] = tp.held_out_evaluation(
-        texts, embeddings, embedder, train, test, min_topic_size=acfg.get("min_topic_size", 15), seed=seed,
-        lda_ks=None if args.skip_lda else list(range(lo, hi + 1, 3)))
-    log(f"Held-out evaluation done: {metrics['held_out']}", t0)
+        metrics["lda"] = {"sweep": sweep, "best_k": int(best_k), "chosen_by": "c_v on val",
+                          "c_v_test": lda_test["c_v"], "c_npmi_test": lda_test["c_npmi"],
+                          "diversity": lda_test["diversity"], "c_v_train": lda_train["c_v"],
+                          "c_npmi_train": lda_train["c_npmi"]}
+        charts.coherence_sweep(ks, [r["c_v_val"] for r in sweep], bt_val["c_v"],
+                               figs / "coherence_bertopic_vs_lda.png",
+                               ylabel="Coherence c_v on val (higher is better)")
+        log(f"LDA: best k={best_k} by val c_v; test c_v={lda_test['c_v']}", t0)
+    b = metrics["bertopic"]
+    comparison = [{"model": "BERTopic", "topics": b["topics"], "c_v_test": b["c_v_test"],
+                   "c_npmi_test": b["c_npmi_test"], "diversity": b["diversity"], "c_v_train": b["c_v_train"]}]
+    if "lda" in metrics:
+        lm = metrics["lda"]
+        comparison.append({"model": f"LDA (k={lm['best_k']}, chosen on val)", "topics": lm["best_k"],
+                           "c_v_test": lm["c_v_test"], "c_npmi_test": lm["c_npmi_test"],
+                           "diversity": lm["diversity"], "c_v_train": lm["c_v_train"]})
+    comparison = pd.DataFrame(comparison)
+    comparison.to_csv(tables / "model_comparison.csv", index=False)
 
     # ------------------------------------------------------------------ keywords
-    from smm.analysis.keywords import aggregate, extract_keywords
+    from smm.analysis.keywords import aggregate, build_candidates, extract_keywords
 
-    kws = extract_keywords(df["text_norm"].fillna("").tolist(), embedder, stop,
-                           top_n=acfg.get("keywords_top_n", 5))
+    kw_stop = stop | {w for x in acfg.get("keyword_extra_stopwords", []) for w in normalize_text(x).split()}
+    cands = build_candidates(u, names, kw_stop)
+    u_kws = extract_keywords(cands, embeddings, embedder, top_n=acfg.get("keywords_top_n", 5),
+                             diversity=acfg.get("keyword_diversity", 0.5), method=acfg.get("keyword_method", "mmr"))
+    kws = [u_kws[i] for i in pos]  # back to (brand, id) rows
     df["keywords"] = [", ".join(w for w, _ in k) for k in kws]
-    kw_all = aggregate(kws, top=25)
-    kw_lang = aggregate(kws, df["lang"].tolist(), top=15)
-    kw_source = aggregate(kws, df["source"].tolist(), top=15)
-    kw_topic = aggregate(kws, df["topic_label"].tolist(), top=8)
-    for name, t in [("keywords_all", kw_all), ("keywords_by_language", kw_lang),
+    kw_all = aggregate(u_kws, top=25)  # one vote per mention, even if it is filed under two airlines
+    kw_brand = aggregate(kws, df["brand"].tolist(), top=20)
+    kw_lang = aggregate(u_kws, u["lang"].tolist(), top=15)
+    kw_source = aggregate(u_kws, u["source"].tolist(), top=15)
+    kw_topic = aggregate(u_kws, [labels[t] for t in u_topics], top=8)
+    for name, t in [("keywords_all", kw_all), ("keywords_by_brand", kw_brand), ("keywords_by_language", kw_lang),
                     ("keywords_by_source", kw_source), ("keywords_by_topic", kw_topic)]:
         t.to_csv(tables / f"{name}.csv", index=False, encoding="utf-8-sig")
-    charts.hbar(kw_all.set_index("keyword")["score"].head(15), "Top keywords (KeyBERT)",
+    charts.hbar(kw_all.set_index("keyword")["score"].head(15), "Top keywords, all airlines (KeyBERT)",
                 "Summed relevance score across mentions", figs / "top_keywords.png")
+    for brand in brands:
+        kb = kw_brand[kw_brand["group"] == brand]
+        if not kb.empty:
+            charts.hbar(kb.set_index("keyword")["score"].head(15), f"Top keywords: {brand} (KeyBERT)",
+                        "Summed relevance score across mentions", figs / f"top_keywords_{slug(brand)}.png")
+    has_pos = u.get("pos_noun_phrases", pd.Series("", index=u.index)).fillna("").astype(str).str.strip().ne("")
+    metrics["keywords"] = {"method": acfg.get("keyword_method", "mmr"), "diversity": acfg.get("keyword_diversity", 0.5),
+                           "documents_with_pos_noun_phrases_%": round(100 * float(has_pos.mean()), 1),
+                           "documents_without_candidates": int(sum(not c for c in cands))}
     log("Keywords done", t0)
 
     # ------------------------------------------------------------------ NER
@@ -306,33 +388,38 @@ def main() -> None:
         log("NER done", t0)
 
     # ------------------------------------------------------------------ validation sheets
-    from smm.analysis.validation import ner_sample, topic_sample
+    from smm.analysis.validation import TOPIC_SHEET_COLUMNS, ner_sample, topic_sheet
 
-    sheets = {"topic_validation_sheet.csv": lambda: topic_sample(df, acfg.get("topic_validation_per_topic", 5), seed),
-              "ner_validation_sheet.csv": lambda: ner_sample(df, acfg.get("ner_validation_sample", 60), seed)}
-    for name, make in sheets.items():
-        if args.new_sheets or not (val / name).exists():
-            make().to_csv(val / name, index=False, encoding="utf-8-sig")
-            print(f"  wrote {val / name}")
+    topic_path = val / "topic_validation_sheet.csv"
+    old_format = topic_path.exists() and list(pd.read_csv(topic_path, nrows=0).columns) != TOPIC_SHEET_COLUMNS
+    if args.new_sheets or not topic_path.exists() or old_format:  # a filled sheet in the current format is kept
+        topic_sheet(df, acfg.get("validation_per_brand", 20), acfg.get("validation_split", "test"), seed).to_csv(
+            topic_path, index=False, encoding="utf-8-sig")
+        print(f"  wrote {topic_path}")
+    ner_path = val / "ner_validation_sheet.csv"
+    if not args.skip_ner and (args.new_sheets or not ner_path.exists()):
+        ner_sample(df, acfg.get("ner_validation_sample", 60), seed).to_csv(ner_path, index=False, encoding="utf-8-sig")
+        print(f"  wrote {ner_path}")
 
     # ------------------------------------------------------------------ outputs
-    keep = ["brand", "id", "source", "source_type", "kind", "channel", "created_at", "lang", "topic",
+    keep = ["brand", "id", "split", "source", "source_type", "kind", "channel", "created_at", "lang", "topic",
             "topic_label", "keywords"]
     keep += ["entities"] if "entities" in df else []
     df[keep].to_csv(ROOT / "data" / "processed" / "mentions_analysis.csv", index=False, encoding="utf-8-sig")
 
     topic_eng = aud.engagement_by(df, "topic_label", min_count=15)
-    topic_eng = topic_eng[topic_eng.index.get_level_values("topic_label") != "Outliers (no clear topic)"]
+    topic_eng = topic_eng[topic_eng.index.get_level_values("topic_label") != tp.OUTLIER_LABEL]
     topic_eng.to_csv(tables / "engagement_by_topic.csv", encoding="utf-8-sig")
     pd.crosstab([df["brand"], df["channel"]], df["topic_label"]).to_csv(
         tables / "topics_by_channel.csv", encoding="utf-8-sig")
     # Recommendations again, now with each airline's most engaging topic.
-    recs = {b: aud.recommendations(all_rows, b, topic_eng, exclude_first_hours=skip) for b in brands}
+    recs = {b_: aud.recommendations(all_rows, b_, topic_eng, exclude_first_hours=skip) for b_ in brands}
     metrics["audience"]["recommendations"] = recs
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False, default=str),
                                       encoding="utf-8")
 
-    b = metrics["bertopic"]
+    sp = metrics["split"]
+    out_by = b["outliers_by_split"]
     report += [
         "# Audience and topic analysis\n",
         f"Airlines: **{', '.join(brands)}**. {len(all_rows)} cleaned mentions "
@@ -340,53 +427,61 @@ def main() -> None:
         f"{len(df)} go into the topic model (creator and low-content comments left out). "
         "Generated by `python analyze.py`; all times are UTC.\n",
         "## 1. Recommendations: where to put content and ads\n",
-        "\n".join(f"### {b}\n\n" + "\n".join(f"{i}. {r}" for i, r in enumerate(recs[b], 1)) + "\n"
-                  for b in brands),
+        "\n".join(f"### {b_}\n\n" + "\n".join(f"{i}. {r}" for i, r in enumerate(recs[b_], 1)) + "\n"
+                  for b_ in brands),
         "## 2-3. Where and when the audience talks\n",
         "Full tables and per-airline charts: `audience_report.md`.\n",
         *audience_md,
-        "## 4. Topics (BERTopic)\n",
-        f"**{b['topics']} topics**; coherence c_v = **{b['c_v']}**, NPMI = **{b['c_npmi']}**, "
-        f"topic diversity = **{b['diversity']}**. "
-        f"Outliers: {b['outliers_before_reduction_%']}% after clustering, "
-        f"{b['outliers_after_reduction_%']}% after moving close outliers into their nearest topic.\n",
+        "## 4. Topics (one BERTopic model for the three airlines)\n",
+        f"Fitted on part 1's **train** split ({sp['documents'].get('train', 0)} documents; an id filed under two "
+        f"airlines counts once: {sp['ids_under_two_brands']} such ids), then val and test mentions were assigned "
+        f"to its topics. **{b['topics']} topics**. Outliers (no topic) after moving close outliers into their "
+        "nearest topic: " + ", ".join(f"{s} {o['after_reduction_%']}% (before: {o['before_reduction_%']}%)"
+                                      for s, o in out_by.items()) + ".\n",
         md_table(ttable.drop(columns=["keybert_words"])),
         "![](figures/topic_sizes.png)\n",
+    ]
+    if not flags.empty:
+        report += ["Topics to read with care (mostly one language, or mostly one video's comments):\n",
+                   md_table(flags)]
+    report += [
+        "### Topic share per airline\n",
+        "% of each airline's mentions in each topic (all splits). Outliers per airline: "
+        + ", ".join(f"{k} {v}%" for k, v in out_share.items()) + ". Full table: `tables/topic_share_by_brand.csv`.\n",
+        "![](figures/topic_share_heatmap.png)\n",
+        "Most distinctive topics per airline (lift = the airline's share / mean share of the other two):\n",
+        md_table(distinct),
+        "Sanity check, Etihad and Manchester City / Premier League: "
+        + ("; ".join(f"{c['label']} ({c['rows']} rows, {c['etihad_%_of_topic']}% Etihad)" for c in city)
+           if city else "no topic has football words among its top words.") + "\n",
         f"Engagement of audience comments by topic. `popular_%` is the share of comments with "
         f"{aud.POPULAR_LIKES}+ likes; `max_likes` shows when a single viral comment drives the mean:\n",
         md_table(topic_eng.reset_index()),
-        "Interactive charts: `html/topics_map.html`, `html/topic_words.html`, `html/topic_hierarchy.html`, "
-        "`html/documents_map.html`.\n",
+        "Interactive charts (train documents): `html/topics_map.html`, `html/topic_words.html`, "
+        "`html/topic_hierarchy.html`, `html/documents_map.html`.\n",
+        "### Held-out evaluation and comparison with LDA\n",
+        f"Coherence is computed on the **test** split ({sp['scored_documents'].get('test', 0)} documents, texts "
+        "already seen in an earlier split left out), which neither model was fitted on. LDA was fitted on the "
+        "same train tokens for k = " + (", ".join(str(r["k"]) for r in metrics["lda"]["sweep"])
+                                        if "lda" in metrics else "(skipped)")
+        + "; k was chosen by c_v on the **val** split. Diversity = share of unique words among all topics' "
+        "top 10 words.\n",
+        md_table(comparison),
+        "c_v rewards words that appear in similar contexts, NPMI words that appear in the same mention; they "
+        "can disagree. Coherence also ignores whether a topic means something useful, which the manual "
+        "check covers.\n",
     ]
     if "lda" in metrics:
-        lm = metrics["lda"]
-        better = "BERTopic" if b["c_v"] >= lm["c_v"] else "LDA"
-        report += [
-            "### Comparison with LDA\n",
-            md_table(pd.DataFrame([
-                {"model": "BERTopic", "topics": b["topics"], "c_v": b["c_v"], "c_npmi": b["c_npmi"],
-                 "diversity": b["diversity"]},
-                {"model": f"LDA (best k={lm['best_k']})", "topics": lm["best_k"], "c_v": lm["c_v"],
-                 "c_npmi": lm["c_npmi"], "diversity": lm["diversity"]}])),
-            f"Higher c_v: **{better}**; higher NPMI: "
-            f"**{'BERTopic' if b['c_npmi'] >= lm['c_npmi'] else 'LDA'}**. The two measures can disagree: c_v "
-            "rewards words that appear in similar contexts, while NPMI rewards words that appear in the same "
-            "mention. Coherence also ignores what the manual check sees (whether a topic means something "
-            "useful), so read it together with the topic table and the manual check. LDA was trained for k = "
-            f"{', '.join(str(r['k']) for r in lm['sweep'])}; the best k by c_v is shown.\n",
-            "![](figures/coherence_bertopic_vs_lda.png)\n",
-        ]
-    h = metrics["held_out"]
-    rows = [{"model": "BERTopic", **h["bertopic"]}] + ([{"model": "LDA", **h["lda"]}] if "lda" in h else [])
-    report += ["### Train/test evaluation\n",
-               f"Both models were refitted on a training set of {h['train_size']} mentions (80%, stratified by "
-               f"source and language) and scored on {h['test_size']} test mentions they had not seen. "
-               "Coherence on the test set checks that the topic words also go together in new mentions. "
-               "LDA's number of topics was chosen using the training set only.\n",
-               md_table(pd.DataFrame(rows).fillna("")),
-               f"{h['bertopic']['test_outliers_%']}% of test mentions could not be placed in any BERTopic topic.\n"]
-    report += ["## 5. Keywords (KeyBERT)\n", md_table(kw_all.drop(columns=["group"]).head(20)),
-               "![](figures/top_keywords.png)\n",
+        report.append("![](figures/coherence_bertopic_vs_lda.png)\n")
+    if "reproducibility" in metrics:
+        r_ = metrics["reproducibility"]["after_outlier_reduction"]
+        report.append(f"Reproducibility: a second fit with the same seed gives {r_['identical_%']}% identical "
+                      f"topic assignments (adjusted Rand index {r_['adjusted_rand_index']}).\n")
+    report += ["## 5. Keywords (KeyBERT, MMR)\n",
+               "Candidates are part 1's noun phrases and nouns (English) or words and word pairs (Arabic), with "
+               "all airline names removed.\n",
+               md_table(kw_all.drop(columns=["group"]).head(20)), "![](figures/top_keywords.png)\n",
+               "Per airline:\n", md_table(kw_brand.groupby("group").head(10)),
                "By language:\n", md_table(kw_lang.groupby("group").head(8))]
     if ents_table is not None:
         report += ["## 6. Named entities\n",
@@ -394,8 +489,8 @@ def main() -> None:
                    "(the brand name itself is excluded from the counts below).\n",
                    md_table(ents_table, 60), "![](figures/top_entities.png)\n"]
     report += ["## 7. Evaluation\n",
-               "Coherence and diversity are above. The manual checks are scored by `python evaluate.py` "
-               "once the sheets in `validation/` are filled in; see `evaluation.md`.\n"]
+               "Coherence and diversity are above. The manual topic check (`validation/topic_validation_sheet.csv`, "
+               "20 test mentions per airline) is scored by `python evaluate.py`; see `evaluation.md`.\n"]
     (out / "analysis_report.md").write_text("\n".join(report), encoding="utf-8")
     log(f"Done. Report: {out / 'analysis_report.md'}", t0)
 

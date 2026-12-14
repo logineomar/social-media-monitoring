@@ -1,7 +1,9 @@
 """Score the manual checks of the topic model and NER (run after analyze.py).
 
-1. Open reports/analysis/validation/topic_validation_sheet.csv and write y or n in
-   `fits_topic` for each row: does the mention belong to the topic in `topic_label`?
+1. Open reports/analysis/validation/topic_validation_sheet.csv (20 test mentions per airline,
+   keyed by brand + id). For each row write yes or no in `topic_makes_sense`: does the mention
+   belong to the topic in `topic_label` / `top_words`? If not, you can write a `better_topic`
+   (an existing label or your own words) and `notes`. Rows left blank are not counted.
 2. Open reports/analysis/validation/ner_validation_sheet.csv and write every entity
    in the text into `gold_entities`, as   Dubai | LOC ; Sam Chui | PER ; A380 | PRODUCT
    (types: PER, ORG, LOC, PRODUCT). Write  -  if the text has no entities.
@@ -21,6 +23,33 @@ from smm.analysis.validation import confusion_from_sheet, score_ner_sheet, score
 from smm.config import ROOT
 
 
+def coherence_section(m: dict) -> list[str]:
+    b = m["bertopic"]
+    lines = ["## Topic coherence on the test split (automatic)\n",
+             "Both models were fitted on the train split; LDA's k was chosen on val.\n",
+             "| Model | Topics | c_v (test) | NPMI (test) | Diversity | c_v (train) |\n|---|---|---|---|---|---|",
+             f"| BERTopic | {b['topics']} | {b['c_v_test']} | {b['c_npmi_test']} | {b['diversity']} | {b['c_v_train']} |"]
+    if "lda" in m:
+        lm = m["lda"]
+        lines.append(f"| LDA (k={lm['best_k']}) | {lm['best_k']} | {lm['c_v_test']} | {lm['c_npmi_test']} | "
+                     f"{lm['diversity']} | {lm['c_v_train']} |")
+    return lines + [""]
+
+
+def topic_section(sheet: pd.DataFrame) -> list[str]:
+    lines = ["## Manual check of topic assignments\n"]
+    if "topic_makes_sense" not in sheet:
+        return lines + ["The sheet is in an old format: run `python analyze.py --new-sheets` to regenerate it.\n"]
+    summary, per_brand, per_topic = score_topic_sheet(sheet)
+    if not summary["labelled"]:
+        return lines + [f"Not labelled yet: fill in `topic_makes_sense` (yes/no) for the {summary['rows']} rows.\n"]
+    return lines + [
+        f"{summary['sensible']} of {summary['labelled']} judged mentions (of {summary['rows']} in the sheet) sit in a "
+        f"topic that makes sense: **{summary['sensible_%']}%**. A better topic was suggested for "
+        f"{summary['better_topic_given']}.\n",
+        "Per airline:\n", md_table(per_brand), "Per topic:\n", md_table(per_topic), ""]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default=str(ROOT / "reports" / "analysis"))
@@ -31,26 +60,14 @@ def main() -> None:
     metrics_path = d / "metrics.json"
     if metrics_path.exists():
         m = json.loads(metrics_path.read_text(encoding="utf-8"))
-        b = m["bertopic"]
-        lines += ["## Topic coherence (automatic)\n",
-                  "| Model | Topics | c_v | NPMI | Diversity |\n|---|---|---|---|---|",
-                  f"| BERTopic | {b['topics']} | {b['c_v']} | {b['c_npmi']} | {b['diversity']} |"]
-        if "lda" in m:
-            lm = m["lda"]
-            lines.append(f"| LDA (k={lm['best_k']}) | {lm['best_k']} | {lm['c_v']} | {lm['c_npmi']} | {lm['diversity']} |")
-        lines.append("")
+        if "c_v_test" in m.get("bertopic", {}):
+            lines += coherence_section(m)
+        else:
+            lines.append("metrics.json is from an older analyze.py run: re-run analyze.py.\n")
 
     sheet = d / "validation" / "topic_validation_sheet.csv"
     if sheet.exists():
-        summary, per = score_topic_sheet(pd.read_csv(sheet, dtype=str).fillna(""))
-        lines.append("## Manual check of topics\n")
-        if summary["labelled"]:
-            lines += [f"{summary['fits']} of {summary['labelled']} sampled mentions fit their topic "
-                      f"(**{summary['precision_%']}%**). {summary['topics_at_least_80%']} of "
-                      f"{summary['topics']} topics reach 80% or more.\n",
-                      md_table(per), ""]
-        else:
-            lines.append("Not labelled yet: fill in `fits_topic` (y/n).\n")
+        lines += topic_section(pd.read_csv(sheet, dtype=str, keep_default_na=False))
 
     sheet, preds = d / "validation" / "ner_validation_sheet.csv", d / "ner_predictions.csv"
     if sheet.exists() and preds.exists():
@@ -58,15 +75,14 @@ def main() -> None:
         n = int((s["gold_entities"].str.strip() != "").sum())
         lines.append("## NER against the hand-labelled test set\n")
         if n:
-            scores = score_ner_sheet(s, pd.read_csv(preds, dtype=str).fillna(""))
+            p = pd.read_csv(preds, dtype=str).fillna("")
+            scores = score_ner_sheet(s, p)
             lines += [f"{n} hand-labelled mentions. Exact match on (entity, type).\n",
                       "| Type | Precision | Recall | F1 | TP | FP | FN |\n|---|---|---|---|---|---|---|"]
             lines += [f"| {r.type} | {r.precision} | {r.recall} | {r.f1} | {r.tp} | {r.fp} | {r.fn} |"
                       for r in scores.itertuples()]
-            cm = confusion_from_sheet(s, pd.read_csv(preds, dtype=str).fillna(""))
-            lines += ["", "Confusion matrix of entity types (rows: true type, columns: predicted type):
-",
-                      md_table(cm.reset_index())]
+            lines += ["", "Confusion matrix of entity types (rows: true type, columns: predicted type):\n",
+                      md_table(confusion_from_sheet(s, p).reset_index())]
         else:
             lines.append("Not labelled yet: fill in `gold_entities`.\n")
 
