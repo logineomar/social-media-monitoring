@@ -118,6 +118,32 @@ def entity_key(word: str) -> str:
     return k[4:] if k.startswith("the ") else k
 
 
+def own_brand_names(brand_cfgs: list[dict], official_channels: dict[str, str]) -> dict[str, tuple[set, tuple]]:
+    """Per brand: (exact names, name prefixes) that refer to the airline itself.
+
+    Exact names: its brand stopwords ("qatar", "الاتحاد") and relevance phrases ("طيران الإمارات").
+    Prefixes: the brand and its official channel name, so "Emirates Airlines" and "Etihad Airways"
+    are caught too. Keys are normalized like entity_key().
+    """
+    out = {}
+    for b in brand_cfgs:
+        names = {*(b.get("brand_stopwords") or []), *((b.get("relevance") or {}).get("must_contain_any") or [])}
+        prefixes = (b["brand"], official_channels.get(b["brand"], b["brand"]))
+        out[b["brand"]] = ({entity_key(n) for n in names}, tuple(entity_key(p) for p in prefixes))
+    return out
+
+
+def drop_own_brand(ents: list[list[tuple[str, str]]], row_brands: list[str],
+                   names: dict[str, tuple[set, tuple]]) -> list[list[tuple[str, str]]]:
+    """Remove each row's OWN airline from its entities (it is in nearly every mention), but keep
+    the other airlines: "Qatar Airways" in an Emirates comment is a competitor mention."""
+    out = []
+    for doc, brand in zip(ents, row_brands):
+        exact, prefixes = names.get(brand, (set(), ()))
+        out.append([(w, t) for w, t in doc if not is_excluded(entity_key(w), exact, prefixes)])
+    return out
+
+
 def is_excluded(key: str, exclude: set[str], exclude_prefixes: tuple[str, ...]) -> bool:
     return key in exclude or key.startswith(exclude_prefixes)
 

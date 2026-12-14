@@ -1,7 +1,9 @@
 """Audience and topic analysis of the cleaned mentions (part 2, owner: MT).
 
-Reads data/processed/mentions.jsonl and writes:
-    data/processed/mentions_analysis.csv      id + topic, keywords and entities per mention (join on id)
+Reads data/processed/mentions.jsonl (3 airlines: Emirates, Qatar Airways, Etihad) and
+data/processed/brand_metrics.csv (share of voice), and writes:
+    data/processed/mentions_analysis.csv      brand + id + topic, keywords and entities (join on brand, id)
+    reports/analysis/audience_report.md       audience part: per brand, share of voice, cross-brand
     reports/analysis/analysis_report.md       results, audience insights and recommendations
     reports/analysis/metrics.json             coherence, diversity and other numbers
     reports/analysis/tables/*.csv             every table in the report
@@ -9,7 +11,12 @@ Reads data/processed/mentions.jsonl and writes:
     reports/analysis/html/*.html              interactive BERTopic charts
     reports/analysis/validation/*.csv         sheets for the manual topic check and the NER test set
 
+Every audience table has a `brand` column; charts are made per brand (<name>_<brand>.png).
+Topics, keywords and NER use one shared model for all three airlines, without creator
+comments and low-content comments, with `brand` kept as a column.
+
 Usage:
+    python analyze.py --audience-only  # audience tables + share of voice only (fast, no models)
     python analyze.py                  # everything (first run downloads ~1.5 GB of models)
     python analyze.py --skip-ner       # faster: no NER
     python analyze.py --skip-lda       # no LDA baseline
@@ -30,11 +37,80 @@ from smm.analysis import audience as aud
 from smm.analysis import charts
 from smm.analysis.data import load_mentions
 from smm.analysis.markdown import md_table
-from smm.config import ROOT, load_config
+from smm.config import ROOT, brand_configs, load_config
 
 
 def log(msg: str, t0: float) -> None:
     print(f"[{time.time() - t0:6.0f}s] {msg}", flush=True)
+
+
+def slug(brand: str) -> str:
+    return brand.lower().replace(" ", "_")
+
+
+def audience_part(df: pd.DataFrame, brands: list[str], bm: pd.DataFrame | None, tables: Path, figs: Path,
+                  skip: int) -> tuple[list[str], dict]:
+    """Audience tables (brand column), per-brand charts, share of voice and recommendations.
+    Returns the Markdown section for the reports and the numbers for metrics.json."""
+    overview = aud.brand_overview(df, brands, skip)
+    sov = aud.share_of_voice(bm) if bm is not None else pd.DataFrame()
+    src, channels, videos = aud.by_source(df), aud.by_channel(df, top=20), aud.by_video(df)
+    langs, months = aud.by_language(df), aud.by_month(df).reset_index()
+    hours = aud.per_brand(aud.by_hour, df, brands, exclude_first_hours=skip)
+    weekdays = aud.per_brand(aud.by_weekday, df, brands, exclude_first_hours=skip)
+    matrix = aud.per_brand(aud.weekday_hour_matrix, df, brands, exclude_first_hours=skip)
+    for name, t in [("brand_overview", overview), ("share_of_voice", sov), ("by_source", src),
+                    ("by_channel", channels), ("top_videos", videos), ("by_language", langs),
+                    ("comments_by_hour_utc", hours), ("comments_by_weekday", weekdays),
+                    ("weekday_hour_utc", matrix), ("mentions_by_month", months)]:
+        t.to_csv(tables / f"{name}.csv", index=False, encoding="utf-8-sig")
+
+    md = ["## Overview per airline\n",
+          "Audience = YouTube comments and replies, without those written by the video's own channel. "
+          "Low-content comments (\"wow\", \"nice video\", prayers) count as activity here but are left "
+          f"out of topics and opinions. Timing skips each video's first {skip} h after upload. "
+          "Mention counts are capped samples, not share of voice.\n",
+          md_table(overview)]
+    if not sov.empty:
+        md += ["## Share of voice\n",
+               "From `brand_metrics.csv` (uncapped): views of the relevant videos in each airline's YouTube "
+               "search results, and the number of app ratings, on the latest date with all three airlines "
+               "(latest collection run of that day).\n",
+               md_table(sov.assign(share=(100 * sov["share"]).round(1)).rename(columns={"share": "share_%"}))]
+    md += ["## Cross-airline comparison\n",
+           "\n".join(f"- {line}" for line in aud.cross_brand_summary(overview, sov)) + "\n"]
+
+    recs = {}
+    for b in brands:
+        s = slug(b)
+        bc = channels[channels["brand"] == b]
+        charts.hbar(bc.set_index("channel")["mentions"].head(12), f"Where {b} is discussed",
+                    "Mentions (videos, comments, replies, reviews, articles)", figs / f"top_channels_{s}.png")
+        charts.hour_bars(aud.by_hour(df, skip, brand=b),
+                         f"When the {b} audience comments (excluding each video's first {skip} h)",
+                         figs / f"comments_by_hour_{s}.png", utc_offset=aud.HOME_UTC_OFFSET.get(b, 4))
+        charts.heatmap(aud.weekday_hour_matrix(df, skip, brand=b),
+                       f"{b}: audience comments by weekday and hour (excluding each video's first {skip} h)",
+                       figs / f"weekday_hour_heatmap_{s}.png")
+        bm_ = aud.by_month(df, brand=b).droplevel("brand")
+        series = pd.DataFrame({  # at most 4 lines per chart: comments and replies together
+            "audience comments": bm_.get("comment", 0) + bm_.get("reply", 0),
+            "app reviews": bm_.get("review", 0), "news": bm_.get("news", 0), "videos": bm_.get("video", 0)},
+            index=bm_.index)
+        charts.lines(series.loc[series.index >= "2025-01"], f"{b}: mentions per month", "Mentions",
+                     figs / f"mentions_per_month_{s}.png")
+        recs[b] = aud.recommendations(df, b, exclude_first_hours=skip)
+        md += [f"## {b}\n", "Recommendations:\n",
+               "\n".join(f"{i}. {r}" for i, r in enumerate(recs[b], 1)) + "\n",
+               "Top channels:\n", md_table(bc.drop(columns=["brand"]).head(10)),
+               f"![](figures/top_channels_{s}.png)\n",
+               "Videos whose comment sections hold the most audience talk:\n",
+               md_table(videos[videos["brand"] == b].drop(columns=["brand"])),
+               f"![](figures/comments_by_hour_{s}.png)\n", f"![](figures/weekday_hour_heatmap_{s}.png)\n",
+               f"![](figures/mentions_per_month_{s}.png)\n"]
+    numbers = {"overview": overview.to_dict(orient="records"), "share_of_voice": sov.to_dict(orient="records"),
+               "recommendations": recs}
+    return md, numbers
 
 
 def main() -> None:
@@ -42,6 +118,9 @@ def main() -> None:
     ap.add_argument("--config", default=str(ROOT / "config.json"))
     ap.add_argument("--input", default=str(ROOT / "data" / "processed" / "mentions.jsonl"))
     ap.add_argument("--out", default=str(ROOT / "reports" / "analysis"))
+    ap.add_argument("--audience-only", action="store_true",
+                    help="only the audience tables, share of voice and recommendations (no models)")
+    ap.add_argument("--metrics", default=str(ROOT / "data" / "processed" / "brand_metrics.csv"))
     ap.add_argument("--skip-ner", action="store_true")
     ap.add_argument("--skip-lda", action="store_true")
     ap.add_argument("--refresh", action="store_true", help="recompute cached embeddings and NER")
@@ -69,26 +148,32 @@ def main() -> None:
     report: list[str] = []
 
     # ------------------------------------------------------------------ audience
-    src = aud.by_source(df)
-    channels = aud.by_channel(df, top=20)
-    videos = aud.by_video(df)
-    langs = aud.by_language(df)
+    brands = [b["brand"] for b in brand_configs(cfg)]
+    brands += sorted(set(df["brand"]) - set(brands))
+    bm_path = Path(args.metrics)
+    bm = pd.read_csv(bm_path, encoding="utf-8-sig", keep_default_na=False) if bm_path.exists() else None
     skip = acfg.get("exclude_first_hours_after_upload", 48)  # see smm/analysis/audience.py
-    hours, weekdays = aud.by_hour(df, skip), aud.by_weekday(df, skip)
-    matrix, months = aud.weekday_hour_matrix(df, skip), aud.by_month(df)
-    for name, t in [("by_source", src), ("by_channel", channels), ("top_videos", videos),
-                    ("by_language", langs), ("comments_by_hour_utc", hours), ("comments_by_weekday", weekdays),
-                    ("weekday_hour_utc", matrix), ("mentions_by_month", months)]:
-        t.to_csv(tables / f"{name}.csv", encoding="utf-8-sig")
-    charts.hbar(channels.set_index("channel")["mentions"].head(12), "Where the brand is discussed",
-                "Mentions (videos, comments and articles)", figs / "top_channels.png")
-    charts.hour_bars(hours, f"When the audience comments (excluding each video's first {skip} h)",
-                     figs / "comments_by_hour.png")
-    charts.heatmap(matrix, f"Audience comments by weekday and hour (excluding each video's first {skip} h)",
-                   figs / "weekday_hour_heatmap.png")
-    charts.lines(months.loc[months.index >= "2025-01"], "Mentions per month", "Mentions",
-                 figs / "mentions_per_month.png")
+    audience_md, metrics["audience"] = audience_part(df, brands, bm, tables, figs, skip)
+    (out / "audience_report.md").write_text(
+        "\n".join(["# Audience analysis: Emirates, Qatar Airways and Etihad\n",
+                   f"{len(df)} cleaned mentions ({df['created_at'].min():%Y-%m-%d} to "
+                   f"{df['created_at'].max():%Y-%m-%d}). Generated by `python analyze.py`; times are UTC "
+                   "unless a home-market time is given.\n"] + audience_md), encoding="utf-8")
     log("Audience statistics done", t0)
+    if args.audience_only:
+        (out / "metrics_audience.json").write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+        log(f"Done (audience only). Report: {out / 'audience_report.md'}", t0)
+        return
+
+    # Topics, keywords and NER: one shared model for the three airlines, without creator comments
+    # and low-content comments ("wow", "nice video", prayers); brand stays a column.
+    all_rows = df
+    df = aud.topic_input(all_rows)
+    metrics["topic_input"] = {"rows": len(df), "left_out_creator": int(all_rows["is_creator"].sum()),
+                              "left_out_low_content": int((all_rows["low_content"] & ~all_rows["is_creator"]).sum()),
+                              "by_brand": df["brand"].value_counts().to_dict()}
+    log(f"Topic input: {len(df)} of {len(all_rows)} rows", t0)
 
     # ------------------------------------------------------------------ topics
     from smm.analysis import topics as tp
@@ -99,13 +184,14 @@ def main() -> None:
     embedder = tp.load_embedder(acfg["embedding_model"])
     emb_path = cache / "embeddings.npy"
     ids_path = cache / "embeddings_ids.json"
+    row_keys = (df["brand"] + "|" + df["id"]).tolist()  # id alone is not unique across brands
     if (not args.refresh and emb_path.exists() and ids_path.exists()
-            and json.loads(ids_path.read_text()) == df["id"].tolist()):
+            and json.loads(ids_path.read_text()) == row_keys):
         embeddings = np.load(emb_path)
     else:
         embeddings = tp.embed(embedder, df["text_clean"].fillna("").tolist())
         np.save(emb_path, embeddings)
-        ids_path.write_text(json.dumps(df["id"].tolist()))
+        ids_path.write_text(json.dumps(row_keys))
     log("Embeddings ready", t0)
 
     model, raw_topics, topics = tp.fit_bertopic(texts, embeddings, embedder,
@@ -195,23 +281,24 @@ def main() -> None:
         pred_path = out / "ner_predictions.csv"
         patterns = ner.compile_products(acfg.get("products", {}))
         products = [ner.find_products(t, patterns) for t in df["text_norm"].fillna("")]
-        cached = pd.read_csv(pred_path) if pred_path.exists() and not args.refresh else None
+        cached = pd.read_csv(pred_path, keep_default_na=False) if pred_path.exists() and not args.refresh else None
         if cached is not None and set(cached["id"]) == set(df["id"]) and "model_entities" in cached:
-            m = cached.set_index("id")["model_entities"].to_dict()
+            # Same id under two brands = same text = same entities, so one row per id is enough.
+            m = cached.drop_duplicates("id").set_index("id")["model_entities"].to_dict()
             model_ents = [ner.parse_entities(m[i]) for i in df["id"]]
         else:
             pipe = ner.load_ner(acfg["ner_model"])
             model_ents = ner.run_ner(df["text_clean"].fillna("").tolist(), pipe)
         ents = ner.combine(model_ents, products)
         df["entities"] = [ner.to_string(e) for e in ents]
-        pd.DataFrame({"id": df["id"], "model_entities": [ner.to_string(e) for e in model_ents],
+        pd.DataFrame({"brand": df["brand"], "id": df["id"], "model_entities": [ner.to_string(e) for e in model_ents],
                       "entities": df["entities"]}).to_csv(pred_path, index=False, encoding="utf-8-sig")
-        # The brand itself is in nearly every mention, so it is left out of the counts, as are
-        # religious phrases ("God bless", prayers) that the model tags as people.
-        brand = cfg["brand"]
-        ents_table = ner.top_entities(
-            ents, top=15, exclude={*cfg["preprocessing"].get("brand_stopwords", []), *acfg.get("ner_ignore", [])},
-            exclude_prefixes=(brand, f"fly {brand}", "طيران الإمارات", "الإمارات للطيران"))
+        # Each row's own airline is in nearly every mention, so it is left out of the counts (rival
+        # airlines stay: they are competitor mentions), as are religious phrases ("God bless",
+        # prayers) that the model tags as people.
+        own = ner.own_brand_names(brand_configs(cfg), aud.OFFICIAL_CHANNELS)
+        counted = ner.drop_own_brand(ents, df["brand"].tolist(), own)
+        ents_table = ner.top_entities(counted, top=15, exclude=set(acfg.get("ner_ignore", [])))
         ents_table.to_csv(tables / "top_entities.csv", index=False, encoding="utf-8-sig")
         charts.entity_panels(ents_table, figs / "top_entities.png")
         metrics["ner"] = {"mentions_with_entity_%": round(100 * float(np.mean([bool(e) for e in ents])), 1),
@@ -229,38 +316,35 @@ def main() -> None:
             print(f"  wrote {val / name}")
 
     # ------------------------------------------------------------------ outputs
-    keep = ["id", "source", "kind", "channel", "created_at", "lang", "topic", "topic_label", "keywords"]
+    keep = ["brand", "id", "source", "source_type", "kind", "channel", "created_at", "lang", "topic",
+            "topic_label", "keywords"]
     keep += ["entities"] if "entities" in df else []
     df[keep].to_csv(ROOT / "data" / "processed" / "mentions_analysis.csv", index=False, encoding="utf-8-sig")
 
     topic_eng = aud.engagement_by(df, "topic_label", min_count=15)
-    topic_eng = topic_eng[topic_eng.index != "Outliers (no clear topic)"]
+    topic_eng = topic_eng[topic_eng.index.get_level_values("topic_label") != "Outliers (no clear topic)"]
     topic_eng.to_csv(tables / "engagement_by_topic.csv", encoding="utf-8-sig")
-    topic_by_channel = pd.crosstab(df["channel"], df["topic_label"]).loc[channels["channel"].head(8)]
-    topic_by_channel.to_csv(tables / "topics_by_channel.csv", encoding="utf-8-sig")
-    recs = aud.recommendations(df, topic_eng, exclude_first_hours=skip)
-    metrics["audience"] = {"peak_window_utc": aud.peak_window(hours)[:2],
-                           "busiest_weekday": weekdays.idxmax(),
-                           "comment_share_%": round(100 * float((df["kind"] == "comment").mean()), 1)}
+    pd.crosstab([df["brand"], df["channel"]], df["topic_label"]).to_csv(
+        tables / "topics_by_channel.csv", encoding="utf-8-sig")
+    # Recommendations again, now with each airline's most engaging topic.
+    recs = {b: aud.recommendations(all_rows, b, topic_eng, exclude_first_hours=skip) for b in brands}
+    metrics["audience"]["recommendations"] = recs
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False, default=str),
                                       encoding="utf-8")
 
     b = metrics["bertopic"]
     report += [
         "# Audience and topic analysis\n",
-        f"Brand: **{cfg['brand']}**. {len(df)} cleaned mentions "
-        f"({df['created_at'].min():%Y-%m-%d} to {df['created_at'].max():%Y-%m-%d}). "
+        f"Airlines: **{', '.join(brands)}**. {len(all_rows)} cleaned mentions "
+        f"({all_rows['created_at'].min():%Y-%m-%d} to {all_rows['created_at'].max():%Y-%m-%d}); "
+        f"{len(df)} go into the topic model (creator and low-content comments left out). "
         "Generated by `python analyze.py`; all times are UTC.\n",
         "## 1. Recommendations: where to put content and ads\n",
-        "\n".join(f"{i}. {r}" for i, r in enumerate(recs, 1)) + "\n",
-        "## 2. Where the audience talks\n", md_table(src),
-        "Top channels:\n", md_table(channels.head(12)),
-        "![](figures/top_channels.png)\n",
-        "Videos whose comment sections hold the most discussion:\n", md_table(videos),
-        "Mentions per language:\n", md_table(langs.reset_index()),
-        "## 3. When the audience talks\n",
-        "![](figures/comments_by_hour.png)\n", "![](figures/weekday_hour_heatmap.png)\n",
-        "![](figures/mentions_per_month.png)\n",
+        "\n".join(f"### {b}\n\n" + "\n".join(f"{i}. {r}" for i, r in enumerate(recs[b], 1)) + "\n"
+                  for b in brands),
+        "## 2-3. Where and when the audience talks\n",
+        "Full tables and per-airline charts: `audience_report.md`.\n",
+        *audience_md,
         "## 4. Topics (BERTopic)\n",
         f"**{b['topics']} topics**; coherence c_v = **{b['c_v']}**, NPMI = **{b['c_npmi']}**, "
         f"topic diversity = **{b['diversity']}**. "

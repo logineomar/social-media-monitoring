@@ -22,10 +22,18 @@ from smm.preprocessing.stopwords import ALL as BASE_STOPWORDS
 
 
 def topic_stopwords(cfg: dict) -> set[str]:
-    p = cfg.get("preprocessing", {})
-    a = cfg.get("analysis", {})
+    """Base stopwords + every airline's brand words (English and Arabic) + extra filler words.
+
+    All three airlines go into one shared topic model. Part 1 removes only a row's OWN brand
+    from tokens_nostop, so a Qatar Airways comment can still say "emirates". Removing every
+    brand's words makes topics group mentions by theme (crew, seats, food) rather than by
+    which airline they name.
+    """
+    from smm.config import brand_configs
+
     words = set(BASE_STOPWORDS)
-    for w in p.get("brand_stopwords", []) + a.get("extra_topic_stopwords", []):
+    brand_words = [w for b in brand_configs(cfg) for w in (b.get("brand_stopwords") or [b["brand"]])]
+    for w in brand_words + cfg.get("analysis", {}).get("extra_topic_stopwords", []):
         words.update(normalize_text(w).split())
     return words
 
@@ -109,8 +117,8 @@ def topic_table(model, df: pd.DataFrame, topics: list[int]) -> pd.DataFrame:
             "keybert_words": ", ".join(topic_words(model, tid, "KeyBERT")) if tid != -1 else "",
             "ar_%": round(100 * (g["lang"] == "ar").mean(), 1),
             "news_%": round(100 * (g["source"] != "youtube").mean(), 1),
-            "mean_likes": round(g.loc[g["kind"] == "comment", "engagement"].mean(), 1)
-            if (g["kind"] == "comment").any() else 0.0,
+            "mean_likes": round(g.loc[g["kind"].isin(("comment", "reply")), "engagement"].mean(), 1)
+            if g["kind"].isin(("comment", "reply")).any() else 0.0,
             "top_channel": g["channel"].value_counts().index[0],
         })
     return pd.DataFrame(rows).sort_values(["topic"]).reset_index(drop=True)

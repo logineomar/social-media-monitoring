@@ -90,3 +90,32 @@ smaller size (15) was kept. This is why the manual check is part of the evaluati
 `data/processed/mentions_analysis.csv` has one row per mention (join on `id`):
 topic, topic label, keywords and entities. MI can use it to break sentiment down by
 topic, for example "negative mentions are concentrated in the topic about seats".
+
+## 6. Changes for the three-airline data (Dec 2026)
+
+Part 1 now delivers mentions of **three airlines** (Emirates, Qatar Airways, Etihad) from YouTube
+(videos, comments, **replies**), app stores (reviews) and news. One row per mention per brand, so
+`(brand, id)` is the key: 82 ids appear under two brands (e.g. a story naming two airlines).
+
+| Change | Where | Why |
+|---|---|---|
+| Every audience table has a `brand` column, and every function accepts `brand=`; charts are per airline (`figures/<chart>_<brand>.png`) | `smm/analysis/audience.py`, `analyze.py` | The airlines' audiences must not be pooled |
+| Audience = YouTube **comments and replies**, without **creator comments** (`is_creator`) | `audience_comments()` | Replies are audience talk (4,688 rows); a channel's own comments (chapter lists, "thanks for watching", 1,243 rows) are not |
+| **Low-content** comments ("wow", "nice video", prayers; 3,514 audience rows) count as activity but are left out of topics, keywords, NER and opinion | `include_low_content=False`, `topic_input()` | Part 1's rule: they carry no opinion about the airline |
+| Official channels from a fixed list (`OFFICIAL_CHANNELS`) | `audience.py` | Etihad's channel is "Etihad Airways", not the brand name |
+| Peak hours stated in each airline's home time zone (Dubai and Abu Dhabi UTC+4, Doha UTC+3) | `HOME_UTC_OFFSET` | |
+| **Share of voice** from `brand_metrics.csv`: views of the relevant videos in each airline's YouTube search results (`top_videos_views_relevant`) and app ratings (`ratings_count`) | `share_of_voice()` | Mention counts are capped samples (fixed numbers of videos per search and comments per video), so they cannot compare reach |
+| One shared topic model for the three airlines, `brand` kept as a column | `analyze.py` | Topics can be compared per airline |
+| Topic stopwords include every airline's name (English and Arabic) | `topic_stopwords()` | So topics group by theme (crew, seats), not by which airline is named |
+| NER counts drop each row's **own** airline only; rival airlines stay | `ner.drop_own_brand()` | "Qatar Airways" in an Emirates comment is a competitor mention |
+| `python analyze.py --audience-only` | `analyze.py` | The audience part alone, in seconds, without model downloads |
+
+**Share of voice details.** For each metric the latest date on which all three airlines have a value
+is used. The collector can run several times a day and adds a row per run, so on that date only the
+latest run per (brand, source, search term / country) is kept before summing; shares sum to 1 per
+metric. On 13 Dec 2026: YouTube views Qatar Airways 47.5%, Emirates 46.1%, Etihad 6.4%; app ratings
+Qatar Airways 36.7%, Emirates 34.6%, Etihad 28.7%.
+
+**Not changed yet:** the train/test evaluation of the topic models still uses a random split. It
+should use Part 1's `split` column, which keeps all comments of one video in the same split; this
+belongs to the topic-model step.
