@@ -6,3 +6,19 @@ python-dotenv>=1.0
 pandas>=2.0
 pytest>=8.0
 truststore>=0.9
+
+# Part 2: audience and topic analysis (install torch first, see README)
+sentence-transformers>=3.0
+transformers>=4.40
+sentencepiece>=0.2     # XLM-R tokenizer for NER
+protobuf>=4.0
+bertopic>=0.16
+keybert>=0.8
+gensim>=4.3
+scikit-learn>=1.3
+umap-learn>=0.5
+hdbscan>=0.8.33
+matplotlib>=3.8
+plotly>=5.20
+arabic-reshaper>=3.0
+python-bidi>=0.4

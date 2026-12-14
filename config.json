@@ -75,5 +75,35 @@
         "emirates road"
       ]
     }
+  },
+  "analysis": {
+    "seed": 42,
+    "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "ner_model": "Davlan/xlm-roberta-base-ner-hrl",
+    "min_topic_size": 15,
+    "test_size": 0.2,
+    "exclude_first_hours_after_upload": 48,
+    "lda_topic_range": [5, 20],
+    "keywords_top_n": 5,
+    "topic_validation_per_topic": 5,
+    "ner_validation_sample": 60,
+    "ner_ignore": ["god", "allah", "lord", "jesus", "الله", "محمد", "ربنا"],
+    "extra_topic_stopwords": ["video", "videos", "like", "one", "much", "really", "would", "even", "see", "watch", "watching", "please", "thanks", "thank"],
+    "products": {
+      "Airbus A380": ["a380", "a 380", "airbus 380"],
+      "Airbus A350": ["a350", "a 350", "airbus 350"],
+      "Boeing 777": ["777", "777-300er", "777x", "777اكس", "b777", "boeing 777"],
+      "First Class": ["first class", "الدرجة الأولى", "درجة أولى"],
+      "Business Class": ["business class", "درجة رجال الأعمال", "درجة الأعمال", "بيزنس"],
+      "Premium Economy": ["premium economy", "السياحية الممتازة"],
+      "Economy Class": ["economy class", "economy", "الدرجة السياحية", "درجة سياحية"],
+      "Shower Spa": ["shower spa", "shower"],
+      "Onboard Lounge": ["onboard lounge", "on board lounge", "bar lounge", "onboard bar"],
+      "Airport Lounge": ["lounge", "لاونج", "اللاونج", "صالة كبار الزوار", "صالة رجال الأعمال", "صالة الدرجة الأولى"],
+      "Skywards": ["skywards", "سكاي واردز"],
+      "ICE entertainment": ["ice entertainment", "emirates ice", "inflight entertainment", "in-flight entertainment"],
+      "Chauffeur service": ["chauffeur", "سائق خاص"],
+      "Wi-Fi": ["wi-fi", "wifi"]
+    }
   }
 }
