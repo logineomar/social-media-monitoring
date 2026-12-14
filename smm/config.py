@@ -30,3 +30,29 @@ def load_secrets() -> dict:
     keys = ["REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "REDDIT_USER_AGENT",
             "YOUTUBE_API_KEY", "NEWSAPI_KEY"]
     return {k: os.getenv(k, "").strip() for k in keys}
+
+
+def brand_configs(cfg: dict) -> list[dict]:
+    """The monitored brand first, then each competitor, all in one shape.
+
+    The main brand's settings live where they always have (brand, keywords,
+    youtube.extra_keywords, preprocessing.relevance, preprocessing.brand_stopwords,
+    app_reviews ids); each entry of cfg["competitors"] has the same keys itself.
+    Every brand is collected and cleaned with the same limits, so their
+    numbers can be compared (share of voice).
+    """
+    pre, apps = cfg.get("preprocessing", {}), cfg.get("app_reviews", {})
+    main = {
+        "brand": cfg["brand"],
+        "keywords": cfg["keywords"],
+        "youtube_extra_keywords": cfg.get("youtube", {}).get("extra_keywords", []),
+        "relevance": pre.get("relevance"),
+        "brand_stopwords": pre.get("brand_stopwords", [cfg["brand"]]),
+        "app_store_id": apps.get("app_store_id"),
+        "google_play_id": apps.get("google_play_id"),
+        "is_competitor": False,
+    }
+    rivals = [{"youtube_extra_keywords": [], "relevance": None, "brand_stopwords": [c["brand"]],
+               "app_store_id": None, "google_play_id": None, **c, "is_competitor": True}
+              for c in cfg.get("competitors", [])]
+    return [main] + rivals

@@ -5,6 +5,100 @@
     "Fly Emirates",
     "طيران الإمارات"
   ],
+  "competitors": [
+    {
+      "brand": "Qatar Airways",
+      "keywords": [
+        "Qatar Airways",
+        "Qatar Airways flight",
+        "الخطوط الجوية القطرية"
+      ],
+      "youtube_extra_keywords": [
+        "تجربة الخطوط القطرية",
+        "درجة رجال الأعمال القطرية"
+      ],
+      "relevance": {
+        "must_contain_any": [
+          "qatar airways",
+          "qatarairways",
+          "qsuite",
+          "qsuites",
+          "الطيران القطري",
+          "الخطوط الجوية القطرية",
+          "الخطوط القطرية",
+          "القطرية للطيران",
+          "طيران قطر",
+          "طائرة القطرية",
+          "طيران القطرية",
+          "الطيران القطرية",
+          "الجوية القطرية",
+          "بالطيران القطري",
+          "مع القطرية",
+          "على القطرية",
+          "qatar business class",
+          "qatar first class",
+          "qatar economy class",
+          "qatar airline",
+          "qatar airlines",
+          "qatar airway"
+        ],
+        "exclude_if_contains": []
+      },
+      "brand_stopwords": [
+        "qatar",
+        "airways",
+        "القطرية"
+      ],
+      "app_store_id": "581264644",
+      "google_play_id": "com.m.qr"
+    },
+    {
+      "brand": "Etihad",
+      "keywords": [
+        "Etihad Airways",
+        "Etihad flight",
+        "طيران الاتحاد"
+      ],
+      "youtube_extra_keywords": [
+        "تجربة طيران الاتحاد",
+        "درجة رجال الأعمال طيران الاتحاد"
+      ],
+      "relevance": {
+        "must_contain_any": [
+          "etihad",
+          "طيران الاتحاد",
+          "الاتحاد للطيران",
+          "طائرة الاتحاد",
+          "خطوط الاتحاد"
+        ],
+        "exclude_if_contains": [
+          "etihad stadium",
+          "etihad campus",
+          "etihad arena",
+          "etihad rail",
+          "etihad park",
+          "etihad towers",
+          "etihad tower",
+          "etihad museum",
+          "etihad credit",
+          "etihad water",
+          "etihad esco",
+          "etihad salam",
+          "قطارات الاتحاد",
+          "الاتحاد للقطارات",
+          "ملعب الاتحاد",
+          "نادي الاتحاد"
+        ]
+      },
+      "brand_stopwords": [
+        "etihad",
+        "airways",
+        "الاتحاد"
+      ],
+      "app_store_id": "988860942",
+      "google_play_id": "com.mttnow.android.etihad"
+    }
+  ],
   "reddit": {
     "enabled": false,
     "subreddit": "all",
@@ -16,9 +110,30 @@
   "youtube": {
     "enabled": true,
     "max_videos_per_keyword": 15,
-    "max_comments_per_video": 100,
+    "max_comments_per_video": 300,
     "order": "relevance",
-    "published_after": "2025-01-01T00:00:00Z"
+    "published_after": "2025-01-01T00:00:00Z",
+    "include_replies": true,
+    "extra_keywords": [
+      "تجربة طيران الإمارات",
+      "درجة رجال الأعمال طيران الإمارات"
+    ],
+    "arabic_locale": {
+      "relevanceLanguage": "ar",
+      "regionCode": "AE"
+    }
+  },
+  "app_reviews": {
+    "enabled": true,
+    "app_store_id": "935307149",
+    "app_store_countries": ["ae", "sa", "eg", "gb", "us"],
+    "app_store_pages": 10,
+    "google_play_id": "com.emirates.ek.android",
+    "google_play_locales": [
+      ["ar", "ae"],
+      ["en", "ae"]
+    ],
+    "google_play_count_per_locale": 3000
   },
   "news": {
     "enabled": true,
@@ -35,8 +150,7 @@
     "extra_rss_feeds": [],
     "use_newsapi": true,
     "newsapi_languages": [
-      "en",
-      "ar"
+      "en"
     ],
     "newsapi_page_size": 100
   },
@@ -62,7 +176,17 @@
         "الإمارات للطيران",
         "فلاي امارات",
         "إيميريتس",
-        "اميريتس"
+        "اميريتس",
+        "الطيران الإماراتي",
+        "طيران الإماراتي",
+        "طيران الإماراتية",
+        "الخطوط الإماراتية",
+        "طيران الإمارتية",
+        "الإمارتية",
+        "flyemirates",
+        "emirates flight training academy",
+        "أكاديمية الإمارات لتدريب الطيارين",
+        "أكاديمية الإمارات للطيران"
       ],
       "exclude_if_contains": [
         "team emirates",
@@ -73,6 +197,28 @@
         "emirates post",
         "emirates draw",
         "emirates road"
+      ],
+      "ignore_phrases": [
+        "united arab emirates",
+        "arab emirates",
+        "emirates of dubai",
+        "emirates of abu dhabi",
+        "emirates of sharjah",
+        "emirates of ajman",
+        "emirates of fujairah",
+        "emirates of ras al khaimah",
+        "emirates of umm al quwain",
+        "seven emirates",
+        "northern emirates",
+        "other emirates",
+        "emirates id",
+        "emirates news agency",
+        "mall of the emirates",
+        "emirates palace",
+        "emirates towers",
+        "emirates hills",
+        "emirates golf club",
+        "قطاع الطيران الإماراتي"
       ]
     }
   },

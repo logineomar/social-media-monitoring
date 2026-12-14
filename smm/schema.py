@@ -6,6 +6,7 @@ never need to know where a mention came from.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
@@ -36,11 +37,41 @@ def to_iso(value) -> str:
     return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat()
 
 
+_ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$")
+
+
+def check_dates(records: list[dict]) -> dict:
+    """Check the two dates of every record, per source:
+    - created_at must be the original posting time, in ISO-8601 UTC ("...+00:00");
+    - collected_at must be set separately, and a post cannot be published after we collected it.
+    Returns {source: {"records": n, "created_at_empty": n, "created_at_not_utc": n,
+    "collected_at_not_utc": n, "created_after_collected": n}}. All counts except "records"
+    should be 0; preprocess.py saves this in reports/preprocessing_report.json.
+    """
+    out: dict[str, dict] = {}
+    for r in records:
+        c = out.setdefault(r.get("source") or "(none)", {
+            "records": 0, "created_at_empty": 0, "created_at_not_utc": 0,
+            "collected_at_not_utc": 0, "created_after_collected": 0})
+        c["records"] += 1
+        created, collected = r.get("created_at") or "", r.get("collected_at") or ""
+        if not created:
+            c["created_at_empty"] += 1
+        elif not _ISO_UTC.match(created):
+            c["created_at_not_utc"] += 1
+        if not _ISO_UTC.match(collected):
+            c["collected_at_not_utc"] += 1
+        # Both strings have the same fixed format, so comparing them as text compares the times.
+        elif _ISO_UTC.match(created) and created > collected:
+            c["created_after_collected"] += 1
+    return out
+
+
 @dataclass
 class Mention:
     id: str                 # unique within a source, e.g. "reddit_post_abc123"
-    source: str             # "reddit" | "youtube" | "news_rss" | "newsapi"
-    kind: str               # "post" | "comment" | "video" | "article"
+    source: str             # "reddit" | "youtube" | "news_rss" | "newsapi" | "app_store" | "google_play"
+    kind: str               # "post" | "comment" | "reply" | "video" | "article" | "review"
     brand: str              # brand being monitored
     keyword: str            # search keyword that found this mention
     text: str               # raw text (not cleaned)
@@ -50,7 +81,7 @@ class Mention:
     url: str = ""
     created_at: str = ""    # ISO-8601 UTC, when the mention was posted
     collected_at: str = field(default_factory=utc_now_iso)
-    engagement: int = 0     # upvotes / likes, used for audience analysis
+    engagement: int = 0     # upvotes / likes, used for audience analysis (videos: likes; views in extra)
     extra: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:

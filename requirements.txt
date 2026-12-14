@@ -1,3 +1,4 @@
+
 praw>=7.7
 requests>=2.31
 feedparser>=6.0
@@ -6,11 +7,12 @@ python-dotenv>=1.0
 pandas>=2.0
 pytest>=8.0
 truststore>=0.9
+google-play-scraper>=1.2
 
-# Part 2: audience and topic analysis (install torch first, see README)
+# Part 2: Audience and topic analysis
 sentence-transformers>=3.0
 transformers>=4.40
-sentencepiece>=0.2     # XLM-R tokenizer for NER
+sentencepiece>=0.2
 protobuf>=4.0
 bertopic>=0.16
 keybert>=0.8

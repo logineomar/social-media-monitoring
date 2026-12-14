@@ -1,0 +1,239 @@
+{
+  "rule": "same brand + same normalised title + same UTC day (and within 1 day)",
+  "articles": {
+    "news_rss": 978,
+    "newsapi": 84
+  },
+  "same_day": {
+    "cross_source_groups": 8,
+    "cross_source_articles": 16,
+    "extra_copies": 8,
+    "within_source_groups": 0,
+    "by_brand": {
+      "Etihad": 6,
+      "Qatar Airways": 2
+    },
+    "examples": [
+      {
+        "brand": "Qatar Airways",
+        "title": "Qatar Airways and IndiGo annouce Loyalty Partnership for its respective frequent flyers",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_162888973db100fc",
+          "news_rss_4a9652d619426105"
+        ]
+      },
+      {
+        "brand": "Qatar Airways",
+        "title": "You can now earn Avios for your IndiGo flights with Qatar Airways Privilege Club",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_7d92290017db9529",
+          "news_rss_b582a458d1c16e64"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad Airways Increases Capacity On its Newly Launched Flight to Calgary After Seeing Strong Early Bookings",
+        "day": "2026-11-16",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_710fc045ea83e54d",
+          "newsapi_8499ec37649c2afd"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "ROX brings its 15,000 km African Grand Tour to Nigeria, with Etihad Airways as strategic partner",
+        "day": "2026-11-28",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_930fe32385fa4a8f",
+          "newsapi_d5af2b6035b987eb"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad’s Next Chapter: Growth in a Fractured World",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_07ebfd0f85677ab6",
+          "newsapi_e14e7705eb927cf2"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad & Hyatt Expand Partnership: Dual Accrual, Plus A Status Match Challenge",
+        "day": "2026-12-10",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_ab67ace0785ce343",
+          "newsapi_e5058c7af8a5d84d"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad Says It’s Too Successful To Offer Premium Economy, A Stark Contrast To Emirates",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_9d53430db6bbbad2",
+          "newsapi_9874c69205e11f19"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "The Odd Reason Etihad Airways Rejects Premium Economy Class",
+        "day": "2026-12-12",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_f36f6d6316abf26b",
+          "news_rss_0c96949478452232"
+        ]
+      }
+    ]
+  },
+  "within_1_day": {
+    "cross_source_groups": 8,
+    "cross_source_articles": 16,
+    "extra_copies": 8,
+    "within_source_groups": 0,
+    "by_brand": {
+      "Etihad": 6,
+      "Qatar Airways": 2
+    },
+    "examples": [
+      {
+        "brand": "Qatar Airways",
+        "title": "Qatar Airways and IndiGo annouce Loyalty Partnership for its respective frequent flyers",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_162888973db100fc",
+          "news_rss_4a9652d619426105"
+        ]
+      },
+      {
+        "brand": "Qatar Airways",
+        "title": "You can now earn Avios for your IndiGo flights with Qatar Airways Privilege Club",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_7d92290017db9529",
+          "news_rss_b582a458d1c16e64"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad Airways Increases Capacity On its Newly Launched Flight to Calgary After Seeing Strong Early Bookings",
+        "day": "2026-11-16",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_710fc045ea83e54d",
+          "newsapi_8499ec37649c2afd"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "ROX brings its 15,000 km African Grand Tour to Nigeria, with Etihad Airways as strategic partner",
+        "day": "2026-11-28",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_930fe32385fa4a8f",
+          "newsapi_d5af2b6035b987eb"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad’s Next Chapter: Growth in a Fractured World",
+        "day": "2026-12-09",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_07ebfd0f85677ab6",
+          "newsapi_e14e7705eb927cf2"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad & Hyatt Expand Partnership: Dual Accrual, Plus A Status Match Challenge",
+        "day": "2026-12-10",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_ab67ace0785ce343",
+          "newsapi_e5058c7af8a5d84d"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "Etihad Says It’s Too Successful To Offer Premium Economy, A Stark Contrast To Emirates",
+        "day": "2026-12-11",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "news_rss_9d53430db6bbbad2",
+          "newsapi_9874c69205e11f19"
+        ]
+      },
+      {
+        "brand": "Etihad",
+        "title": "The Odd Reason Etihad Airways Rejects Premium Economy Class",
+        "day": "2026-12-12",
+        "sources": [
+          "news_rss",
+          "newsapi"
+        ],
+        "ids": [
+          "newsapi_f36f6d6316abf26b",
+          "news_rss_0c96949478452232"
+        ]
+      }
+    ]
+  }
+}

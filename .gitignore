@@ -1,8 +1,15 @@
+
 .venv/
 __pycache__/
 .pytest_cache/
 .env
+
 data/raw/*.jsonl
-# processed data IS shared with the team (the repo is private); raw files stay local
+
+# Processed data is shared with the team
 !data/processed/
+
 .cache/
+logs/
+data/external/
+data/snapshots/**/*.jsonl
