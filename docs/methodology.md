@@ -136,7 +136,7 @@ review times in the computer's local time without a timezone; they are converted
 
 ## 4. Testing
 
-`python -m pytest -q` runs 254 tests in about 20 seconds, with no internet or API keys needed (the HMM
+`python -m pytest -q` runs 256 tests in about 20 seconds, with no internet or API keys needed (the HMM
 comparison with NLTK is skipped if NLTK or its Treebank data is not installed):
 
 * **Cleaning functions:** URLs, emojis (6 emoji types), HTML, Markdown, mentions, hashtags, invisible

@@ -107,7 +107,7 @@ is also Man City's stadium, Etihad Rail and Al-Ittihad club (`ملعب الات�
 ```powershell
 python collect.py                 # all sources, all brands (or: --sources youtube, --brands Emirates)
 python preprocess.py              # cleans everything in data/raw/ (adds POS columns if models/hmm_pos exists)
-python -m pytest -q               # run the tests (254)
+python -m pytest -q               # run the tests (256)
 ```
 
 Everything else, in order (each step reads the output of the steps above it):
@@ -134,7 +134,9 @@ duplicates. Run collection on several days to build a time series.
 **Daily collection (Windows Task Scheduler).** `scripts/run_daily.ps1` runs `collect.py` and then
 `preprocess.py`, and logs to `logs/`. If both succeed and the tests pass, it commits **only** the data
 files (`data/processed/mentions.csv`, `.jsonl`, `rejected.csv`, `brand_metrics.csv`) as
-`daily data <date>` and pushes them; a failed push is logged as `DAILY PUSH FAILED` and not retried
+`daily data <date>` and pushes them. `<date>` (and the log name) is the **scheduled** day: a run of
+the 21:00 slot that only starts after midnight, because the laptop was asleep, is still named after the
+day before (`scripts/daily_slot.ps1`), so there is one `daily data` commit per day. A failed push is logged as `DAILY PUSH FAILED` and not retried
 (push by hand). API keys are hidden (`REDACTED`) in every log line (`smm/redact.py`). Register it
 once from the repo folder:
 
@@ -302,7 +304,7 @@ smm/metrics.py       precision / recall / F1, confusion matrix, Cohen's kappa (w
 smm/snapshot.py      frozen, checksummed copies of the data
 smm/models/          hmm_pos.py (HMM POS tagger), gru_relevance.py (GRU relevance classifier)
 scripts/             one script per task (table in section 3), run_daily.ps1
-tests/               254 unit tests (no internet or API keys needed)
+tests/               256 unit tests (no internet or API keys needed)
 docs/                methodology.md, data_dictionary.md, relevance_labelling_guide.md
 reports/             stats.md, eda_summary.md, figures/, *_results.json
 ```
