@@ -197,7 +197,7 @@ def main() -> None:
         raise SystemExit(f"{int(df['split'].isna().sum())} topic rows have no train/val/test `split`; "
                          "re-run part 1 (preprocess.py) so mentions.jsonl has the split column.")
     stop = tp.topic_stopwords(cfg)
-    names = tp.brand_words(cfg)
+    names = tp.name_words(cfg)  # airline names, misspellings, codes and hub cities (topics and keywords)
     # One document per id: an id filed under two airlines is embedded, fitted and scored once,
     # and `pos` copies each document's results back to its (brand, id) rows.
     u, pos = tp.unique_docs(df)
@@ -214,16 +214,29 @@ def main() -> None:
     embedder = tp.load_embedder(acfg["embedding_model"])
     log(f"Embedding model on {embedder.device}", t0)
     u_clean = u["text_clean"].fillna("").tolist()
+    # Embeddings see the text with airline names and hub cities replaced by placeholders
+    # ("the airline", "the city"), so clusters form around what is said, not which airline is named.
+    # Only the embedding input changes: every table, sheet and chart keeps the original text.
+    from smm.analysis.names import mask_texts
+    u_embed = mask_texts(u_clean, cfg)
+    changed = [i for i, (a, b) in enumerate(zip(u_clean, u_embed)) if a != b]
+    metrics["embedding_mask"] = {"documents": len(u_clean), "changed": len(changed),
+                                 "changed_%": round(100 * len(changed) / max(len(u_clean), 1), 1)}
+    pd.DataFrame({"id": u["id"].iloc[changed[:200]].tolist(), "text": [u_clean[i] for i in changed[:200]],
+                  "embedded_as": [u_embed[i] for i in changed[:200]]}).to_csv(
+        tables / "embedding_mask_examples.csv", index=False, encoding="utf-8-sig")
+    log(f"Names masked for the embeddings in {len(changed)} of {len(u_clean)} documents", t0)
     emb_path, key_path = out / "embeddings.npy", out / "embeddings_key.json"
-    key = tp.embedding_key(acfg["embedding_model"], u["id"].tolist(), u_clean)
+    key = tp.embedding_key(acfg["embedding_model"], u["id"].tolist(), u_embed)
     old_key = json.loads(key_path.read_text(encoding="utf-8")).get("key") if key_path.exists() else None
     if not args.refresh and emb_path.exists() and old_key == key:
         embeddings = np.load(emb_path)
         log("Embeddings loaded from cache (texts unchanged)", t0)
     else:
-        embeddings = tp.embed(embedder, u_clean)
+        embeddings = tp.embed(embedder, u_embed)
         np.save(emb_path, embeddings)
-        key_path.write_text(json.dumps({"key": key, "model": acfg["embedding_model"], "documents": len(u)}),
+        key_path.write_text(json.dumps({"key": key, "model": acfg["embedding_model"], "documents": len(u),
+                                        "input": "text_clean with airline names and hub cities masked"}),
                             encoding="utf-8")
         log(f"Embeddings computed for {len(u)} documents", t0)
 
@@ -246,6 +259,10 @@ def main() -> None:
     ttable.to_csv(tables / "topics.csv", index=False, encoding="utf-8-sig")
     flags = tp.topic_flags(ttable)
     flags.to_csv(tables / "topic_flags.csv", index=False, encoding="utf-8-sig")
+    # Kept in topics.csv and the full heatmap; left out of the distinctive table and the slide heatmap.
+    left_out = tp.left_out_topics(ttable, acfg.get("distinctive_exclude", []))
+    left_out.to_csv(tables / "topics_left_out.csv", index=False, encoding="utf-8-sig")
+    left_ids = set(left_out["topic"])
 
     # Held-out evaluation: the topic words come from the train documents only; coherence is
     # computed on the test documents (texts already seen in an earlier split left out).
@@ -268,6 +285,7 @@ def main() -> None:
         "outliers_all_rows_%": round(100 * float(np.mean(df["topic"] == -1)), 1),
         "c_v_per_topic_test": dict(zip(map(str, real), bt_test["c_v_per_topic"])),
         "flagged_topics": flags.to_dict(orient="records"),
+        "left_out_of_distinctive": left_out.to_dict(orient="records"),
     }
     log(f"BERTopic: {len(real)} topics, test c_v={bt_test['c_v']}, NPMI={bt_test['c_npmi']}", t0)
 
@@ -302,8 +320,16 @@ def main() -> None:
                                "Share of each airline's mentions per topic (%, "
                                + (f"all {len(real)} topics)" if show is None else f"{show} largest topics)"),
                                figs / "topic_share_heatmap.png")
-    distinct = tp.distinctive_topics(share, min_rows=acfg.get("distinctive_min_rows", 20))
+    distinct = tp.distinctive_topics(share, min_rows=acfg.get("distinctive_min_rows", 20), exclude=left_ids)
     distinct.to_csv(tables / "distinctive_topics.csv", index=False, encoding="utf-8-sig")
+    pcfg = acfg.get("presentation_topics", {})
+    pres = tp.presentation_topics(share, ttable, exclude=left_ids, n=pcfg.get("n", 15),
+                                  min_size=pcfg.get("min_size", 100))
+    pres.to_csv(tables / "presentation_topics.csv", index=False, encoding="utf-8-sig")
+    if not pres.empty:
+        charts.topic_share_heatmap(pres.set_index("topic_label")[[b_ for b_ in brands if b_ in pres.columns]],
+                                   f"{len(pres)} topics where the airlines differ most (% of each airline's mentions)",
+                                   figs / "topic_share_heatmap_presentation.png", row_scale=True)
     out_share = share[share["topic"] == -1].set_index("brand")["share_%"].to_dict()
     # Sanity check (not forced): is there a topic about Etihad's Manchester City / Premier League ties?
     city_words = {normalize_text(w) for w in acfg.get("sanity_check_topic_words", [])}
@@ -315,6 +341,7 @@ def main() -> None:
                      "rows_by_brand": {k: int(v) for k, v in rows.items()},
                      "etihad_%_of_topic": round(100 * float(rows.get("Etihad", 0)) / max(int(rows.sum()), 1), 1)})
     metrics["topic_share"] = {"outliers_%_by_brand": out_share, "distinctive": distinct.to_dict(orient="records"),
+                              "presentation_topics": pres.to_dict(orient="records"),
                               "sanity_check_man_city": city}
     log("Topic share per airline done", t0)
 
@@ -503,6 +530,12 @@ def main() -> None:
         f"**{b['topics']} topics**, N chosen from {b['nr_topics_options']} by c_v on the **val** split "
         "(`tables/bertopic_nr_topics_sweep.csv`):\n",
         md_table(pd.DataFrame(b["nr_topics_sweep"])) if b["nr_topics_sweep"] else "(no merging)\n",
+        f"The embeddings were computed on the text with airline names, misspellings, codes and hub cities "
+        f"replaced by \"the airline\" / \"the city\" ({metrics['embedding_mask']['changed']} of "
+        f"{metrics['embedding_mask']['documents']} documents changed; examples in "
+        "`tables/embedding_mask_examples.csv`), and the same words are left out of the topic words, so "
+        "topics group mentions by what is said, not by which airline or hub is named. All tables show the "
+        "original text.\n",
         "Raw outliers (no topic before moving close outliers into their nearest topic, cosine >= "
         f"{b['outlier_threshold']}) and outliers left after that step: "
         + ", ".join(f"{s} {o['before_reduction_%']}% raw, {o['after_reduction_%']}% after"
@@ -518,8 +551,15 @@ def main() -> None:
         "% of each airline's mentions in each topic (all splits). Outliers per airline: "
         + ", ".join(f"{k} {v}%" for k, v in out_share.items()) + ". Full table: `tables/topic_share_by_brand.csv`.\n",
         "![](figures/topic_share_heatmap.png)\n",
+        "Topics left out of the distinctive table and the slide heatmap (still in `topics.csv` and the full "
+        "heatmap): single-video topics and clear junk listed in `config.json` (`distinctive_exclude`):\n",
+        md_table(left_out) if not left_out.empty else "(none)\n",
         "Most distinctive topics per airline (lift = the airline's share / mean share of the other two):\n",
         md_table(distinct),
+        *([f"Slide version: the {len(pres)} topics where the airlines differ most (size >= "
+           f"{pcfg.get('min_size', 100)}, not left out, under 80% Arabic; ranked by (max - min share) / mean "
+           "share; `tables/presentation_topics.csv`):\n",
+           "![](figures/topic_share_heatmap_presentation.png)\n"] if not pres.empty else []),
         "Sanity check, Etihad and Manchester City / Premier League: "
         + ("; ".join(f"{c['label']} ({c['rows']} rows, {c['etihad_%_of_topic']}% Etihad)" for c in city)
            if city else "no topic has football words among its top words.") + "\n",

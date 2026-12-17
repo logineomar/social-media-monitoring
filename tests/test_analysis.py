@@ -340,6 +340,65 @@ def test_topic_stopwords_cover_all_three_airlines():
     from smm.config import load_config
     stop = topic_stopwords(load_config())
     assert {"emirates", "qatar", "etihad", "airways", "القطريه", "الاتحاد"} <= stop
+    # misspellings, codes and hub cities (English and Arabic, normalized) are stopwords too
+    assert {"ethihad", "qater", "ek", "dubai", "abu", "dhabi", "doha", "دبي", "ابوظبي", "الدوحه"} <= stop
+    assert "ابو" not in stop                                  # only ظبي: ابو is also part of names
+
+
+def test_name_words_add_variants_places_and_possessives():
+    from smm.analysis.topics import name_words
+    cfg = {"brand": "Etihad", "keywords": ["etihad"], "preprocessing": {"brand_stopwords": ["etihad"]},
+           "analysis": {"airline_proxies": {"airline": ["Ethihad", "القطرية"], "place": ["Abu Dhabi"],
+                                            "glue": ["airline"]}}}
+    n = name_words(cfg)
+    assert {"etihad", "ethihad", "abu", "dhabi", "القطريه"} <= n          # normalized, phrases split
+    assert {"etihad's", "etihads", "dhabi's", "dhabis"} <= n              # possessive / plural forms
+    assert "القطريهs" not in n                                           # only for English words
+    assert "airline" not in n                                            # glue words are not stopwords
+
+
+def _masker(**extra):
+    from smm.analysis.names import Masker, proxy_lists
+    cfg = {"brand": "Qatar Airways", "keywords": ["qatar"],
+           "preprocessing": {"brand_stopwords": ["qatar", "airways", "القطرية"]},
+           "competitors": [{"brand": "Emirates", "keywords": ["emirates"], "brand_stopwords": ["emirates", "الإمارات"]}],
+           "analysis": {"airline_proxies": {"airline": ["ethihad", "etihad", "الاتحاد"], "place": ["dubai", "abu dhabi", "doha", "الدوحة"],
+                                            "glue": ["airline", "airlines", "airways", "طيران", "الخطوط", "الجوية", "للطيران"],
+                                            "keep": ["qr code", "united arab emirates"], **extra}}}
+    return Masker(proxy_lists(cfg))
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Flew Qatar Airways to Doha", "Flew the airline to the city"),
+    ("Emirates Airline from Abu Dhabi", "the airline from the city"),               # glue + two-word place
+    ("I tried Ethihad's lounge", "I tried the airline's lounge"),                   # misspelling + possessive
+    ("Emirates' A380", "the airline's A380"),
+    ("my Emirates app and the Etihad seats", "my airline app and the airline seats"),  # no "my the airline"
+    ("British Airways is fine", "British Airways is fine"),                         # glue alone is not a name
+    ("scan the QR code in Dubai", "scan the QR code in the city"),                  # keep phrase
+    ("visit the United Arab Emirates", "visit the United Arab Emirates"),
+    ("abu-dhabi and DOHA!", "the city and the city!"),
+    ("سافرت على الخطوط الجوية القطرية إلى الدوحة", "سافرت على شركة الطيران إلى المدينة"),
+    ("طيران الإمارات و الاتحاد للطيران", "شركة الطيران و شركة الطيران"),
+    ("", ""),
+    ("nothing to change here", "nothing to change here"),
+])
+def test_masker_replaces_names_with_placeholders(text, expected):
+    assert _masker()(text) == expected
+
+
+def test_masker_placeholders_from_config():
+    m = _masker(placeholders={"airline": {"en": "the carrier"}})
+    assert m("on Etihad to Doha") == "on the carrier to the city"
+
+
+def test_mask_changes_the_embedding_key():
+    from smm.analysis.names import mask_texts
+    from smm.config import load_config
+    texts = ["Flew Emirates to Dubai", "great seats"]
+    masked = mask_texts(texts, load_config())
+    assert masked[1] == texts[1] and masked[0] != texts[0]
+    assert embedding_key("m", ["a", "b"], masked) != embedding_key("m", ["a", "b"], texts)
 
 
 # ---------------------------------------------------------------- part 1's split
@@ -438,6 +497,54 @@ def test_topic_flags_arabic_and_single_video():
     assert f["topic"].tolist() == [0, 1]                       # outliers never flagged
     assert "Arabic" in f.iloc[0]["flag"] and "v2" in f.iloc[1]["flag"]
     assert topic_flags(table.iloc[[0, 3]]).empty
+
+
+def _topic_table():
+    return pd.DataFrame({
+        "topic": [-1, 0, 1, 2, 3, 4], "label": ["out", "T0: login", "T1: lyrics", "T2: one video", "T3: food", "T4: ar"],
+        "size": [50, 300, 200, 150, 120, 110], "ar_%": [0.0, 1.0, 5.0, 2.0, 3.0, 90.0],
+        "top_video": ["", "", "", "v9", "", ""], "top_video_%": [90.0, 1.0, 5.0, 70.0, 10.0, 5.0],
+        "ctfidf_words": ["", "login, app", "never, mate", "cup", "food, meal", "دعاء"],
+        "keybert_words": ["", "login app", "never gonna, never let", "", "good food", ""]})
+
+
+def test_left_out_topics_single_video_and_config_junk():
+    from smm.analysis.topics import left_out_topics
+    junk = [{"words": ["never", "gonna"], "reason": "song lyrics"}, {"words": ["login", "boarding"], "reason": "x"},
+            {"any": ["good food", "simply best"], "reason": "phrase"}, {"any": ["food good"], "reason": "no"}]
+    lo = left_out_topics(_topic_table(), junk)
+    assert lo["topic"].tolist() == [1, 2, 3]                  # outliers never; "login" alone does not match
+    assert lo.set_index("topic").loc[3, "reason"] == "phrase"   # whole phrase "good food"; "food good" is not one
+    assert lo.set_index("topic").loc[1, "reason"] == "song lyrics"
+    assert "one video" in lo.set_index("topic").loc[2, "reason"]
+    assert left_out_topics(_topic_table()).set_index("topic").index.tolist() == [2]
+
+
+def test_distinctive_topics_skip_excluded():
+    d = distinctive_topics(topic_share(_topic_rows()), min_rows=2, exclude={0})
+    assert d[["brand", "topic_label"]].values.tolist() == [["Etihad", "T1"]]   # T0 gone; Emirates has 1 T1 row
+
+
+def _share_for(table_sizes: dict[int, tuple[int, int, int]]) -> pd.DataFrame:
+    rows = []
+    for t, counts in table_sizes.items():
+        for b, k in zip(["Emirates", "Etihad", "Qatar Airways"], counts):
+            rows += [{"brand": b, "topic": t, "topic_label": f"T{t}"}] * k
+    return topic_share(pd.DataFrame(rows))
+
+
+def test_presentation_topics_rule():
+    from smm.analysis.topics import presentation_topics
+    share = _share_for({0: (10, 10, 10), 1: (30, 2, 2), 2: (30, 1, 1), 3: (5, 20, 5), 4: (2, 2, 30), -1: (5, 5, 5)})
+    table = _topic_table()
+    p = presentation_topics(share, table, exclude={1, 2}, n=10, min_size=100)
+    assert 2 not in p["topic"].tolist() and 1 not in p["topic"].tolist()   # excluded (junk, one video)
+    assert 4 not in p["topic"].tolist()                                     # 90% Arabic
+    assert p["topic"].tolist() == [3, 0]                                    # most different first
+    assert p.iloc[0]["spread"] > p.iloc[1]["spread"] > 0
+    assert list(p.columns) == ["topic", "topic_label", "size", "spread", "Emirates", "Etihad", "Qatar Airways"]
+    assert len(presentation_topics(share, table, n=1)) == 1
+    assert presentation_topics(share, table, min_size=1000).empty
 
 
 def test_topics_matching_looks_inside_phrases():
@@ -672,6 +779,14 @@ def test_entity_panels_per_airline(tmp_path):
     assert not empty.exists()                                             # nothing to draw, no file
 
 
+def test_topic_share_heatmap_row_scale(tmp_path):
+    from smm.analysis import charts
+    m = pd.DataFrame({"Emirates": [20.0, 0.0, 1.0], "Etihad": [5.0, 0.0, 3.0]}, index=["T0: big", "T1: none", "T2: ar الله"])
+    for rs in (False, True):                                              # a row of zeros must not divide by 0
+        p = charts.topic_share_heatmap(m, "t", tmp_path / f"h{rs}.png", row_scale=rs)
+        assert p.exists() and p.stat().st_size > 0
+
+
 # ---------------------------------------------------------------- engagement by content type
 
 def test_engagement_by_content_type_two_scopes():
@@ -794,6 +909,23 @@ def test_finish_merges_to_n_plus_outlier_topic_then_reduces_outliers(no_bertopic
     assert m.calls[1] == ("reduce_outliers", 0.4)
     assert -1 in raw and -1 not in topics                # raw = after merging, before outlier reduction
     assert tp.n_real_topics(raw) == 3 and set(m.labels) == set(topics)
+
+
+def test_document_topic_vectors_kept_after_update_topics(no_bertopic):
+    tp = no_bertopic
+    m = _FakeTopicModel([0, 1, -1, 1])
+    doc_vectors = np.array([[9.0, 9.0], [1.0, 0.0], [0.0, 1.0]])     # row 0 = outlier topic
+    m.topic_embeddings_ = doc_vectors.copy()
+    real_update = m.update_topics
+
+    def update_from_words(*a, **k):                                   # BERTopic: rebuilt from topic words
+        real_update(*a, **k)
+        m.topic_embeddings_ = np.zeros((2, 2))
+    m.update_topics = update_from_words
+    tp._finish(m, ["d"] * 4, np.zeros((4, 2)))
+    assert np.array_equal(m.topic_embeddings_, doc_vectors[1:])       # no outlier left: row 0 dropped
+    assert np.array_equal(tp.document_topic_vectors(doc_vectors, True, True), doc_vectors)
+    assert np.array_equal(tp.document_topic_vectors(doc_vectors[1:], False, False), doc_vectors[1:])
 
 
 def test_finish_does_not_merge_when_already_few_topics(no_bertopic):

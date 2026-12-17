@@ -43,19 +43,22 @@ product, not Emirates' ICE. Avios is also British Airways' currency; it is count
 
 1. **Audience statistics** (pandas): mentions and engagement per source, channel,
    video, language, hour, weekday and month.
-2. **Embeddings**, one per document (an id filed under two airlines is one document),
+2. **Embeddings**, one per document (an id filed under two airlines is one document), of the
+   text with airline names and hub cities replaced by "the airline" / "the city" (section 9),
    on the GPU when there is one, cached in `reports/analysis/embeddings.npy` and reused
    while the model and every text are unchanged (`embeddings_key.json`).
 3. **BERTopic**, fitted on Part 1's **train** split only: UMAP to 5 dimensions, HDBSCAN
    (minimum topic size 15), c-TF-IDF topic words from `tokens_nostop` minus a few filler
-   words (`extra_topic_stopwords`). The clusters are then **merged to N topics**
+   words (`extra_topic_stopwords`) and every word that stands for an airline: names,
+   misspellings, IATA codes and hub cities (`name_words`, section 9). The clusters are then **merged to N topics**
    (agglomerative clustering of the topic embeddings), N chosen from 30 / 40 / 50 by c_v on
    the **val** split (section 8). Outliers whose embedding is close to a topic
    (cosine ≥ 0.35) are moved into it. Val and test mentions are then assigned to the
    merged topics with the same outlier step.
 4. **Topic share per airline**: % of each airline's mentions in each topic, the most
-   distinctive topics per airline, and flags for topics that are mostly Arabic or mostly
-   one video's comments (section 7).
+   distinctive topics per airline (without single-video and junk topics), a one-slide
+   heatmap of the topics where the airlines differ most (section 9), and flags for topics
+   that are mostly Arabic or mostly one video's comments (section 7).
 5. **LDA baseline**, fitted on the same train tokens for k = 5, 8, ... 20; k is chosen by
    c_v on the **val** split. LDA is also fitted with BERTopic's N, so the two models are
    compared at the same number of topics too.
@@ -179,4 +182,72 @@ diversity 0.724; LDA k = 8: test c_v 0.513; reproducibility 100%). What it showe
 | NER lost every space inside an entity ("QatarAirways", "طيرانالإمارات"): transformers 5.x returns `word` without spaces. Own-airline names then slipped past the filter | `ner_predictions.csv`: 0 of 14,042 entities had a space | Entity text is cut from the input by the pipeline's character offsets (`entity_text`); predictions carry `ner_format` = 2 and older ones are not reused |
 | "الله" drawn as a box in chart labels on Kaggle: the reshaper's ligature U+FDF2 is missing from DejaVu Sans | `topic_share_heatmap.png` | Ligatures off in `_shape_arabic`; charts use only installed fonts (Segoe UI + Tahoma on Windows, DejaVu Sans on Kaggle), so no "font not found" lines |
 | An unfilled topic sheet from the 170-topic run would have been kept | `analyze.py` | A validation sheet is redrawn while nothing is filled in (`needs_new_sheet`); a sheet someone started is never replaced |
+
+## 9. Airline proxies, junk topics and the slide heatmap (after the N = 50 run, Dec 2026)
+
+The N = 50 run (commit `bb11a20`; N = 50 won on val c_v by 0.0002 over N = 30) worked as
+intended, but some of its topics were about *which* airline is named rather than *what* is said:
+
+| Finding (N = 50 run) | Evidence | Change |
+|---|---|---|
+| The largest topic (18% of rows, 26% of Qatar Airways' and 21% of Emirates' mentions) was labelled "dubai, abu dhabi, doha": the hub cities stand for the airlines, so they act as brand names | `tables/topics.csv`, T0 | Hub cities and airport codes are topic stopwords (`airline_proxies.place`): dubai, abu dhabi, doha, dxb, auh, doh, دبي, ابوظبي / ظبي, الدوحة (and the forms found with a prefix, e.g. لدبي), and قطر / بقطر (the country, more often than the airline in Arabic). "ابو" alone is kept (`mask_only`): it is also part of Arabic names |
+| Two Etihad-only topics were name artifacts: "flight abu" (lift 66.5, from "Abu Dhabi" in news) and "ethihad" (a misspelling) | `tables/distinctive_topics.csv` | Misspellings, other spellings and codes found in the topic input are topic stopwords (`airline_proxies.airline`; counts in the topic input in brackets): emirate (31), emrites, emirtes, emerites, emerates, emirets, emarites, emriates; ethihad (38), ethiad (35), eithad (21), ethaid, itihad, eitihad; qatari (14), qater (12), quatar (12), katar, qutar, qtar; airway (17); the IATA codes ek (102), qr (106), ey (43); Arabic الاماراتيه (21), الاماراتي, اماراتي, القطري, قطري, قطريه and forms with و / ب / ل / عال. Possessives and plurals of every English name are added automatically ("etihad's" 46, "qatar's" 29, "etihads", "qatars"). "emarates" and "etihaad" do not occur. Joined spellings ("etihadairways", "qatarairways", "emiratesairline") were added after checking the masked texts. "emirati" (5, a nationality) and "flydubai" (another airline) are kept |
+| The "distinctive topics" table was led by artifacts and by single-video or junk topics (Emirates: Christmas from one video, "ai, irl", "cute") | `tables/distinctive_topics.csv` | Single-video topics (≥ 50% from one video) and the junk topics below are left out of the distinctive table and the slide heatmap; they stay in `topics.csv`, the full heatmap and the validation sheet. List and reasons: `tables/topics_left_out.csv` |
+| The full heatmap (50 topics) is too tall for a slide | `topic_share_heatmap.png` | A slide heatmap of at most 15 topics, chosen by a rule (below) |
+
+The lists are in one place, `airline_proxies` in `config.json`, read by `smm/analysis/names.py`,
+together with each airline's name and brand stopwords. They are used in two ways:
+
+* **Topic words, labels, LDA, coherence and keyword candidates** drop the words (`name_words`;
+  "dubai airport" → "airport").
+* **Embeddings** are computed on the text with each name replaced by a neutral placeholder
+  (`mask_texts`), not deleted, so the sentence stays natural: "Flew Qatar Airways to Doha" →
+  "Flew the airline to the city", "الخطوط الجوية القطرية" → "شركة الطيران", "الدوحة" → "المدينة".
+  Words around a name that belong to it (`glue`: "Airways", "طيران", "للطيران") go into the same
+  placeholder, but are left alone without a name ("British Airways"). After "my", "the" and similar
+  words the placeholder is "airline" ("my Emirates app" → "my airline app"); possessives stay
+  ("Etihad's" → "the airline's"). Phrases that contain a name but mean something else are kept
+  (`keep`: "QR code", "United Arab Emirates"). On the frozen data 27% of the documents change;
+  `tables/embedding_mask_examples.csv` lists 200 of them next to the original.
+  The masked text changes the embedding cache key, so the embeddings are recomputed.
+
+Why the embeddings: HDBSCAN, the merge into N topics (topic vector = mean document embedding)
+and the outlier step all work on the embeddings only (BERTopic 0.17). Stopwords alone would
+have changed the labels but kept the clusters, so the hub-city topic would have stayed.
+
+**Only the model input is masked.** `mentions_analysis.csv`, the validation sheets, the topic
+tables and the HTML charts show the original text. NER is unchanged.
+
+Limits: a word cannot tell the airline from the country ("Qatar", "الإمارات" also mean the countries,
+"الاتحاد" also means "the union"); in English they are masked as the airline. flydubai (another airline)
+and "Emirati" (a nationality) are not masked.
+
+**Val / test outliers use the same topic vectors as train.** Train outliers are moved to the topic
+with the closest mean document embedding. BERTopic keeps those vectors after `update_topics` only
+while the set of topic ids is unchanged; otherwise (e.g. no outlier left) it rebuilds them from the
+embedded topic words. `_finish` now keeps the document-based vectors (`document_topic_vectors`),
+so val / test outliers are always placed like train ones. In the runs so far some train outliers
+remained, so this was already the case; the change makes it explicit.
+
+**Junk topics left out of the distinctive table** (`distinctive_exclude` in `config.json`).
+An entry matches a topic when all of its `words` (and one of its `any`, if given) are among the
+topic's top c-TF-IDF / KeyBERT words; an entry with a space ("best best") must be one of the
+topic's top phrases. Words are used, not topic ids, because the ids change with every fit; the matches are listed
+in `tables/topics_left_out.csv` and `metrics.json` (`left_out_of_distinctive`) so they can be checked
+after each run.
+
+| Words | Why it is left out |
+|---|---|
+| never, gonna | song lyrics ("never gonna give you up") quoted in comments, not a theme |
+| hehehe | laughter and remarks on the filming / thumbnail, not about the airline |
+| ai, irl | "is this AI / CGI or real" remarks on the video, not about the airline |
+| cute, adorable | reactions to a child in a video, not about the airline |
+| "best best" or "simply best" | praise with no subject, not a theme |
+
+**Slide heatmap** (`figures/topic_share_heatmap_presentation.png`, `tables/presentation_topics.csv`,
+`presentation_topics` in `config.json`): topics with at least 100 rows, not left out above, under
+80% Arabic, ranked by the relative spread between the airlines, (max share − min share) / mean
+share, and the 15 highest kept. A spread in percentage points would mostly pick the largest topics.
+The numbers in the cells are the shares; the colour of each row is relative to the row's highest
+share, so the leading airline of every topic stands out even next to a large topic.
 

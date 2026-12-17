@@ -11,6 +11,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
@@ -110,25 +111,34 @@ def heatmap(matrix: pd.DataFrame, title: str, path: Path) -> Path:
     return _save(fig, path)
 
 
-def topic_share_heatmap(matrix: pd.DataFrame, title: str, path: Path) -> Path:
-    """Topics (rows) x airlines (columns); each cell = % of that airline's mentions in the topic."""
+def topic_share_heatmap(matrix: pd.DataFrame, title: str, path: Path, row_scale: bool = False) -> Path:
+    """Topics (rows) x airlines (columns); each cell = % of that airline's mentions in the topic.
+
+    row_scale: colour each row relative to its highest cell (the numbers stay the shares), so one
+    large topic does not wash out the others and the leading airline of every topic stands out.
+    """
     fig, ax = plt.subplots(figsize=(7.5, 0.32 * len(matrix.index) + 1.6))
-    im = ax.imshow(matrix.values, cmap=BLUES, aspect="auto")
+    colours = matrix.values.astype(float)
+    if row_scale and colours.size:
+        top = colours.max(axis=1, keepdims=True)
+        colours = np.divide(colours, top, out=np.zeros_like(colours), where=top > 0)
+    im = ax.imshow(colours, cmap=BLUES, aspect="auto")
     ax.set_yticks(range(len(matrix.index)), [_shape_arabic(str(i))[:48] for i in matrix.index], fontsize=8)
     ax.set_xticks(range(len(matrix.columns)), list(matrix.columns))
     ax.xaxis.tick_top()
-    vmax = float(matrix.values.max()) if matrix.size else 0.0
+    vmax = float(colours.max()) if colours.size else 0.0
     for y in range(matrix.shape[0]):
         for x in range(matrix.shape[1]):
             v = float(matrix.iat[y, x])
             ax.text(x, y, f"{v:.1f}", ha="center", va="center", fontsize=7,
-                    color="white" if v > 0.6 * vmax else TEXT)
+                    color="white" if colours[y, x] > 0.6 * vmax else TEXT)
     ax.set_title(title, pad=24)
     ax.grid(False)
     for s in ax.spines.values():
         s.set_visible(False)
     cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
-    cb.set_label("% of the airline's mentions", color=MUTED)
+    cb.set_label("colour: share / the topic's highest share" if row_scale else "% of the airline's mentions",
+                 color=MUTED)
     cb.outline.set_visible(False)
     return _save(fig, path)
 

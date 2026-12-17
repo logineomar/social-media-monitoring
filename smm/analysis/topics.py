@@ -32,6 +32,8 @@ import pandas as pd
 from smm.preprocessing import normalize_text
 from smm.preprocessing.stopwords import ALL as BASE_STOPWORDS
 
+from .names import name_words  # noqa: F401  (one list of airline names for topics, keywords, embeddings)
+
 OUTLIER_LABEL = "Outliers (no clear topic)"
 
 
@@ -49,14 +51,14 @@ def brand_words(cfg: dict) -> set[str]:
 
 
 def topic_stopwords(cfg: dict) -> set[str]:
-    """Base stopwords + every airline's brand words (English and Arabic) + extra filler words.
+    """Base stopwords + every airline's name words (`name_words`) + extra filler words.
 
     All three airlines go into one shared topic model. Part 1 removes only a row's OWN brand
     from tokens_nostop, so a Qatar Airways comment can still say "emirates". Removing every
-    brand's words makes topics group mentions by theme (crew, seats, food) rather than by
-    which airline they name.
+    airline's names (and misspellings and hub cities) makes topics group mentions by theme
+    (crew, seats, food) rather than by which airline they name.
     """
-    words = set(BASE_STOPWORDS) | brand_words(cfg)
+    words = set(BASE_STOPWORDS) | name_words(cfg)
     for w in cfg.get("analysis", {}).get("extra_topic_stopwords", []):
         words.update(normalize_text(w).split())
     return words
@@ -155,7 +157,8 @@ def _finish(model, docs: list[str], embeddings: np.ndarray, *, nr_topics: int | 
     1. merge to `nr_topics` real topics (BERTopic counts the outlier topic too, hence + 1),
        only if there are more; agglomerative clustering of the topic embeddings, deterministic;
     2. move outliers close enough to a topic into it (cosine >= outlier_threshold);
-    3. recompute the topic words and set readable labels.
+    3. recompute the topic words and set readable labels, keeping the document-based topic vectors
+       (`document_topic_vectors`), which `assign_topics` uses for val / test outliers.
 
     `transform` on new documents maps them onto the merged topics (BERTopic keeps the mapping),
     and `assign_topics` applies the same outlier step. Returns (model, raw_topics, topics):
@@ -164,11 +167,26 @@ def _finish(model, docs: list[str], embeddings: np.ndarray, *, nr_topics: int | 
     if nr_topics and n_real_topics(model.topics_) > nr_topics:
         model.reduce_topics(docs, nr_topics=nr_topics + 1)
     raw = [int(t) for t in model.topics_]
+    vectors = getattr(model, "topic_embeddings_", None)
+    vectors = None if vectors is None else np.array(vectors, copy=True)
     topics = model.reduce_outliers(docs, raw, strategy="embeddings", embeddings=embeddings,
                                    threshold=outlier_threshold)
     model.update_topics(docs, topics=topics, vectorizer_model=_vectorizer(), representation_model=_representation(seed))
+    if vectors is not None:
+        model.topic_embeddings_ = document_topic_vectors(vectors, -1 in raw, -1 in topics)
     model.set_topic_labels({t: topic_label(model, t) for t in model.get_topics()})
     return model, raw, [int(t) for t in topics]
+
+
+def document_topic_vectors(vectors: np.ndarray, had_outlier_row: bool, has_outliers: bool) -> np.ndarray:
+    """The topic vectors to keep after `update_topics`: the document-based ones (mean document
+    embedding per topic, as used for the train outliers), so val / test outliers are placed the same way.
+
+    BERTopic keeps them when the set of topic ids is unchanged, but rebuilds them from the embedded
+    topic WORDS when it changes (e.g. no outlier left), which would make the val / test outlier
+    step depend on the topic words. Row 0 is the outlier topic while there are outliers.
+    """
+    return vectors[1:] if had_outlier_row and not has_outliers else vectors
 
 
 def fit_bertopic(texts: list[list[str]], embeddings: np.ndarray, embedder, *,
@@ -315,14 +333,55 @@ def topic_flags(table: pd.DataFrame, ar_min: float = 80.0, video_min: float = 50
     return pd.DataFrame(flags, columns=["topic", "label", "size", "flag"])
 
 
+def _top_word_set(r, phrases: bool = False) -> set[str]:
+    """Single words of a topic's c-TF-IDF and KeyBERT words ("never gonna" -> never, gonna);
+    with phrases=True the entries themselves ("never gonna")."""
+    items = [p.strip() for col in (r["ctfidf_words"], r["keybert_words"]) for p in str(col).split(", ") if p.strip()]
+    return set(items) if phrases else {w for p in items for w in p.split()}
+
+
+def _matches(entry: dict, words: set[str], phrases: set[str]) -> bool:
+    """A word without a space must be among the topic's words, a phrase among its phrases.
+    All of `words` must match, and at least one of `any` (when given)."""
+    def hit(x: str) -> bool:
+        x = " ".join(normalize_text(x).split())
+        return x in phrases if " " in x else x in words
+
+    need, alts = entry.get("words", []), entry.get("any", [])
+    if not need and not alts:
+        return False
+    return all(hit(x) for x in need) and (not alts or any(hit(x) for x in alts))
+
+
 def topics_matching(table: pd.DataFrame, words: set[str]) -> list[int]:
     """Topics whose c-TF-IDF or KeyBERT words contain any of `words` (for sanity checks)."""
-    out = []
-    for r in table[table["topic"] != -1].itertuples():
-        tw = {w for col in (r.ctfidf_words, r.keybert_words) for p in str(col).split(", ") for w in p.split()}
-        if tw & words:
-            out.append(int(r.topic))
-    return out
+    return [int(r["topic"]) for _, r in table[table["topic"] != -1].iterrows() if _top_word_set(r) & words]
+
+
+def left_out_topics(table: pd.DataFrame, exclude: list[dict] | None = None,
+                    video_min: float = 50.0) -> pd.DataFrame:
+    """Topics kept in topics.csv and the full heatmap but left out of the distinctive table and the
+    presentation heatmap.
+
+    * single-video topics: `top_video_%` >= video_min (the same rule as `topic_flags`);
+    * clear junk, from config (`analysis.distinctive_exclude`): each entry is
+      {"words": [...], "any": [...], "reason": "..."}: all of `words` and one of `any` must be among the
+      topic's top words (a phrase such as "best best" among its top phrases). Words, not topic ids,
+      because ids change with every fit.
+    """
+    rows = []
+    for _, r in table[table["topic"] != -1].iterrows():
+        why = []
+        if r["top_video_%"] >= video_min:
+            why.append(f"{r['top_video_%']}% from one video")
+        tw, tp_ = _top_word_set(r), _top_word_set(r, phrases=True)
+        for e in exclude or []:
+            if _matches(e, tw, tp_):
+                why.append(e.get("reason", "excluded in config"))
+        if why:
+            rows.append({"topic": int(r["topic"]), "label": r["label"], "size": int(r["size"]),
+                         "reason": "; ".join(why)})
+    return pd.DataFrame(rows, columns=["topic", "label", "size", "reason"])
 
 
 # ---------------------------------------------------------------- topic share per airline
@@ -349,13 +408,15 @@ def share_matrix(share: pd.DataFrame, top: int | None = None) -> pd.DataFrame:
     return m.head(top) if top else m
 
 
-def distinctive_topics(share: pd.DataFrame, min_rows: int = 20, top: int = 5) -> pd.DataFrame:
+def distinctive_topics(share: pd.DataFrame, min_rows: int = 20, top: int = 5,
+                       exclude: set[int] | frozenset = frozenset()) -> pd.DataFrame:
     """Per brand, the topics where its share is much higher than the other airlines'.
 
     lift = brand's share / mean share of the other brands (floored at 0.1% so a topic the others
-    never mention does not give an infinite lift). Only topics with >= min_rows of the brand's rows.
+    never mention does not give an infinite lift). Only topics with >= min_rows of the brand's rows;
+    topics in `exclude` (single-video and junk topics, see `left_out_topics`) are skipped.
     """
-    real = share[share["topic"] != -1]
+    real = share[(share["topic"] != -1) & ~share["topic"].isin(set(exclude))]
     idx = ["topic", "topic_label"]
     s = real.pivot_table(index=idx, columns="brand", values="share_%", fill_value=0.0)
     r = real.pivot_table(index=idx, columns="brand", values="rows", fill_value=0)
@@ -367,6 +428,29 @@ def distinctive_topics(share: pd.DataFrame, min_rows: int = 20, top: int = 5) ->
         out.append(t[t["rows"] >= min_rows].sort_values("lift", ascending=False).head(top).reset_index())
     cols = ["brand", "topic", "topic_label", "rows", "share_%", "others_mean_%", "lift"]
     return pd.concat(out, ignore_index=True)[cols] if out else pd.DataFrame(columns=cols)
+
+
+def presentation_topics(share: pd.DataFrame, table: pd.DataFrame, exclude: set[int] | frozenset = frozenset(),
+                        n: int = 15, min_size: int = 100, ar_max: float = 80.0) -> pd.DataFrame:
+    """The topics for a one-slide heatmap, chosen by a rule (topic ids change with every fit).
+
+    Eligible: size >= min_size, not in `exclude` (single-video and junk topics), not a language
+    cluster (ar_% < ar_max). Ranked by relative spread between the airlines,
+    (max share - min share) / mean share: 0 = all three talk about it equally. A relative spread
+    does not simply favour the largest topics, as a spread in percentage points would.
+    Returns the n highest, most different first, with each airline's share_%.
+    """
+    real = share[share["topic"] != -1]
+    s = real.pivot_table(index="topic", columns="brand", values="share_%", fill_value=0.0)
+    t = table.set_index("topic")
+    ok = [i for i in s.index if i in t.index and t.at[i, "size"] >= min_size and i not in set(exclude)
+          and t.at[i, "ar_%"] < ar_max]
+    s = s.loc[ok]
+    mean = s.mean(axis=1)
+    spread = ((s.max(axis=1) - s.min(axis=1)) / mean.where(mean > 0)).fillna(0.0).round(2)
+    out = s.assign(topic_label=t.loc[ok, "label"], size=t.loc[ok, "size"], spread=spread)
+    out = out.sort_values(["spread", "size"], ascending=False).head(n).reset_index()
+    return out[["topic", "topic_label", "size", "spread", *s.columns]]
 
 
 # ---------------------------------------------------------------- evaluation
