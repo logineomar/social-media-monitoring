@@ -41,6 +41,11 @@ def coherence_section(m: dict) -> list[str]:
     if b.get("nr_topics_chosen"):
         lines.append(f"\nBERTopic: {b.get('clusters_before_merging')} clusters merged to {b['topics']} topics "
                      f"(N chosen from {b.get('nr_topics_options')} by c_v on val).")
+    if b.get("variant"):
+        v = b["variant"]
+        lines.append(f"Variant: embedding input with names {v['input']}, merge by {v['merge']}; largest topic "
+                     f"{v.get('largest_topic_%_train_val')}% of train + val rows (rule: {b.get('variant_rule')})"
+                     + (". **No variant met the size limit.**" if v.get("fallback") else "."))
     if b.get("raw_outliers_%_by_split"):
         lines.append("Raw outliers before outlier reduction: "
                      + ", ".join(f"{k} {v}%" for k, v in b["raw_outliers_%_by_split"].items()) + ".")

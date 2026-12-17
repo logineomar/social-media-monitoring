@@ -43,16 +43,18 @@ product, not Emirates' ICE. Avios is also British Airways' currency; it is count
 
 1. **Audience statistics** (pandas): mentions and engagement per source, channel,
    video, language, hour, weekday and month.
-2. **Embeddings**, one per document (an id filed under two airlines is one document), of the
-   text with airline names and hub cities replaced by "the airline" / "the city" (section 9),
-   on the GPU when there is one, cached in `reports/analysis/embeddings.npy` and reused
-   while the model and every text are unchanged (`embeddings_key.json`).
+2. **Embeddings**, one per document (an id filed under two airlines is one document), of two
+   inputs: the text with airline names and hub cities replaced by "the airline" / "the city",
+   and the text with them deleted (sections 9 and 10). On the GPU when there is one, each
+   cached in `reports/analysis/embeddings_<input>.npy` and reused while the model and every
+   text are unchanged (`embeddings_<input>_key.json`).
 3. **BERTopic**, fitted on Part 1's **train** split only: UMAP to 5 dimensions, HDBSCAN
    (minimum topic size 15), c-TF-IDF topic words from `tokens_nostop` minus a few filler
    words (`extra_topic_stopwords`) and every word that stands for an airline: names,
    misspellings, IATA codes and hub cities (`name_words`, section 9). The clusters are then **merged to N topics**
-   (agglomerative clustering of the topic embeddings), N chosen from 30 / 40 / 50 by c_v on
-   the **val** split (section 8). Outliers whose embedding is close to a topic
+   (agglomerative clustering of the topic embeddings or of the topic words). Input, merge and
+   N ∈ {30, 40, 50} are chosen together by a rule fixed in advance (section 10): largest topic
+   ≤ 15% of the train + val rows, then the best c_v on the **val** split. Outliers whose embedding is close to a topic
    (cosine ≥ 0.35) are moved into it. Val and test mentions are then assigned to the
    merged topics with the same outlier step.
 4. **Topic share per airline**: % of each airline's mentions in each topic, the most
@@ -155,7 +157,7 @@ keeps a video with all its comments (or a story, or an app review) in one split.
 | Val and test scores leave out texts already seen in an earlier split (`text_in_earlier_split`) | `reference_mask()` | Copied comments would count as unseen |
 | An id filed under two airlines is one document: embedded, fitted and scored once, its topic copied to both `(brand, id)` rows | `unique_docs()` | Otherwise it would count twice in fitting and scoring |
 | Topic share per airline (`topic_share_by_brand.csv`, heatmap), most distinctive topics (lift = the airline's share / mean share of the other two, floored at 0.1%, topics with 20+ of its rows) | `topic_share()`, `distinctive_topics()` | Compare what each airline's audience talks about |
-| Topics that are 80%+ Arabic or 50%+ from one video are listed for a careful read | `topic_flags()` | A language cluster or one comment section is not a theme |
+| Topics that are 80%+ Arabic or 40%+ from one video (50% before section 10) are listed for a careful read | `topic_flags()` | A language cluster or one comment section is not a theme |
 | Sanity check: is there a topic about Etihad and Manchester City / the Premier League? Reported, not forced | `topics_matching()`, `sanity_check_topic_words` | A known sponsorship the topics should find if they work |
 | KeyBERT candidates are Part 1's noun phrases and nouns (English) or words and word pairs (Arabic), with every airline name cut out ("emirates economy class" → "economy class"); flight / airline words are not candidates (`keyword_extra_stopwords`) | `build_candidates()` | Keywords should name things, not airlines, verbs or adjectives |
 | Manual check: 20 **test** mentions per airline, keyed by `(brand, id)` | `topic_sheet()` | Judged on mentions the model was not fitted on |
@@ -240,8 +242,9 @@ after each run.
 |---|---|
 | never, gonna | song lyrics ("never gonna give you up") quoted in comments, not a theme |
 | hehehe | laughter and remarks on the filming / thumbnail, not about the airline |
-| ai, irl | "is this AI / CGI or real" remarks on the video, not about the airline |
+| ai + (cgi or irl) | "is this AI / CGI or real" remarks on the video, not about the airline |
 | cute, adorable | reactions to a child in a video, not about the airline |
+| crying, tears | emotional reactions to a video, not about the airline (added in section 10) |
 | "best best" or "simply best" | praise with no subject, not a theme |
 
 **Slide heatmap** (`figures/topic_share_heatmap_presentation.png`, `tables/presentation_topics.csv`,
@@ -250,4 +253,45 @@ after each run.
 share, and the 15 highest kept. A spread in percentage points would mostly pick the largest topics.
 The numbers in the cells are the shares; the colour of each row is relative to the row's highest
 share, so the leading airline of every topic stands out even next to a large topic.
+
+## 10. The catch-all topic and the variant grid (after the masked-embedding run, Dec 2026)
+
+The run on commit `515bd04` (names replaced by placeholders, merge by embeddings, N = 30 chosen on val)
+removed the airline and hub-city topics, but created a larger catch-all:
+
+| Finding (515bd04 run) | Evidence | Change |
+|---|---|---|
+| **T0 "best airlines, flights" held 31.9% of rows** (the hub-city topic before held 18%), spread evenly over the airlines | `tables/topics.csv` | The variant grid below |
+| The placeholder itself became the signal: 61% of T0's rows contained a placeholder against 11% in the other topics; 72% of all masked documents were in T0. Every "the airline …" sentence looks alike to the embedding model, and the merge by topic embeddings joins those clusters | masked text vs topic | Try deleting the names instead, and merging by topic words |
+| A smaller "the city" cluster: 45% of T14 "hong kong, city" had the city placeholder (6% overall) | same | same |
+| The AI / CGI junk topic was not left out: its entry needed "irl", which was no longer among its top words | `tables/topics_left_out.csv` | Entry is now "ai" + one of "cgi", "irl" |
+| A "crying, tears" junk topic | `tables/topics.csv` | Added to `distinctive_exclude` (reason: emotional reactions to a video, not about the airline) |
+| Topics 37–46% from one video (music, headphones, virtual windows, USB ports) were not flagged | `top_video_%` | Single-video cut-off lowered from 50% to **40%** (`single_video_min`) |
+| "efihad" (misspelling) and "Etihad Airways'" (possessive) were not masked | `tables/embedding_mask_examples.csv` | "efihad" added; glue words are also matched with "'s" / "'" |
+
+**The variant grid.** Every combination is fitted on train with the same seeds:
+
+* embedding input: (a) names replaced by placeholders, (b) names deleted (the same lists and glue
+  words; "Flew Qatar Airways to Doha" → "Flew to"). Each input has its own embedding cache, keyed
+  on the model, the input name and every text;
+* merge into N topics: (i) by topic embeddings (mean document embedding per cluster), (ii) by
+  topic words (c-TF-IDF vectors, `reduce_topics(..., use_ctfidf=True)`). In both cases the
+  outlier step uses the document-based topic vectors;
+* N ∈ {30, 40, 50}.
+
+That is 2 × 2 × 3 = 12 rows. HDBSCAN runs once per input; merges and N run on copies of that
+clustering. The topic words (and so LDA and coherence) are the same for every input, since only
+the embeddings differ: LDA therefore already uses the chosen variant's input and is unchanged.
+
+**Selection rule, fixed before the run** (`topics._variant_key`): among the combinations whose
+largest topic (outliers not counted as a topic, after the outlier step) holds **≤ 15% of the train
++ val rows** (a document filed under two airlines counts twice, like in `topics.csv`), take the one with the
+**highest val c_v**. Ties: the smaller N, then the grid order (placeholder before deleted,
+embeddings before c-TF-IDF). If none qualifies, take the one with the smallest largest topic, and
+the log, report, metrics (`variant.fallback`) and notebook say so. Test rows are not used for the
+choice; train + val is where N was already chosen. The full grid (variant, N, val c_v, val NPMI,
+diversity, largest-topic %, qualifies, chosen) is in `tables/bertopic_variant_sweep.csv` and
+`metrics.json` (`bertopic.variant_sweep`). The chosen variant then goes through val / test assignment,
+test coherence, the repro check (refit with the same input, merge and N), topic share, the distinctive
+table, the slide heatmap and the validation sheets as before.
 

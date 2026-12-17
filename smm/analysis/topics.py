@@ -151,11 +151,12 @@ def n_real_topics(topics) -> int:
 
 
 def _finish(model, docs: list[str], embeddings: np.ndarray, *, nr_topics: int | None = None,
-            outlier_threshold: float = 0.35, seed: int = 42):
+            outlier_threshold: float = 0.35, seed: int = 42, use_ctfidf: bool = False):
     """Steps after clustering, in this order:
 
     1. merge to `nr_topics` real topics (BERTopic counts the outlier topic too, hence + 1),
-       only if there are more; agglomerative clustering of the topic embeddings, deterministic;
+       only if there are more; agglomerative clustering of the topic embeddings (or, with
+       use_ctfidf, of the topics' c-TF-IDF word vectors), deterministic;
     2. move outliers close enough to a topic into it (cosine >= outlier_threshold);
     3. recompute the topic words and set readable labels, keeping the document-based topic vectors
        (`document_topic_vectors`), which `assign_topics` uses for val / test outliers.
@@ -165,7 +166,7 @@ def _finish(model, docs: list[str], embeddings: np.ndarray, *, nr_topics: int | 
     raw = after merging, before outlier reduction.
     """
     if nr_topics and n_real_topics(model.topics_) > nr_topics:
-        model.reduce_topics(docs, nr_topics=nr_topics + 1)
+        model.reduce_topics(docs, nr_topics=nr_topics + 1, use_ctfidf=use_ctfidf)
     raw = [int(t) for t in model.topics_]
     vectors = getattr(model, "topic_embeddings_", None)
     vectors = None if vectors is None else np.array(vectors, copy=True)
@@ -191,7 +192,7 @@ def document_topic_vectors(vectors: np.ndarray, had_outlier_row: bool, has_outli
 
 def fit_bertopic(texts: list[list[str]], embeddings: np.ndarray, embedder, *,
                  min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35,
-                 nr_topics: int | None = None):
+                 nr_topics: int | None = None, use_ctfidf: bool = False):
     """Fit BERTopic. Returns (model, topics_before_outlier_reduction, topics).
 
     HDBSCAN leaves unclear mentions as outliers (topic -1). With `nr_topics`, the clusters are
@@ -200,7 +201,8 @@ def fit_bertopic(texts: list[list[str]], embeddings: np.ndarray, embedder, *,
     Topics get readable labels (`topic_label`).
     """
     model, docs, _ = _cluster(texts, embeddings, embedder, min_topic_size=min_topic_size, seed=seed)
-    return _finish(model, docs, embeddings, nr_topics=nr_topics, outlier_threshold=outlier_threshold, seed=seed)
+    return _finish(model, docs, embeddings, nr_topics=nr_topics, outlier_threshold=outlier_threshold, seed=seed,
+                   use_ctfidf=use_ctfidf)
 
 
 def pick_nr_topics(rows: list[dict]) -> int | None:
@@ -222,53 +224,125 @@ def assign_topics(model, texts: list[list[str]], embeddings: np.ndarray,
     return [int(t) for t in raw], [int(t) for t in topics]
 
 
-def fit_on_train(texts: list[list[str]], embeddings: np.ndarray, splits: np.ndarray, embedder, *,
-                 min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35,
-                 nr_topics_options: list[int] | None = None, val_reference: list[list[str]] | None = None):
-    """Fit on the `train` documents, assign every other document.
+MERGES = ("embeddings", "ctfidf")
 
-    With `nr_topics_options` (e.g. [30, 40, 50]) the clusters are merged to each N on a copy of
-    the same fitted model, and the N with the best c_v on `val_reference` is kept (like LDA's k;
-    test stays unseen). Options not below the number of clusters are skipped.
 
-    Returns (model, raw_topics, topics, sweep, chosen_n): both topic lists aligned with `texts`
-    (one entry per unique document); sweep = one dict per N tried; chosen_n = None if no merging.
+def largest_topic_pct(topics, weights=None) -> float:
+    """Share (%) of the rows in the largest real topic; outliers count in the total, not as a topic.
+    `weights` = rows per document (a document filed under two airlines is two rows)."""
+    t = np.asarray(topics)
+    w = np.ones(len(t)) if weights is None else np.asarray(weights, dtype=float)
+    if not len(t) or w.sum() == 0:
+        return 0.0
+    real = t != -1
+    if not real.any():
+        return 0.0
+    sums = np.bincount(pd.factorize(t[real])[0], weights=w[real])
+    return round(100 * float(sums.max()) / float(w.sum()), 1)
+
+
+def _variant_key(row: dict, position: int, max_largest_pct: float | None) -> tuple:
+    """Sort key of the selection rule (fixed before the run; the highest key wins):
+    1. variants whose largest topic is <= max_largest_pct of the train + val rows come first;
+    2. among them the highest val c_v; if none qualifies, the smallest largest topic;
+    3. ties: the smaller N, then the earlier variant in the grid (input order, then merge order)."""
+    ok = max_largest_pct is None or row["largest_topic_%"] <= max_largest_pct
+    primary = row["c_v_val"] if ok else -row["largest_topic_%"]
+    return (ok, primary, -(row["nr_topics"] or row["topics"]), -position)
+
+
+def pick_variant(rows: list[dict], max_largest_pct: float | None = None) -> int | None:
+    """Index of the row the selection rule picks (see `_variant_key`)."""
+    if not rows:
+        return None
+    return max(range(len(rows)), key=lambda i: _variant_key(rows[i], i, max_largest_pct))
+
+
+def fit_variants(texts: list[list[str]], embeddings: dict[str, np.ndarray], splits: np.ndarray, embedder, *,
+                 merges: tuple[str, ...] | list[str] = ("embeddings",), min_topic_size: int = 15, seed: int = 42,
+                 outlier_threshold: float = 0.35, nr_topics_options: list[int] | None = None,
+                 val_reference: list[list[str]] | None = None, doc_weights=None,
+                 max_largest_pct: float | None = None):
+    """Fit every variant on the `train` documents, keep the one the selection rule picks, assign the rest.
+
+    A variant = embedding input (a key of `embeddings`, e.g. names replaced by placeholders or deleted)
+    x merge (`merges`: "embeddings" = topic vectors, "ctfidf" = topic words) x N (`nr_topics_options`,
+    options not below the number of clusters skipped). HDBSCAN runs once per input; each merge and N
+    runs on a copy of that clustering. Each variant gets its val c_v / NPMI / diversity and the share
+    of the train + val rows (`doc_weights` = rows per document) in its largest topic, from its own
+    val assignment. Test is never used for the choice.
+
+    Returns (model, raw_topics, topics, grid, chosen_row): topic lists aligned with `texts`;
+    grid = one dict per variant tried (empty without `val_reference`: then the first input and
+    merge with the middle N is used, and chosen_row describes it without scores).
     """
     from copy import deepcopy
 
     splits = np.asarray(splits)
     tr = np.flatnonzero(splits == "train")
+    va = np.flatnonzero(splits == "val")
     rest = np.flatnonzero(splits != "train")
-    base, docs, raw0 = _cluster([texts[i] for i in tr], embeddings[tr], embedder,
-                                min_topic_size=min_topic_size, seed=seed)
-    found = n_real_topics(raw0)
-    options = sorted({int(n) for n in (nr_topics_options or []) if int(n) < found})
-    sweep: list[dict] = []
-    fitted: dict = {}
-    if options and val_reference is None:  # nothing to choose with: take the middle option
-        options = [options[len(options) // 2]]
-    for n in options:  # each N on its own copy of the same clustering
-        fitted[n] = _finish(deepcopy(base) if len(options) > 1 else base, docs, embeddings[tr], nr_topics=n,
-                            outlier_threshold=outlier_threshold, seed=seed)
-        if val_reference is not None:
-            m = fitted[n][0]
-            s = score_topics([topic_words(m, t) for t in sorted(m.get_topics()) if t != -1], val_reference)
-            sweep.append({"nr_topics": n, "topics": s["topics"], "c_v_val": s["c_v"], "c_npmi_val": s["c_npmi"],
-                          "diversity": s["diversity"], "clusters_before_merging": found})
-    chosen = pick_nr_topics(sweep) if sweep else (options[0] if options else None)
-    if chosen is None:
-        model, raw_tr, top_tr = _finish(base, docs, embeddings[tr], nr_topics=None,
-                                        outlier_threshold=outlier_threshold, seed=seed)
-    else:
-        model, raw_tr, top_tr = fitted[chosen]
-    for r in sweep:
-        r["chosen"] = r["nr_topics"] == chosen
-    raw_rest, top_rest = assign_topics(model, [texts[i] for i in rest], embeddings[rest], outlier_threshold)
+    w = np.ones(len(texts)) if doc_weights is None else np.asarray(doc_weights, dtype=float)
+    grid: list[dict] = []
+    best = None  # (key, row, model, raw_tr, top_tr, input)
+    for name, emb in embeddings.items():
+        base, docs, raw0 = _cluster([texts[i] for i in tr], emb[tr], embedder, min_topic_size=min_topic_size,
+                                    seed=seed)
+        found = n_real_topics(raw0)
+        options = sorted({int(n) for n in (nr_topics_options or []) if int(n) < found}) or [None]
+        if val_reference is None:  # nothing to choose with: middle option, first merge only
+            n = options[len(options) // 2]
+            fit = _finish(base, docs, emb[tr], nr_topics=n,
+                          outlier_threshold=outlier_threshold, seed=seed, use_ctfidf=merges[0] == "ctfidf")
+            row = {"variant": f"{name} + merge by {merges[0]}", "input": name, "merge": merges[0],
+                   "nr_topics": n, "clusters_before_merging": found, "chosen": True}
+            best = ((), row, *fit, name)
+            break
+        for merge in merges:
+            for n in options:
+                m, raw_tr, top_tr = _finish(deepcopy(base), docs, emb[tr], nr_topics=n,
+                                            outlier_threshold=outlier_threshold, seed=seed,
+                                            use_ctfidf=merge == "ctfidf")
+                sc = score_topics([topic_words(m, t) for t in sorted(m.get_topics()) if t != -1], val_reference)
+                _, top_va = assign_topics(m, [texts[i] for i in va], emb[va], outlier_threshold)
+                tv = np.concatenate([np.asarray(top_tr, dtype=int), np.asarray(top_va, dtype=int)])
+                row = {"variant": f"{name} + merge by {merge}", "input": name, "merge": merge, "nr_topics": n,
+                       "topics": sc["topics"], "c_v_val": sc["c_v"], "c_npmi_val": sc["c_npmi"],
+                       "diversity": sc["diversity"],
+                       "largest_topic_%": largest_topic_pct(tv, np.concatenate([w[tr], w[va]])),
+                       "clusters_before_merging": found}
+                row["qualifies"] = max_largest_pct is None or row["largest_topic_%"] <= max_largest_pct
+                grid.append(row)
+                key = _variant_key(row, len(grid) - 1, max_largest_pct)
+                if best is None or key > best[0]:
+                    best = (key, row, m, raw_tr, top_tr, name)
+                else:
+                    del m
+    _, chosen, model, raw_tr, top_tr, name = best
+    for r in grid:
+        r["chosen"] = r is chosen
+    emb = embeddings[name]
+    raw_rest, top_rest = assign_topics(model, [texts[i] for i in rest], emb[rest], outlier_threshold)
     raw = np.empty(len(texts), dtype=int)
     topics = np.empty(len(texts), dtype=int)
     raw[tr], topics[tr] = raw_tr, top_tr
     raw[rest], topics[rest] = raw_rest, top_rest
-    return model, raw.tolist(), topics.tolist(), sweep, chosen
+    return model, raw.tolist(), topics.tolist(), grid, chosen
+
+
+def fit_on_train(texts: list[list[str]], embeddings: np.ndarray, splits: np.ndarray, embedder, *,
+                 min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35,
+                 nr_topics_options: list[int] | None = None, val_reference: list[list[str]] | None = None):
+    """One embedding input, merge by embeddings: only N is chosen (best val c_v, smaller N on a tie).
+
+    Returns (model, raw_topics, topics, sweep, chosen_n) like before `fit_variants`.
+    """
+    model, raw, topics, grid, chosen = fit_variants(
+        texts, {"default": embeddings}, splits, embedder, min_topic_size=min_topic_size, seed=seed,
+        outlier_threshold=outlier_threshold, nr_topics_options=nr_topics_options, val_reference=val_reference)
+    keep = ("nr_topics", "topics", "c_v_val", "c_npmi_val", "diversity", "clusters_before_merging", "chosen")
+    sweep = [{k: r[k] for k in keep} for r in grid]
+    return model, raw, topics, sweep, chosen["nr_topics"]
 
 
 def topic_words(model, topic_id: int, aspect: str = "Main", n: int = 10) -> list[str]:
@@ -318,7 +392,7 @@ def topic_table(model, df: pd.DataFrame, topics: list[int]) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["topic"]).reset_index(drop=True)
 
 
-def topic_flags(table: pd.DataFrame, ar_min: float = 80.0, video_min: float = 50.0) -> pd.DataFrame:
+def topic_flags(table: pd.DataFrame, ar_min: float = 80.0, video_min: float = 40.0) -> pd.DataFrame:
     """Topics worth a second look: almost only Arabic (a language cluster rather than a theme) or
     mostly one video's comment section."""
     flags = []
@@ -359,7 +433,7 @@ def topics_matching(table: pd.DataFrame, words: set[str]) -> list[int]:
 
 
 def left_out_topics(table: pd.DataFrame, exclude: list[dict] | None = None,
-                    video_min: float = 50.0) -> pd.DataFrame:
+                    video_min: float = 40.0) -> pd.DataFrame:
     """Topics kept in topics.csv and the full heatmap but left out of the distinctive table and the
     presentation heatmap.
 

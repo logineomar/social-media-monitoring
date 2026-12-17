@@ -214,41 +214,66 @@ def main() -> None:
     embedder = tp.load_embedder(acfg["embedding_model"])
     log(f"Embedding model on {embedder.device}", t0)
     u_clean = u["text_clean"].fillna("").tolist()
-    # Embeddings see the text with airline names and hub cities replaced by placeholders
-    # ("the airline", "the city"), so clusters form around what is said, not which airline is named.
-    # Only the embedding input changes: every table, sheet and chart keeps the original text.
+    # Embeddings never see the airline names or hub cities: two inputs are tried, names replaced by
+    # placeholders ("the airline", "the city") and names deleted (smm/analysis/names.py). Only the
+    # embedding input changes: every table, sheet and chart keeps the original text.
     from smm.analysis.names import mask_texts
-    u_embed = mask_texts(u_clean, cfg)
-    changed = [i for i, (a, b) in enumerate(zip(u_clean, u_embed)) if a != b]
-    metrics["embedding_mask"] = {"documents": len(u_clean), "changed": len(changed),
-                                 "changed_%": round(100 * len(changed) / max(len(u_clean), 1), 1)}
-    pd.DataFrame({"id": u["id"].iloc[changed[:200]].tolist(), "text": [u_clean[i] for i in changed[:200]],
-                  "embedded_as": [u_embed[i] for i in changed[:200]]}).to_csv(
+    vcfg = acfg.get("topic_variants", {})
+    inputs = vcfg.get("inputs", ["placeholder"])
+    merges = vcfg.get("merges", ["embeddings"])
+    max_largest = vcfg.get("max_largest_topic_%")
+    embs: dict[str, np.ndarray] = {}
+    masked: dict[str, list[str]] = {}
+    metrics["embedding_mask"] = {}
+    for mode in inputs:
+        masked[mode] = mask_texts(u_clean, cfg, mode)
+        n_changed = sum(a != b for a, b in zip(u_clean, masked[mode]))
+        metrics["embedding_mask"][mode] = {"documents": len(u_clean), "changed": n_changed,
+                                           "changed_%": round(100 * n_changed / max(len(u_clean), 1), 1)}
+        # Each input has its own cache; the key covers the model, the input name and every text.
+        emb_path, key_path = out / f"embeddings_{mode}.npy", out / f"embeddings_{mode}_key.json"
+        key = tp.embedding_key(f"{acfg['embedding_model']}|{mode}", u["id"].tolist(), masked[mode])
+        old_key = json.loads(key_path.read_text(encoding="utf-8")).get("key") if key_path.exists() else None
+        if not args.refresh and emb_path.exists() and old_key == key:
+            embs[mode] = np.load(emb_path)
+            log(f"Embeddings ({mode}) loaded from cache (texts unchanged)", t0)
+        else:
+            embs[mode] = tp.embed(embedder, masked[mode])
+            np.save(emb_path, embs[mode])
+            key_path.write_text(json.dumps({"key": key, "model": acfg["embedding_model"], "documents": len(u),
+                                            "input": f"text_clean, airline names and hub cities: {mode}"}),
+                                encoding="utf-8")
+            log(f"Embeddings ({mode}) computed for {len(u)} documents", t0)
+        log(f"Names masked ({mode}) in {n_changed} of {len(u_clean)} documents", t0)
+    changed = [i for i, t in enumerate(u_clean) if any(masked[m][i] != t for m in inputs)][:200]
+    pd.DataFrame({"id": u["id"].iloc[changed].tolist(), "text": [u_clean[i] for i in changed],
+                  **{f"embedded_as_{m}": [masked[m][i] for i in changed] for m in inputs}}).to_csv(
         tables / "embedding_mask_examples.csv", index=False, encoding="utf-8-sig")
-    log(f"Names masked for the embeddings in {len(changed)} of {len(u_clean)} documents", t0)
-    emb_path, key_path = out / "embeddings.npy", out / "embeddings_key.json"
-    key = tp.embedding_key(acfg["embedding_model"], u["id"].tolist(), u_embed)
-    old_key = json.loads(key_path.read_text(encoding="utf-8")).get("key") if key_path.exists() else None
-    if not args.refresh and emb_path.exists() and old_key == key:
-        embeddings = np.load(emb_path)
-        log("Embeddings loaded from cache (texts unchanged)", t0)
-    else:
-        embeddings = tp.embed(embedder, u_embed)
-        np.save(emb_path, embeddings)
-        key_path.write_text(json.dumps({"key": key, "model": acfg["embedding_model"], "documents": len(u),
-                                        "input": "text_clean with airline names and hub cities masked"}),
-                            encoding="utf-8")
-        log(f"Embeddings computed for {len(u)} documents", t0)
 
     mts, thr = acfg.get("min_topic_size", 15), acfg.get("outlier_threshold", 0.35)
     n_options = acfg.get("nr_topics_options", [30, 40, 50])
-    model, u_raw, u_topics, n_sweep, n_chosen = tp.fit_on_train(
-        u_texts, embeddings, u_split, embedder, min_topic_size=mts, seed=seed, outlier_threshold=thr,
-        nr_topics_options=n_options, val_reference=ref["val"])
+    # Every input x merge x N is fitted on train; the selection rule (fixed in advance, see
+    # topics._variant_key) picks one: largest topic <= max_largest % of the train + val rows,
+    # then the best val c_v. Test is not used for the choice.
+    rows_per_doc = np.bincount(pos, minlength=len(u))
+    model, u_raw, u_topics, grid, chosen = tp.fit_variants(
+        u_texts, embs, u_split, embedder, merges=merges, min_topic_size=mts, seed=seed, outlier_threshold=thr,
+        nr_topics_options=n_options, val_reference=ref["val"], doc_weights=rows_per_doc,
+        max_largest_pct=max_largest)
     u_raw, u_topics = np.asarray(u_raw), np.asarray(u_topics)
+    embeddings = embs[chosen["input"]]
+    n_chosen = chosen["nr_topics"]
+    fallback = bool(grid) and not chosen.get("qualifies", True)
+    pd.DataFrame(grid).to_csv(tables / "bertopic_variant_sweep.csv", index=False)
+    n_sweep = [{k: r[k] for k in ("nr_topics", "topics", "c_v_val", "c_npmi_val", "diversity", "largest_topic_%",
+                                  "clusters_before_merging", "chosen")}
+               for r in grid if r["input"] == chosen["input"] and r["merge"] == chosen["merge"]]
     pd.DataFrame(n_sweep).to_csv(tables / "bertopic_nr_topics_sweep.csv", index=False)
-    log(f"BERTopic: {n_sweep[0]['clusters_before_merging'] if n_sweep else '?'} clusters, merged to "
-        f"N={n_chosen} (chosen by val c_v from {n_options})", t0)
+    log(f"BERTopic variant chosen: {chosen['variant']}, N={n_chosen} "
+        f"({chosen.get('clusters_before_merging')} clusters)", t0)
+    if fallback:
+        log(f"WARNING: no variant has its largest topic <= {max_largest}% of the train + val rows; "
+            f"the one with the smallest largest topic was taken ({chosen['largest_topic_%']}%)", t0)
     real = sorted(t for t in model.get_topics() if t != -1)
     labels = {t: tp.topic_label(model, t) for t in [-1] + real}
     words_of = {t: ", ".join(tp.topic_words(model, t)) if t != -1 else "" for t in [-1] + real}
@@ -257,10 +282,11 @@ def main() -> None:
     df["topic_words"] = df["topic"].map(words_of)
     ttable = tp.topic_table(model, df, df["topic"].tolist())
     ttable.to_csv(tables / "topics.csv", index=False, encoding="utf-8-sig")
-    flags = tp.topic_flags(ttable)
+    video_min = acfg.get("single_video_min", 40)
+    flags = tp.topic_flags(ttable, video_min=video_min)
     flags.to_csv(tables / "topic_flags.csv", index=False, encoding="utf-8-sig")
     # Kept in topics.csv and the full heatmap; left out of the distinctive table and the slide heatmap.
-    left_out = tp.left_out_topics(ttable, acfg.get("distinctive_exclude", []))
+    left_out = tp.left_out_topics(ttable, acfg.get("distinctive_exclude", []), video_min=video_min)
     left_out.to_csv(tables / "topics_left_out.csv", index=False, encoding="utf-8-sig")
     left_ids = set(left_out["topic"])
 
@@ -275,7 +301,12 @@ def main() -> None:
                 for s in SPLITS if (u_split == s).any()}
     metrics["bertopic"] = {
         "topics": len(real), "fitted_on": "train", "min_topic_size": mts, "outlier_threshold": thr,
-        "clusters_before_merging": n_sweep[0]["clusters_before_merging"] if n_sweep else len(real),
+        "clusters_before_merging": chosen.get("clusters_before_merging", len(real)),
+        "variant": {"input": chosen["input"], "merge": chosen["merge"], "nr_topics": n_chosen,
+                    "largest_topic_%_train_val": chosen.get("largest_topic_%"), "fallback": fallback},
+        "variant_rule": f"largest topic <= {max_largest}% of train + val rows, then highest val c_v; "
+                        "ties: smaller N, then grid order; none qualifies: smallest largest topic",
+        "variant_sweep": grid,
         "nr_topics_options": n_options, "nr_topics_chosen": n_chosen, "nr_topics_chosen_by": "c_v on val",
         "nr_topics_sweep": n_sweep,
         "raw_outliers_%_by_split": {s: o["before_reduction_%"] for s, o in outliers.items()},
@@ -289,9 +320,10 @@ def main() -> None:
     }
     log(f"BERTopic: {len(real)} topics, test c_v={bt_test['c_v']}, NPMI={bt_test['c_npmi']}", t0)
 
-    if args.repro_check:  # refit on the same train documents, same N; the assignments should not change
+    if args.repro_check:  # refit the chosen variant on the same train documents; nothing should change
         _, raw2, top2 = tp.fit_bertopic([u_texts[i] for i in train_idx], embeddings[train_idx], embedder,
-                                        min_topic_size=mts, seed=seed, outlier_threshold=thr, nr_topics=n_chosen)
+                                        min_topic_size=mts, seed=seed, outlier_threshold=thr, nr_topics=n_chosen,
+                                        use_ctfidf=chosen["merge"] == "ctfidf")
         metrics["reproducibility"] = {"clusters": tp.reproducibility(u_raw[train_idx], raw2),
                                       "after_outlier_reduction": tp.reproducibility(u_topics[train_idx], top2)}
         log(f"Reproducibility: {metrics['reproducibility']}", t0)
@@ -527,15 +559,20 @@ def main() -> None:
         f"Fitted on part 1's **train** split ({sp['documents'].get('train', 0)} documents; an id filed under two "
         f"airlines counts once: {sp['ids_under_two_brands']} such ids), then val and test mentions were assigned "
         f"to its topics. HDBSCAN found **{b['clusters_before_merging']} clusters**; they were merged to "
-        f"**{b['topics']} topics**, N chosen from {b['nr_topics_options']} by c_v on the **val** split "
-        "(`tables/bertopic_nr_topics_sweep.csv`):\n",
-        md_table(pd.DataFrame(b["nr_topics_sweep"])) if b["nr_topics_sweep"] else "(no merging)\n",
-        f"The embeddings were computed on the text with airline names, misspellings, codes and hub cities "
-        f"replaced by \"the airline\" / \"the city\" ({metrics['embedding_mask']['changed']} of "
-        f"{metrics['embedding_mask']['documents']} documents changed; examples in "
-        "`tables/embedding_mask_examples.csv`), and the same words are left out of the topic words, so "
-        "topics group mentions by what is said, not by which airline or hub is named. All tables show the "
-        "original text.\n",
+        f"**{b['topics']} topics**. Variant chosen: **{b['variant']['input']} names, merge by "
+        f"{b['variant']['merge']}, N = {b['nr_topics_chosen']}**.\n",
+        "The embeddings never see the airline names, misspellings, codes or hub cities: they were either "
+        "replaced by \"the airline\" / \"the city\" (placeholder) or deleted ("
+        + ", ".join(f"{m}: {v['changed']} of {v['documents']} documents changed"
+                    for m, v in metrics["embedding_mask"].items())
+        + "; examples in `tables/embedding_mask_examples.csv`). The same words are left out of the topic "
+        "words. All tables show the original text.\n",
+        "Every input x merge (topic embeddings or topic words, c-TF-IDF) x N was fitted on train. Selection "
+        f"rule, fixed before the run: {b['variant_rule']} (`tables/bertopic_variant_sweep.csv`):\n",
+        md_table(pd.DataFrame(b["variant_sweep"]).drop(columns=["variant"], errors="ignore"))
+        if b["variant_sweep"] else "(no variants)\n",
+        *(["**No variant met the size limit**: the one with the smallest largest topic was taken.\n"]
+          if b["variant"]["fallback"] else []),
         "Raw outliers (no topic before moving close outliers into their nearest topic, cosine >= "
         f"{b['outlier_threshold']}) and outliers left after that step: "
         + ", ".join(f"{s} {o['before_reduction_%']}% raw, {o['after_reduction_%']}% after"

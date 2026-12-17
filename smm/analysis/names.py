@@ -12,9 +12,9 @@ Sources (all normalized like the tokens, `normalize_text`):
   ("qr code", "united arab emirates"); the embeddings keep them as written.
 
 Topics, LDA, coherence and keyword candidates drop the words (`name_words`). Embeddings get
-the text with each name replaced by a neutral placeholder (`mask_text`), "Flew Qatar Airways
-to Doha" -> "Flew the airline to the city", so the sentence stays natural but clusters no
-longer form around which airline or hub is named. The original text is kept everywhere else.
+the text with each name replaced by a neutral placeholder ("Flew Qatar Airways to Doha" ->
+"Flew the airline to the city") or deleted ("Flew to"), `mask_texts(mode=...)`; the topic model
+tries both (`topics.fit_variants`). The original text is kept everywhere else.
 """
 from __future__ import annotations
 
@@ -70,10 +70,24 @@ def name_words(cfg: dict) -> set[str]:
     return words
 
 
-class Masker:
-    """Replaces airline names and hub cities in a text with placeholders (see module docstring)."""
+PLACEHOLDER, DELETED = "placeholder", "deleted"
+MODES = (PLACEHOLDER, DELETED)
 
-    def __init__(self, lists: dict):
+
+def _possessive_bases(w: str) -> list[str]:
+    """"etihad's" -> etihad, "airways'" -> airways (+ "etihads" -> etihad for English words)."""
+    return ([w[:-2]] if w.endswith("'s") else []) + ([w[:-1]] if w.endswith("'") else []) \
+        + ([w[:-1]] if w.endswith("s") and w.isascii() else [])
+
+
+class Masker:
+    """Replaces airline names and hub cities in a text with placeholders, or deletes them
+    (mode="deleted"; see module docstring)."""
+
+    def __init__(self, lists: dict, mode: str = PLACEHOLDER):
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
+        self.mode = mode
         self.glue = lists[GLUE]
         # A glue word alone is not a name ("airways" is a brand stopword, but "British Airways" stays).
         self.phrases = {ph: AIRLINE for ph in lists[AIRLINE] if not (len(ph) == 1 and ph[0] in self.glue)}
@@ -85,10 +99,7 @@ class Masker:
     def _lookup(self, words: tuple[str, ...]) -> str | None:
         hit = self.phrases.get(words)
         if hit is None and len(words) == 1:   # possessive / plural of an English name
-            w = words[0]
-            bases = ([w[:-2]] if w.endswith("'s") else []) + ([w[:-1]] if w.endswith("'") else []) \
-                + ([w[:-1]] if w.endswith("s") and w.isascii() else [])
-            for base in bases:
+            for base in _possessive_bases(words[0]):
                 hit = self.phrases.get((base,))
                 if hit:
                     break
@@ -114,8 +125,8 @@ class Masker:
                     i += n
                     break
             else:
-                if norm[i] in self.glue:
-                    label[i] = GLUE
+                if norm[i] in self.glue or any(b in self.glue for b in _possessive_bases(norm[i])[:2]):
+                    label[i] = GLUE           # also "Airways'" / "airline's"
                 i += 1
         out, pos, i = [], 0, 0
         while i < len(toks):
@@ -134,6 +145,11 @@ class Masker:
                     i = j + 1
                     continue
                 kind = AIRLINE
+            if self.mode == DELETED:
+                out += [text[pos:toks[i].start()]]
+                pos = toks[j].end()
+                i = j + 1
+                continue
             span = text[toks[i].start():toks[j].end()]
             ar = bool(_ARABIC.search(span))
             rep = self.holders[kind]["ar" if ar else "en"]
@@ -145,10 +161,19 @@ class Masker:
             pos = toks[j].end()
             i = j + 1
         out.append(text[pos:])
-        return "".join(out)
+        res = "".join(out)
+        if self.mode == DELETED and pos:      # tidy the gaps: "on Emirates, great" -> "on, great"
+            res = _SPACES.sub(" ", res)
+            res = _SPACE_BEFORE_PUNCT.sub(r"\1", res).strip()
+        return res
 
 
-def mask_texts(texts: list[str], cfg: dict) -> list[str]:
-    """`Masker` over many texts (the input of the embeddings)."""
-    m = Masker(proxy_lists(cfg))
+_SPACES = re.compile(r"[ \t]{2,}")
+_SPACE_BEFORE_PUNCT = re.compile(r"[ \t]+([,.!?;:،؟])")
+
+
+def mask_texts(texts: list[str], cfg: dict, mode: str = PLACEHOLDER) -> list[str]:
+    """`Masker` over many texts (the input of the embeddings): names replaced by placeholders
+    (mode="placeholder") or deleted (mode="deleted")."""
+    m = Masker(proxy_lists(cfg), mode)
     return [m(t) for t in texts]

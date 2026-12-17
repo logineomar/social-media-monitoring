@@ -357,7 +357,7 @@ def test_name_words_add_variants_places_and_possessives():
     assert "airline" not in n                                            # glue words are not stopwords
 
 
-def _masker(**extra):
+def _masker(mode="placeholder", **extra):
     from smm.analysis.names import Masker, proxy_lists
     cfg = {"brand": "Qatar Airways", "keywords": ["qatar"],
            "preprocessing": {"brand_stopwords": ["qatar", "airways", "القطرية"]},
@@ -365,7 +365,7 @@ def _masker(**extra):
            "analysis": {"airline_proxies": {"airline": ["ethihad", "etihad", "الاتحاد"], "place": ["dubai", "abu dhabi", "doha", "الدوحة"],
                                             "glue": ["airline", "airlines", "airways", "طيران", "الخطوط", "الجوية", "للطيران"],
                                             "keep": ["qr code", "united arab emirates"], **extra}}}
-    return Masker(proxy_lists(cfg))
+    return Masker(proxy_lists(cfg), mode)
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -382,9 +382,29 @@ def _masker(**extra):
     ("طيران الإمارات و الاتحاد للطيران", "شركة الطيران و شركة الطيران"),
     ("", ""),
     ("nothing to change here", "nothing to change here"),
+    ("Etihad Airways' new suite", "the airline's new suite"),                     # possessive glue
 ])
 def test_masker_replaces_names_with_placeholders(text, expected):
     assert _masker()(text) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Flew Qatar Airways to Doha", "Flew to"),
+    ("on Emirates, great seats", "on, great seats"),
+    ("سافرت على الخطوط الجوية القطرية إلى الدوحة", "سافرت على إلى"),
+    ("British Airways is fine", "British Airways is fine"),
+    ("Etihad Airways' new suite", "new suite"),
+    ("nothing to change here", "nothing to change here"),
+])
+def test_masker_deleted_mode(text, expected):
+    assert _masker("deleted")(text) == expected
+
+
+def test_masker_rejects_unknown_mode():
+    from smm.analysis.names import Masker, proxy_lists
+    from smm.config import load_config
+    with pytest.raises(ValueError):
+        Masker(proxy_lists(load_config()), mode="blank")
 
 
 def test_masker_placeholders_from_config():
@@ -395,10 +415,15 @@ def test_masker_placeholders_from_config():
 def test_mask_changes_the_embedding_key():
     from smm.analysis.names import mask_texts
     from smm.config import load_config
-    texts = ["Flew Emirates to Dubai", "great seats"]
+    texts = ["Flew Emirates to Dubai", "great seats", "efihad crew"]
     masked = mask_texts(texts, load_config())
+    deleted = mask_texts(texts, load_config(), mode="deleted")
     assert masked[1] == texts[1] and masked[0] != texts[0]
+    assert masked[0] == "Flew the airline to the city" and deleted[0] == "Flew to"
+    assert masked[2] == "the airline crew"                                         # "efihad" in the list
     assert embedding_key("m", ["a", "b"], masked) != embedding_key("m", ["a", "b"], texts)
+    # each input has its own cache key (analyze.py adds the input name to the model string)
+    assert embedding_key("m|placeholder", ["a"], ["x"]) != embedding_key("m|deleted", ["a"], ["x"])
 
 
 # ---------------------------------------------------------------- part 1's split
@@ -518,6 +543,19 @@ def test_left_out_topics_single_video_and_config_junk():
     assert lo.set_index("topic").loc[1, "reason"] == "song lyrics"
     assert "one video" in lo.set_index("topic").loc[2, "reason"]
     assert left_out_topics(_topic_table()).set_index("topic").index.tolist() == [2]
+
+
+def test_config_junk_entries_and_40_percent_video_cutoff():
+    from smm.analysis.topics import left_out_topics
+    from smm.config import load_config
+    junk = load_config()["analysis"]["distinctive_exclude"]
+    t = pd.DataFrame({"topic": [0, 1, 2, 3, 4], "label": list("abcde"), "size": [9] * 5,
+                      "ctfidf_words": ["ai, real, cgi", "crying, tears, sad", "ai, app", "seat, food", "best"],
+                      "keybert_words": ["ai bro", "", "", "", "best best, best ever"],
+                      "top_video_%": [1.0, 1.0, 1.0, 42.0, 1.0]})
+    lo = left_out_topics(t, junk).set_index("topic")["reason"]
+    assert sorted(lo.index) == [0, 1, 3, 4]              # "ai" without cgi/irl is not junk
+    assert "one video" in lo[3]                          # 42% >= the new 40% cut-off
 
 
 def test_distinctive_topics_skip_excluded():
@@ -857,8 +895,9 @@ class _FakeTopicModel:
         self.calls = []
         self.labels = None
 
-    def reduce_topics(self, docs, nr_topics):
+    def reduce_topics(self, docs, nr_topics, use_ctfidf=False):
         self.calls.append(("reduce_topics", nr_topics))
+        self.merged_by = "ctfidf" if use_ctfidf else "embeddings"
         self.topics_ = [t if t == -1 else t % (nr_topics - 1) for t in self.topics_]
 
     def reduce_outliers(self, docs, topics, strategy, embeddings, threshold):
@@ -959,6 +998,79 @@ def test_fit_on_train_picks_n_on_val_and_assigns_the_rest(no_bertopic, monkeypat
     assert [r["chosen"] for r in sweep] == [False, True, False]
     assert all(r["clusters_before_merging"] == 6 for r in sweep)
     assert len(raw) == len(topics) == 10 and raw[8:] == [-1, -1]
+
+
+def test_largest_topic_pct_counts_rows_and_outliers_in_total():
+    from smm.analysis.topics import largest_topic_pct
+    assert largest_topic_pct([0, 0, 1, -1]) == 50.0
+    assert largest_topic_pct([0, 1, 1, -1], weights=[3, 1, 1, 5]) == 30.0     # topic 0: 3 of 10 rows
+    assert largest_topic_pct([-1, -1]) == 0.0 and largest_topic_pct([]) == 0.0
+
+
+def _grid_row(cv, largest, n=30):
+    return {"c_v_val": cv, "largest_topic_%": largest, "nr_topics": n, "topics": n}
+
+
+def test_pick_variant_rule_size_limit_then_val_cv():
+    from smm.analysis.topics import pick_variant
+    rows = [_grid_row(0.50, 30.0), _grid_row(0.45, 14.0), _grid_row(0.44, 10.0)]
+    assert pick_variant(rows, 15) == 1                  # best c_v among largest <= 15%
+    assert pick_variant(rows, None) == 0                # no limit: best c_v
+    assert pick_variant([_grid_row(0.5, 40.0), _grid_row(0.4, 20.0), _grid_row(0.6, 25.0)], 15) == 1   # none qualifies: smallest
+    assert pick_variant([_grid_row(0.45, 10.0, 50), _grid_row(0.45, 12.0, 30)], 15) == 1          # tie: smaller N
+    assert pick_variant([_grid_row(0.45, 10.0), _grid_row(0.45, 12.0)], 15) == 0                  # then grid order
+    assert pick_variant([], 15) is None
+
+
+def test_fit_variants_grid_rule_and_chosen_input(no_bertopic, monkeypatch):
+    tp = no_bertopic
+    splits = np.array(["train"] * 8 + ["val", "test"])
+    texts = [[f"t{i}"] for i in range(10)]
+    clustered = []
+
+    def fake_cluster(t, e, emb, **kw):
+        clustered.append(float(e[0, 0]))
+        return _FakeTopicModel([0, 1, 2, 3, 4, 5, -1, 2]), [" ".join(x) for x in t], [0, 1, 2, 3, 4, 5, -1, 2]
+    monkeypatch.setattr(tp, "_cluster", fake_cluster)
+    cv = {("embeddings", 2): .6, ("embeddings", 3): .5, ("ctfidf", 2): .4, ("ctfidf", 3): .3}
+    monkeypatch.setattr(tp, "score_topics", lambda words, ref: {"topics": len(words), "c_v": 0.0,
+                                                                "c_npmi": 0.0, "diversity": 1.0})
+    state = {}
+
+    def fake_finish(model, docs, emb, *, nr_topics=None, outlier_threshold=0.35, seed=42, use_ctfidf=False):
+        merge = "ctfidf" if use_ctfidf else "embeddings"
+        model.tag = (float(emb[0, 0]), merge, nr_topics)
+        topics = [0] * 6 + [1, 2] if (float(emb[0, 0]), merge) == (2.0, "ctfidf") else [0] * 8   # one variant splits
+        return model, topics, topics
+    monkeypatch.setattr(tp, "_finish", fake_finish)
+    monkeypatch.setattr(tp, "score_topics", lambda words, ref: {"topics": 3, "c_v": cv[state["key"]],
+                                                                "c_npmi": 0.0, "diversity": 1.0})
+    real_words = tp.topic_words
+    monkeypatch.setattr(tp, "topic_words", lambda m, t, *a, **k: state.update(key=m.tag[1:]) or real_words(m, t))
+
+    def fake_assign(model, t, e, thr):
+        state["assigned"] = model.tag
+        return [0] * len(t), ([1] * len(t) if model.tag[:2] == (2.0, "ctfidf") else [0] * len(t))
+    monkeypatch.setattr(tp, "assign_topics", fake_assign)
+    embs = {"placeholder": np.ones((10, 2)), "deleted": np.full((10, 2), 2.0)}
+    model, raw, topics, grid, chosen = tp.fit_variants(
+        texts, embs, splits, None, merges=["embeddings", "ctfidf"], nr_topics_options=[2, 3],
+        val_reference=[["x"]], max_largest_pct=80)
+    assert clustered == [1.0, 2.0]                                  # HDBSCAN once per input
+    assert [(r["input"], r["merge"], r["nr_topics"]) for r in grid] == [
+        (i, m, n) for i in ("placeholder", "deleted") for m in ("embeddings", "ctfidf") for n in (2, 3)]
+    assert [r["largest_topic_%"] for r in grid][-2:] == [66.7, 66.7] and grid[0]["largest_topic_%"] == 100.0
+    assert (chosen["input"], chosen["merge"], chosen["nr_topics"]) == ("deleted", "ctfidf", 2)  # only one <= 80%
+    assert [r["chosen"] for r in grid].count(True) == 1 and grid[6]["chosen"]
+    assert state["assigned"] == (2.0, "ctfidf", 2)                  # val/test assigned with the chosen model
+    assert len(topics) == 10
+
+
+def test_finish_passes_merge_by_words(no_bertopic):
+    tp = no_bertopic
+    m = _FakeTopicModel([0, 1, 2, 3, 4, -1, 2])
+    tp._finish(m, ["d"] * 7, np.zeros((7, 2)), nr_topics=3, use_ctfidf=True)
+    assert m.merged_by == "ctfidf"
 
 
 def test_fit_on_train_without_val_takes_middle_option(no_bertopic, monkeypatch):
