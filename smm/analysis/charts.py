@@ -144,9 +144,12 @@ def coherence_sweep(ks: list[int], cv: list[float], bertopic_cv: float, path: Pa
     return _save(fig, path)
 
 
-def entity_panels(top: pd.DataFrame, path: Path, n: int = 8) -> Path:
+def entity_panels(top: pd.DataFrame, path: Path, n: int = 8,
+                  title: str = "Most mentioned entities (mentions containing each)") -> Path:
     """Small multiples: the most mentioned entities of each type, one panel per type."""
     types = [t for t in ["PRODUCT", "LOC", "ORG", "PER"] if t in set(top["type"])]
+    if not types:  # nothing to draw (e.g. an airline with no entities)
+        return path
     names = {"PRODUCT": "Products & services", "LOC": "Places", "ORG": "Organizations", "PER": "People"}
     fig, axes = plt.subplots(1, len(types), figsize=(3.6 * len(types), 3.8), squeeze=False)
     for ax, t in zip(axes[0], types):
@@ -155,7 +158,7 @@ def entity_panels(top: pd.DataFrame, path: Path, n: int = 8) -> Path:
         ax.set_title(names[t], fontsize=11)
         ax.grid(axis="y", visible=False)
         ax.tick_params(axis="y", labelsize=8.5)
-    fig.suptitle("Most mentioned entities (mentions containing each)", x=0.01, ha="left",
+    fig.suptitle(title, x=0.01, ha="left",
                  fontweight="bold", fontsize=12)
     fig.tight_layout()
     return _save(fig, path)

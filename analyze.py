@@ -20,9 +20,9 @@ fitted on part 1's train split; val chooses LDA's k; coherence is reported on te
 Usage:
     python analyze.py --audience-only  # audience tables + share of voice only (fast, no models)
     python analyze.py                  # everything (first run downloads ~1.5 GB of models; use a GPU)
-    python analyze.py --skip-ner       # no NER (the Kaggle run: kaggle/run_analysis.ipynb)
+    python analyze.py --repro-check    # + fit BERTopic twice and compare (the Kaggle run: kaggle/run_analysis.ipynb)
+    python analyze.py --skip-ner       # no NER
     python analyze.py --skip-lda       # no LDA baseline
-    python analyze.py --repro-check    # fit BERTopic twice and compare the assignments
     python analyze.py --refresh        # recompute cached embeddings and NER output
 """
 from __future__ import annotations
@@ -62,10 +62,12 @@ def audience_part(df: pd.DataFrame, brands: list[str], bm: pd.DataFrame | None, 
     hours = aud.per_brand(aud.by_hour, df, brands, exclude_first_hours=skip)
     weekdays = aud.per_brand(aud.by_weekday, df, brands, exclude_first_hours=skip)
     matrix = aud.per_brand(aud.weekday_hour_matrix, df, brands, exclude_first_hours=skip)
+    content = aud.engagement_by_content_type(df, brands)
     for name, t in [("brand_overview", overview), ("share_of_voice", sov), ("by_source", src),
                     ("by_channel", channels), ("top_videos", videos), ("by_language", langs),
                     ("comments_by_hour_utc", hours), ("comments_by_weekday", weekdays),
-                    ("weekday_hour_utc", matrix), ("mentions_by_month", months)]:
+                    ("weekday_hour_utc", matrix), ("mentions_by_month", months),
+                    ("engagement_by_content_type", content)]:
         t.to_csv(tables / f"{name}.csv", index=False, encoding="utf-8-sig")
 
     md = ["## Overview per airline\n",
@@ -82,6 +84,14 @@ def audience_part(df: pd.DataFrame, brands: list[str], bm: pd.DataFrame | None, 
                md_table(sov.assign(share=(100 * sov["share"]).round(1)).rename(columns={"share": "share_%"}))]
     md += ["## Cross-airline comparison\n",
            "\n".join(f"- {line}" for line in aud.cross_brand_summary(overview, sov)) + "\n"]
+    if not content.empty:
+        md += ["## Engagement by content type\n",
+               "Two scopes. *audience comments*: comments vs replies written by the audience (creator comments "
+               "left out). *all mentions*: every kind of mention. The units differ (likes, \"helpful\" votes on "
+               "reviews, none for news), so compare one kind across airlines, not kinds with each other. "
+               f"`popular_%` = share with {aud.POPULAR_LIKES}+ likes or votes. Table: "
+               "`tables/engagement_by_content_type.csv`.\n",
+               md_table(content.sort_values(["scope", "kind", "brand"]), 40)]
 
     recs = {}
     for b in brands:
@@ -380,15 +390,31 @@ def main() -> None:
         # prayers) that the model tags as people.
         own = ner.own_brand_names(brand_configs(cfg), aud.OFFICIAL_CHANNELS)
         counted = ner.drop_own_brand(ents, df["brand"].tolist(), own)
-        ents_table = ner.top_entities(counted, top=15, exclude=set(acfg.get("ner_ignore", [])))
+        ignore = set(acfg.get("ner_ignore", []))
+        ents_table = ner.top_entities(counted, top=15, exclude=ignore)
         ents_table.to_csv(tables / "top_entities.csv", index=False, encoding="utf-8-sig")
-        charts.entity_panels(ents_table, figs / "top_entities.png")
+        charts.entity_panels(ents_table, figs / "top_entities.png",
+                             title="Most mentioned entities, all airlines (mentions containing each)")
+        # Per airline: each airline's own name is already removed from its rows (`counted`).
+        ents_brand = ner.top_entities_by_brand(counted, df["brand"].tolist(), top=10, exclude=ignore)
+        ents_brand.to_csv(tables / "top_entities_by_brand.csv", index=False, encoding="utf-8-sig")
+        for b_ in brands:
+            eb = ents_brand[ents_brand["brand"] == b_]
+            if not eb.empty:
+                charts.entity_panels(eb, figs / f"top_entities_{slug(b_)}.png",
+                                     title=f"{b_}: most mentioned entities (own airline name left out)")
+        has_ent = pd.Series([bool(e) for e in counted], index=df.index)
         metrics["ner"] = {"mentions_with_entity_%": round(100 * float(np.mean([bool(e) for e in ents])), 1),
-                          "entities_by_type": pd.Series([t for e in ents for _, t in e]).value_counts().to_dict()}
+                          "mentions_with_entity_%_by_brand_own_name_left_out":
+                              (100 * has_ent.groupby(df["brand"]).mean()).round(1).to_dict(),
+                          "entities_by_type": pd.Series([t for e in ents for _, t in e]).value_counts().to_dict(),
+                          "products_by_brand": {b_: int(sum(any(t == "PRODUCT" for _, t in e)
+                                                            for e, rb in zip(counted, df["brand"]) if rb == b_))
+                                                for b_ in brands}}
         log("NER done", t0)
 
     # ------------------------------------------------------------------ validation sheets
-    from smm.analysis.validation import TOPIC_SHEET_COLUMNS, ner_sample, topic_sheet
+    from smm.analysis.validation import NER_SHEET_COLUMNS, TOPIC_SHEET_COLUMNS, ner_sheet, topic_sheet
 
     topic_path = val / "topic_validation_sheet.csv"
     old_format = topic_path.exists() and list(pd.read_csv(topic_path, nrows=0).columns) != TOPIC_SHEET_COLUMNS
@@ -397,8 +423,10 @@ def main() -> None:
             topic_path, index=False, encoding="utf-8-sig")
         print(f"  wrote {topic_path}")
     ner_path = val / "ner_validation_sheet.csv"
-    if not args.skip_ner and (args.new_sheets or not ner_path.exists()):
-        ner_sample(df, acfg.get("ner_validation_sample", 60), seed).to_csv(ner_path, index=False, encoding="utf-8-sig")
+    ner_old = ner_path.exists() and list(pd.read_csv(ner_path, nrows=0).columns) != NER_SHEET_COLUMNS
+    if not args.skip_ner and (args.new_sheets or not ner_path.exists() or ner_old):  # same rule as the topic sheet
+        ner_sheet(df, acfg.get("ner_validation_per_brand", 20), acfg.get("validation_split", "test"), seed).to_csv(
+            ner_path, index=False, encoding="utf-8-sig")
         print(f"  wrote {ner_path}")
 
     # ------------------------------------------------------------------ outputs
@@ -484,13 +512,24 @@ def main() -> None:
                "Per airline:\n", md_table(kw_brand.groupby("group").head(10)),
                "By language:\n", md_table(kw_lang.groupby("group").head(8))]
     if ents_table is not None:
+        nm = metrics["ner"]
         report += ["## 6. Named entities\n",
-                   f"{metrics['ner']['mentions_with_entity_%']}% of mentions contain at least one entity "
-                   "(the brand name itself is excluded from the counts below).\n",
-                   md_table(ents_table, 60), "![](figures/top_entities.png)\n"]
+                   f"{nm['mentions_with_entity_%']}% of mentions contain at least one entity. In the counts below "
+                   "each mention's own airline name is left out (rival airlines stay: they are competitor "
+                   "mentions); products are kept. Mentions with an entity after that, per airline: "
+                   + ", ".join(f"{k} {v}%" for k, v in nm["mentions_with_entity_%_by_brand_own_name_left_out"].items())
+                   + ".\n",
+                   "### Per airline\n"]
+        for b_ in brands:
+            eb = ents_brand[ents_brand["brand"] == b_]
+            if not eb.empty:
+                report += [f"**{b_}**\n", md_table(eb.drop(columns=["brand"]), 40),
+                           f"![](figures/top_entities_{slug(b_)}.png)\n"]
+        report += ["### All airlines together\n", md_table(ents_table, 60), "![](figures/top_entities.png)\n"]
     report += ["## 7. Evaluation\n",
-               "Coherence and diversity are above. The manual topic check (`validation/topic_validation_sheet.csv`, "
-               "20 test mentions per airline) is scored by `python evaluate.py`; see `evaluation.md`.\n"]
+               "Coherence and diversity are above. The manual checks (`validation/topic_validation_sheet.csv` and "
+               "`validation/ner_validation_sheet.csv`, 20 test mentions per airline each) are scored by "
+               "`python evaluate.py`; see `evaluation.md`.\n"]
     (out / "analysis_report.md").write_text("\n".join(report), encoding="utf-8")
     log(f"Done. Report: {out / 'analysis_report.md'}", t0)
 

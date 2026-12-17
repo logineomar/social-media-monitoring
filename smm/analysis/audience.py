@@ -201,6 +201,48 @@ def engagement_by(df: pd.DataFrame, col: str, min_count: int = 10, brand: str | 
     return g.set_index(_keys(g, col))
 
 
+# What `engagement` counts for each kind of mention (part 1's data dictionary).
+ENGAGEMENT_UNIT = {"video": "likes", "comment": "likes", "reply": "likes", "review": "helpful votes",
+                   "article": "none (news has no engagement)"}
+CONTENT_TYPE_COLUMNS = ["scope", "brand", "kind", "unit", "rows", "popular_%", "median", "mean", "max"]
+
+
+def engagement_by_content_type(df: pd.DataFrame, brands: list[str]) -> pd.DataFrame:
+    """Engagement by content type (`kind`) per airline, in two scopes:
+
+    * "audience comments": `engagement_by(df, "kind")` per brand, i.e. comments vs replies
+      written by the audience (creator comments left out), the same base as the other
+      engagement tables;
+    * "all mentions": every kind (video, comment, reply, review, article) from all rows.
+
+    The units differ (likes, "helpful" votes, none for news), so compare a kind across
+    airlines, not kinds with each other. `popular_%` (share with POPULAR_LIKES+) is only
+    given for comments, replies and reviews.
+    """
+    parts = []
+    for b in brands:
+        e = engagement_by(df, "kind", min_count=1, brand=b).reset_index()
+        if not e.empty:
+            parts.append(pd.DataFrame({
+                "scope": "audience comments", "brand": b, "kind": e["kind"],
+                "unit": e["kind"].map(ENGAGEMENT_UNIT), "rows": e["comments"], "popular_%": e["popular_%"],
+                "median": e["median_likes"], "mean": e["mean_likes"], "max": e["max_likes"]}))
+        d = for_brand(df, b)
+        for kind, g in d.groupby("kind"):
+            likes = g["engagement"]
+            parts.append(pd.DataFrame([{
+                "scope": "all mentions", "brand": b, "kind": kind, "unit": ENGAGEMENT_UNIT.get(kind, ""),
+                "rows": len(g),
+                "popular_%": _popular(likes) if kind in ("comment", "reply", "review") else float("nan"),
+                "median": float(likes.median()), "mean": round(float(likes.mean()), 1),
+                "max": int(likes.max())}]))
+    if not parts:
+        return pd.DataFrame(columns=CONTENT_TYPE_COLUMNS)
+    out = pd.concat(parts, ignore_index=True)[CONTENT_TYPE_COLUMNS]
+    out["rows"] = out["rows"].astype(int)
+    return out
+
+
 def peak_window(counts: pd.Series, width: int = 3) -> tuple[int, int, float]:
     """The `width`-hour window (wrapping past midnight) with the most activity.
 

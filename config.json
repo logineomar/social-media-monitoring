@@ -239,7 +239,7 @@
     "sanity_check_topic_words": ["city", "manchester", "football", "league", "premier", "club", "مانشستر", "سيتي"],
     "validation_per_brand": 20,
     "validation_split": "test",
-    "ner_validation_sample": 60,
+    "ner_validation_per_brand": 20,
     "ner_ignore": ["god", "allah", "lord", "jesus", "الله", "محمد", "ربنا"],
     "extra_topic_stopwords": ["video", "videos", "like", "one", "much", "really", "would", "even", "see", "watch", "watching", "please", "thanks", "thank"],
     "products": {
@@ -254,9 +254,17 @@
       "Onboard Lounge": ["onboard lounge", "on board lounge", "bar lounge", "onboard bar"],
       "Airport Lounge": ["lounge", "لاونج", "اللاونج", "صالة كبار الزوار", "صالة رجال الأعمال", "صالة الدرجة الأولى"],
       "Skywards": ["skywards", "سكاي واردز"],
-      "ICE entertainment": ["ice entertainment", "emirates ice", "inflight entertainment", "in-flight entertainment"],
+      "ICE entertainment": ["ice entertainment", "emirates ice"],
+      "Inflight entertainment": ["inflight entertainment", "in-flight entertainment"],
       "Chauffeur service": ["chauffeur", "سائق خاص"],
-      "Wi-Fi": ["wi-fi", "wifi"]
+      "Wi-Fi": ["wi-fi", "wifi"],
+      "Qsuite": ["qsuite", "qsuites", "q suite", "q suites", "q-suite", "q-suites", "كيو سويت"],
+      "Privilege Club": ["privilege club", "qatar privilege club", "نادي الامتياز"],
+      "Avios": ["avios", "افيوس"],
+      "Etihad Guest": ["etihad guest", "ضيف الاتحاد"],
+      "The Residence": ["the residence"],
+      "The Apartment": ["the apartment", "first apartment", "first apartments"],
+      "Business Studio": ["business studio"]
     }
   }
 }

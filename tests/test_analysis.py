@@ -569,3 +569,158 @@ def test_evaluate_sections_handle_old_and_new_formats():
          "lda": {"best_k": 8, "c_v_test": 0.4, "c_npmi_test": 0.01, "diversity": 0.6, "c_v_train": 0.45}}
     text = "\n".join(evaluate.coherence_section(m))
     assert "| BERTopic | 12 | 0.5 |" in text and "| LDA (k=8) | 8 | 0.4 |" in text
+
+
+# ---------------------------------------------------------------- NER for three airlines
+
+def _product_patterns():
+    from smm.config import load_config
+    return compile_products(load_config()["analysis"]["products"])
+
+
+def test_products_cover_qatar_and_etihad():
+    from smm.preprocessing import normalize_text
+    pats = _product_patterns()
+
+    def found(text):
+        return set(find_products(normalize_text(text), pats))
+
+    assert found("Flew the Q-Suite to Doha and earned Avios with Privilege Club") == {"Qsuite", "Avios", "Privilege Club"}
+    assert found("QSuites are better than Business Class") == {"Qsuite", "Business Class"}
+    assert found("Etihad Guest miles for The Residence and the First Apartment") == {
+        "Etihad Guest", "The Residence", "The Apartment"}
+    assert found("their business studio seats") == {"Business Studio"}     # not "Business Class"
+    assert found("انضممت إلى نادي الامتياز وجربت كيو سويت") == {"Privilege Club", "Qsuite"}
+    assert found("my residence is near the airport") == set()               # bare "residence" is not a product
+
+
+def test_inflight_entertainment_is_not_emirates_ice():
+    from smm.preprocessing import normalize_text
+    pats = _product_patterns()
+    assert find_products(normalize_text("great inflight entertainment on Qatar"), pats) == ["Inflight entertainment"]
+    assert find_products(normalize_text("Emirates ICE has 6000 channels"), pats) == ["ICE entertainment"]
+
+
+def test_own_brand_filter_keeps_products():
+    from smm.analysis.ner import drop_own_brand, own_brand_names
+    cfgs = [{"brand": "Etihad", "brand_stopwords": ["etihad"], "relevance": None}]
+    names = own_brand_names(cfgs, aud.OFFICIAL_CHANNELS)
+    ents = [[("Etihad Guest", "PRODUCT"), ("Etihad Airways", "ORG"), ("Qatar Airways", "ORG")]]
+    assert drop_own_brand(ents, ["Etihad"], names) == [[("Etihad Guest", "PRODUCT"), ("Qatar Airways", "ORG")]]
+
+
+def test_run_ner_with_a_fake_model():
+    from smm.analysis.ner import run_ner
+    calls = []
+
+    def fake(pieces, batch_size=16):  # stands in for the transformers pipeline
+        calls.append(list(pieces))
+        out = []
+        for p in pieces:
+            ents = []
+            if "Dubai" in p:
+                ents += [{"entity_group": "LOC", "word": "Dubai", "score": 0.99},
+                         {"entity_group": "LOC", "word": "Dubai", "score": 0.95}]      # duplicate
+            if "Sam" in p:
+                ents.append({"entity_group": "PER", "word": "▁Sam Chui,", "score": 0.9})
+            if "maybe" in p:
+                ents.append({"entity_group": "ORG", "word": "maybe", "score": 0.3})     # below min_score
+            if "Doha" in p:
+                ents.append({"entity_group": "MISC", "word": "Doha", "score": 0.99})    # unknown label
+            out.append(ents)
+        return out
+
+    long_text = ("word " * 300) + "Sam was here. " + ("more " * 200) + "Dubai"
+    res = run_ner(["Sam flew to Dubai", "maybe Doha", "", long_text], fake)
+    assert res[0] == [("Dubai", "LOC"), ("Sam Chui", "PER")]        # model order, duplicate and "▁" / "," removed
+    assert res[1] == [] and res[2] == []
+    assert sorted(res[3]) == [("Dubai", "LOC"), ("Sam Chui", "PER")]     # chunks map back to their text
+    assert len(calls) == 1 and len(calls[0]) > 3                          # one batched call; long text chunked
+
+
+def test_run_ner_without_texts():
+    from smm.analysis.ner import run_ner
+    assert run_ner([], lambda pieces, batch_size=16: pytest.fail("model called")) == []
+
+
+def test_top_entities_by_brand():
+    from smm.analysis.ner import top_entities_by_brand
+    ents = [[("Qsuite", "PRODUCT"), ("Doha", "LOC")], [("qsuite", "PRODUCT")], [("Dubai", "LOC")],
+            [("Dubai", "LOC"), ("God", "PER")], [("Abu Dhabi", "LOC")]]
+    brands = ["Qatar Airways", "Qatar Airways", "Emirates", "Emirates", "Etihad"]
+    t = top_entities_by_brand(ents, brands, exclude={"god"})
+    assert t.columns.tolist() == ["brand", "type", "entity", "mentions"]
+    q = t[t.brand == "Qatar Airways"].set_index("entity")["mentions"].to_dict()
+    assert q == {"Doha": 1, "Qsuite": 2}                                  # variants merged per airline
+    assert t[t.brand == "Emirates"]["entity"].tolist() == ["Dubai"] and t[t.brand == "Emirates"].mentions.item() == 2
+    assert set(t.brand) == {"Qatar Airways", "Emirates", "Etihad"}
+    assert top_entities_by_brand([[], []], ["Etihad", "Etihad"]).empty
+
+
+def test_entity_panels_per_airline(tmp_path):
+    from smm.analysis import charts
+    t = pd.DataFrame({"type": ["PRODUCT", "LOC"], "entity": ["Qsuite", "الدوحة"], "mentions": [5, 3]})
+    p = charts.entity_panels(t, tmp_path / "top_entities_qatar.png", title="Qatar Airways: entities")
+    assert p.exists() and p.stat().st_size > 0
+    empty = charts.entity_panels(t.iloc[:0], tmp_path / "none.png")
+    assert not empty.exists()                                             # nothing to draw, no file
+
+
+# ---------------------------------------------------------------- engagement by content type
+
+def test_engagement_by_content_type_two_scopes():
+    df = pd.concat([_df(), _df().assign(brand="Etihad", id=lambda d: "e" + d["id"])], ignore_index=True)
+    t = aud.engagement_by_content_type(df, ["Emirates", "Etihad", "Qatar Airways"])
+    assert t.columns.tolist() == aud.CONTENT_TYPE_COLUMNS
+    assert set(t.scope) == {"audience comments", "all mentions"} and set(t.brand) == {"Emirates", "Etihad"}
+    allm = t[(t.scope == "all mentions") & (t.brand == "Emirates")].set_index("kind")
+    assert set(allm.index) == {"video", "comment", "article"}
+    assert allm.loc["comment", "rows"] == 4 and allm.loc["comment", "max"] == 10
+    assert allm.loc["comment", "popular_%"] == 25.0 and allm.loc["comment", "mean"] == 4.0
+    assert pd.isna(allm.loc["article", "popular_%"]) and allm.loc["article", "unit"].startswith("none")
+    aud_rows = t[t.scope == "audience comments"]
+    assert set(aud_rows.kind) <= {"comment", "reply"} and (aud_rows.unit == "likes").all()
+
+
+def test_engagement_by_content_type_empty():
+    t = aud.engagement_by_content_type(_df(), ["Qatar Airways"])
+    assert t.empty and t.columns.tolist() == aud.CONTENT_TYPE_COLUMNS
+
+
+# ---------------------------------------------------------------- NER validation sheet
+
+def _ner_input():
+    rows = [  # brand, id, split, source, lang, seen in an earlier split
+        *[("Emirates", f"e{i}", "test", "youtube", "en", False) for i in range(6)],
+        *[("Emirates", f"r{i}", "test", "google_play", "en", False) for i in range(3)],
+        ("Emirates", "a1", "test", "news_rss", "ar", False), ("Emirates", "x1", "test", "youtube", "en", True),
+        ("Emirates", "t1", "train", "youtube", "en", False), ("Emirates", "s1", "test", "youtube", "en", False),
+        ("Qatar Airways", "s1", "test", "youtube", "en", False),
+        *[("Qatar Airways", f"q{i}", "test", "app_store", "ar", False) for i in range(4)],
+        ("Qatar Airways", "v1", "val", "youtube", "en", False),
+    ]
+    return pd.DataFrame([{"brand": b, "id": i, "split": s, "source": src, "lang": lg, "text_clean": f"text {i}",
+                          "text_in_earlier_split": e} for b, i, s, src, lg, e in rows])
+
+
+def test_ner_sheet_test_split_per_airline_stratified():
+    from smm.analysis.validation import NER_SHEET_COLUMNS, ner_sheet
+    s = ner_sheet(_ner_input(), per_brand=5, split="test", seed=3)
+    assert s.columns.tolist() == NER_SHEET_COLUMNS
+    assert set(s["split"]) == {"test"} and not {"x1", "t1", "v1"} & set(s["id"])
+    assert s["id"].is_unique                                              # s1 used for one airline only
+    e = s[s.brand == "Emirates"]
+    assert len(e) == 5
+    assert e["source"].value_counts().to_dict() == {"youtube": 3, "google_play": 1, "news_rss": 1}   # 7/3/1 of 11
+    assert len(s[s.brand == "Qatar Airways"]) == 5 - int("s1" in set(e["id"]))
+    assert (s[["gold_entities", "notes"]] == "").all().all()
+    assert s.equals(ner_sheet(_ner_input(), per_brand=5, split="test", seed=3))
+
+
+def test_score_ner_sheet_matches_on_brand_and_id():
+    sheet = pd.DataFrame({"brand": ["Emirates", "Etihad"], "id": ["x", "x"],
+                          "gold_entities": ["Dubai | LOC", "Abu Dhabi | LOC"]})
+    preds = pd.DataFrame({"brand": ["Etihad", "Emirates"], "id": ["x", "x"],
+                          "entities": ["Abu Dhabi | LOC", "Dubai | LOC"]})
+    s = score_ner_sheet(sheet, preds).set_index("type")
+    assert s.loc["ALL (micro)", "tp"] == 2 and s.loc["ALL (micro)", "fp"] == 0

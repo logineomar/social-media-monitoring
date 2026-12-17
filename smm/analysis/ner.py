@@ -1,12 +1,17 @@
-"""Named-entity recognition: people, organizations, places, and the brand's products.
+"""Named-entity recognition: people, organizations, places, and the airlines' products.
 
 * **PER / ORG / LOC** come from a multilingual transformer, XLM-RoBERTa fine-tuned
   for NER in 10 languages including Arabic and English
   (`Davlan/xlm-roberta-base-ner-hrl`). It reads `text_clean`, which keeps capital
   letters, an important clue for English NER.
-* **PRODUCT** comes from a product list in config.json (A380, Business Class,
-  Skywards...). General NER models have no product class, and a product list is
-  the standard, transparent way to track a brand's own products and services.
+* **PRODUCT** comes from a product list in config.json, covering all three airlines
+  (A380, Business Class, Skywards, Qsuite, Privilege Club, Etihad Guest, The Residence...).
+  General NER models have no product class, and a product list is the standard,
+  transparent way to track the airlines' products and services.
+
+Counts are made per airline (`top_entities_by_brand`), after removing each row's own
+airline name (`drop_own_brand`); products are never removed, so "Etihad Guest" stays in
+an Etihad mention.
 """
 from __future__ import annotations
 
@@ -67,10 +72,12 @@ def clean_entity(word: str) -> str:
 
 
 def load_ner(model_name: str):
+    import torch
     from transformers import pipeline
     # "first": an entity always covers whole words. "simple" can split a word and return
     # fragments such as "Emirat" or "طير" (from طيران) as separate entities.
-    return pipeline("token-classification", model=model_name, aggregation_strategy="first", device=-1)
+    return pipeline("token-classification", model=model_name, aggregation_strategy="first",
+                    device=0 if torch.cuda.is_available() else -1)  # GPU when there is one
 
 
 def run_ner(texts: list[str], ner, min_score: float = 0.6, batch_size: int = 16) -> list[list[tuple[str, str]]]:
@@ -136,11 +143,13 @@ def own_brand_names(brand_cfgs: list[dict], official_channels: dict[str, str]) -
 def drop_own_brand(ents: list[list[tuple[str, str]]], row_brands: list[str],
                    names: dict[str, tuple[set, tuple]]) -> list[list[tuple[str, str]]]:
     """Remove each row's OWN airline from its entities (it is in nearly every mention), but keep
-    the other airlines: "Qatar Airways" in an Emirates comment is a competitor mention."""
+    the other airlines: "Qatar Airways" in an Emirates comment is a competitor mention.
+    Products are kept: "Etihad Guest" starts with the airline's name but is a programme."""
     out = []
     for doc, brand in zip(ents, row_brands):
         exact, prefixes = names.get(brand, (set(), ()))
-        out.append([(w, t) for w, t in doc if not is_excluded(entity_key(w), exact, prefixes)])
+        out.append([(w, t) for w, t in doc
+                    if t == "PRODUCT" or not is_excluded(entity_key(w), exact, prefixes)])
     return out
 
 
@@ -173,3 +182,18 @@ def top_entities(ents: list[list[tuple[str, str]]], top: int = 15, exclude: set[
         return pd.DataFrame(columns=["type", "entity", "mentions"])
     d = pd.DataFrame(rows).sort_values(["type", "mentions"], ascending=[True, False])
     return d.groupby("type").head(top).reset_index(drop=True)
+
+
+def top_entities_by_brand(ents: list[list[tuple[str, str]]], row_brands: list[str], top: int = 10,
+                          exclude: set[str] | None = None,
+                          exclude_prefixes: tuple[str, ...] = ()) -> pd.DataFrame:
+    """`top_entities` for each airline separately: columns brand, type, entity, mentions.
+    A mention filed under two airlines counts for both (it is about both)."""
+    cols = ["brand", "type", "entity", "mentions"]
+    parts = []
+    for b in pd.unique(pd.Series(row_brands, dtype=object)):
+        docs = [e for e, rb in zip(ents, row_brands) if rb == b]
+        t = top_entities(docs, top=top, exclude=exclude, exclude_prefixes=exclude_prefixes)
+        if not t.empty:
+            parts.append(t.assign(brand=b)[cols])
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)

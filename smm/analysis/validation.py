@@ -4,7 +4,8 @@
    in proportion to their size, keyed by (brand, id). The annotator writes yes / no in
    `topic_makes_sense` ("does this mention belong to its assigned topic?"), optionally a
    `better_topic` and `notes`. Score = share of yes, overall and per airline.
-2. NER: a random sample of mentions with an empty `gold_entities` column. The
+2. NER: about 20 test-split mentions per airline, stratified by source and language
+   within the airline, keyed by (brand, id), with an empty `gold_entities` column. The
    annotator writes every entity in the format  Dubai | LOC ; Sam Chui | PER
    (types PER, ORG, LOC, PRODUCT) **without looking at the model's output**,
    which is kept in a separate file. Scores = precision, recall and F1, computed
@@ -96,15 +97,31 @@ def score_topic_sheet(sheet: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataF
 
 # ---------- NER ----------
 
-def ner_sample(df: pd.DataFrame, n: int = 60, seed: int = 42) -> pd.DataFrame:
-    """Random mentions, stratified so both languages and both sources are present."""
+NER_SHEET_COLUMNS = ["brand", "id", "split", "source", "lang", "text", "gold_entities", "notes"]
+
+
+def ner_sheet(df: pd.DataFrame, per_brand: int = 20, split: str | None = "test", seed: int = 42) -> pd.DataFrame:
+    """NER annotation sheet: `per_brand` mentions per airline from `split` (default: test),
+    spread over the airline's source x language groups in proportion to their size, keyed by
+    (brand, id). Texts already seen in an earlier split are skipped, and an id filed under two
+    airlines is used once. `df` needs brand, id, split, source, lang, text_clean."""
+    d = df[df["split"] == split] if split else df
+    if "text_in_earlier_split" in d:
+        d = d[~d["text_in_earlier_split"].astype(bool)]
+    used: set = set()
     parts = []
-    for _, g in df.groupby(["source", "lang"]):
-        k = max(1, round(n * len(g) / len(df)))
-        parts.append(g.sample(min(k, len(g)), random_state=seed))
-    s = pd.concat(parts).sample(frac=1, random_state=seed).head(n)
-    return pd.DataFrame({"id": s["id"].values, "lang": s["lang"].values, "source": s["source"].values,
-                         "text": s["text_clean"].values, "gold_entities": "", "comment": ""})
+    for brand in pd.unique(d["brand"]):
+        g = d[(d["brand"] == brand) & ~d["id"].isin(used)].drop_duplicates("id")
+        stratum = g["source"].astype(str) + "/" + g["lang"].astype(str)
+        for key, k in allocate(stratum.value_counts(), per_brand).items():
+            if k:
+                parts.append(g[stratum == key].sample(k, random_state=seed))
+        used |= set(pd.concat(parts)["id"]) if parts else set()
+    if not parts:
+        return pd.DataFrame(columns=NER_SHEET_COLUMNS)
+    s = pd.concat(parts).sort_values(["brand", "source", "lang", "id"], kind="stable")
+    s = s.assign(text=s["text_clean"].fillna(""), gold_entities="", notes="")
+    return s[NER_SHEET_COLUMNS].reset_index(drop=True)
 
 
 def prf(tp: int, fp: int, fn: int) -> dict:
@@ -156,10 +173,15 @@ def ner_confusion(gold: list[list[tuple[str, str]]], pred: list[list[tuple[str, 
 
 
 def _sheet_pairs(sheet: pd.DataFrame, predictions: pd.DataFrame):
+    """Gold and predicted entities of the labelled rows, matched on (brand, id) when both
+    files have a brand column, else on id."""
     s = sheet[sheet["gold_entities"].fillna("").astype(str).str.strip() != ""]
-    pred = predictions.set_index("id")["entities"].to_dict()
+    keys = ["brand", "id"] if "brand" in s and "brand" in predictions else ["id"]
+    p = predictions.drop_duplicates(keys)
+    pred = dict(zip(p[keys].astype(str).agg("\x1f".join, axis=1), p["entities"]))
+    wanted = s[keys].astype(str).agg("\x1f".join, axis=1)
     gold = [[] if g.strip() == "-" else parse_entities(g) for g in s["gold_entities"].astype(str)]
-    return gold, [parse_entities(pred.get(i, "")) for i in s["id"]]
+    return gold, [parse_entities(pred.get(k, "")) for k in wanted]
 
 
 def score_ner_sheet(sheet: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:

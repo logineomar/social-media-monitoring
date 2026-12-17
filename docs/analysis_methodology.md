@@ -3,6 +3,9 @@
 Part 2 of the project (owner: MT). Input: the cleaned dataset from part 1
 (`data/processed/mentions.jsonl`). Results: `reports/analysis/analysis_report.md`.
 
+**Data freeze:** all results use the data frozen at **27,489 rows, collected up to 13 Dec 2026**
+(git tag `data-freeze-2026-12-13`, commit `2795218`); main's later daily data is not used.
+
 ## 1. Models and why they were chosen
 
 | Task | Technique | Model / library | Input column |
@@ -26,11 +29,15 @@ the setup simple (one ~470 MB download).
 
 **Why a product list next to NER.** General NER models only know people,
 organizations and places; none has a "product" class. Brand monitoring needs the
-brand's products (A380, Business Class, Skywards...), so they come from an alias list
+airlines' products and programmes (A380, Business Class, Skywards for Emirates; Qsuite,
+Privilege Club, Avios for Qatar Airways; Etihad Guest, The Residence, The Apartment, Business
+Studio for Etihad), so they come from an alias list
 in `config.json`, matched as whole words on normalized text, longest alias first
 ("premium economy" is not also counted as "economy"). The aliases were checked against
 the real mentions: bare "صالة" was removed because it matched "صالة المغادرة"
-(departure hall), and "سياحي" because it matches "tourism sector" in news.
+(departure hall), and "سياحي" because it matches "tourism sector" in news. Bare "residence"
+and "apartment" are not aliases (too common); generic "inflight entertainment" is its own
+product, not Emirates' ICE. Avios is also British Airways' currency; it is counted as "Avios".
 
 ## 2. Steps (`python analyze.py`)
 
@@ -52,9 +59,11 @@ the real mentions: bare "صالة" was removed because it matched "صالة ال
 6. **Coherence and diversity** of both models on the **test** split (section 3).
 7. **KeyBERT** keywords: 5 per mention (MMR, diversity 0.5), summed over all mentions,
    per airline, per language, per source and per topic.
-8. **NER** with word-level grouping (an entity never covers part of a word), plus
-   products. The brand itself and religious phrases the model tags as people
-   ("God", "الله") are left out of the counts.
+8. **NER** (on the GPU when there is one) with word-level grouping (an entity never covers
+   part of a word), plus products. Each mention's own airline name (but not its products,
+   e.g. "Etihad Guest") and religious phrases the model tags as people ("God", "الله") are
+   left out of the counts. Top entities per airline (`tables/top_entities_by_brand.csv`,
+   `figures/top_entities_<airline>.png`) and for all airlines together.
 9. **Recommendations** generated from the statistics.
 10. **Validation sheets** for the manual checks (section 3).
 
@@ -71,7 +80,7 @@ adjusted Rand index (1.0 = the same partition, even if the topic numbers differ)
 | Outliers | share of mentions BERTopic cannot place, per split, before and after outlier reduction | report §4 |
 | Reproducibility | second fit with the same seed (`--repro-check`): identical assignments and adjusted Rand index | `metrics.json`, report §4 |
 | Topic quality (manual) | 20 **test** mentions per airline, spread over the airline's topics in proportion to their size; a person writes yes/no in `topic_makes_sense`, optionally a `better_topic` | `validation/topic_validation_sheet.csv` → `python evaluate.py` |
-| NER (manual) | 60 random mentions (stratified by source and language), entities written by a person **without seeing the model's output** | `validation/ner_validation_sheet.csv` → `python evaluate.py` |
+| NER (manual) | 20 **test** mentions per airline (stratified by source and language within the airline, keyed by `(brand, id)`), entities written by a person **without seeing the model's output**; matched to the predictions on `(brand, id)` | `validation/ner_validation_sheet.csv` → `python evaluate.py` |
 
 NER is scored with entity-level precision, recall and F1 (exact match of entity
 text and type, after normalization), per type and micro-averaged, plus a confusion
@@ -143,8 +152,10 @@ keeps a video with all its comments (or a story, or an app review) in one split.
 | Sanity check: is there a topic about Etihad and Manchester City / the Premier League? Reported, not forced | `topics_matching()`, `sanity_check_topic_words` | A known sponsorship the topics should find if they work |
 | KeyBERT candidates are Part 1's noun phrases and nouns (English) or words and word pairs (Arabic), with every airline name cut out ("emirates economy class" → "economy class"); flight / airline words are not candidates (`keyword_extra_stopwords`) | `build_candidates()` | Keywords should name things, not airlines, verbs or adjectives |
 | Manual check: 20 **test** mentions per airline, keyed by `(brand, id)` | `topic_sheet()` | Judged on mentions the model was not fitted on |
-| NER is skipped this round (`--skip-ner`) | Kaggle run | Time; the NER sheet is made when NER runs |
+| Product list covers all three airlines; NER counts per airline (`top_entities_by_brand()`, one chart per airline); the own-airline filter keeps products | `config.json` `analysis.products`, `ner.py` | "Etihad Guest" starts with the airline's name but is a programme, not a self-mention |
+| NER validation sheet: 20 **test** mentions per airline, stratified by source and language, keyed by `(brand, id)`; an old-format sheet is replaced | `ner_sheet()` | Same base as the topic check; scored on mentions the models were not fitted on |
+| Engagement by content type per airline, in two scopes: audience comments vs replies (`engagement_by(df, "kind")`), and every kind of mention (videos, comments, replies, reviews, news) with its unit | `engagement_by_content_type()`, `tables/engagement_by_content_type.csv` | Units differ (likes, "helpful" votes, none for news): compare a kind across airlines, not kinds with each other |
 
-**Where it runs.** The full analysis needs a GPU for the embeddings, so it runs on Kaggle with
-`kaggle/run_analysis.ipynb` (`python analyze.py --skip-ner --repro-check`). Locally only the
+**Where it runs.** The full analysis needs a GPU for the embeddings and NER, so it runs on Kaggle with
+`kaggle/run_analysis.ipynb` (`python analyze.py --repro-check`, NER included). Locally only the
 unit tests run (`pytest tests/test_analysis.py`), on small synthetic tables.

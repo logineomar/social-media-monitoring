@@ -4,10 +4,11 @@
    keyed by brand + id). For each row write yes or no in `topic_makes_sense`: does the mention
    belong to the topic in `topic_label` / `top_words`? If not, you can write a `better_topic`
    (an existing label or your own words) and `notes`. Rows left blank are not counted.
-2. Open reports/analysis/validation/ner_validation_sheet.csv and write every entity
-   in the text into `gold_entities`, as   Dubai | LOC ; Sam Chui | PER ; A380 | PRODUCT
-   (types: PER, ORG, LOC, PRODUCT). Write  -  if the text has no entities.
-   Do this without looking at the model's output.
+2. Open reports/analysis/validation/ner_validation_sheet.csv (20 test mentions per airline,
+   keyed by brand + id) and write every entity in the text into `gold_entities`, as
+   Dubai | LOC ; Sam Chui | PER ; Qsuite | PRODUCT   (types: PER, ORG, LOC, PRODUCT).
+   Write  -  if the text has no entities. Do this without looking at the model's output
+   (ner_predictions.csv); it is matched to your rows on (brand, id).
 3. Run  python evaluate.py   -> prints the scores and writes reports/analysis/evaluation.md
 """
 from __future__ import annotations
