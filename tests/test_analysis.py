@@ -1066,6 +1066,45 @@ def test_fit_variants_grid_rule_and_chosen_input(no_bertopic, monkeypatch):
     assert len(topics) == 10
 
 
+
+def test_variant_settings_fixed_or_grid():
+    from smm.analysis.topics import variant_settings
+    from smm.config import load_config
+    a = load_config()["analysis"]
+    v = variant_settings(a)                                         # the project config fixes the variant
+    assert v["fixed"] and v["inputs"] == ["deleted"] and v["merges"] == ["embeddings"]
+    assert v["nr_topics_options"] == [30] and v["max_largest_pct"] is None
+    g = variant_settings({k: x for k, x in a.items() if k != "bertopic_variant"})   # without it: the grid
+    assert not g["fixed"] and g["inputs"] == ["placeholder", "deleted"] and g["merges"] == ["embeddings", "ctfidf"]
+    assert g["nr_topics_options"] == [30, 40, 50] and g["max_largest_pct"] == 15
+    with pytest.raises(ValueError):
+        variant_settings({"bertopic_variant": {"input": "deleted", "merge": "embeddings"}})       # no N
+    with pytest.raises(ValueError):
+        variant_settings({"bertopic_variant": {"input": "deleted", "merge": "words", "nr_topics": 30}})
+
+
+def test_fit_variants_fixed_variant_fits_only_that_one(no_bertopic, monkeypatch):
+    tp = no_bertopic
+    splits = np.array(["train"] * 8 + ["val", "test"])
+    clustered = []
+
+    def fake_cluster(t, e, emb, **kw):
+        clustered.append(float(e[0, 0]))
+        return _FakeTopicModel([0, 1, 2, 3, 4, 5, -1, 2]), [" ".join(x) for x in t], [0, 1, 2, 3, 4, 5, -1, 2]
+    monkeypatch.setattr(tp, "_cluster", fake_cluster)
+    monkeypatch.setattr(tp, "score_topics", lambda words, ref: {"topics": len(words), "c_v": 0.4,
+                                                                "c_npmi": -0.2, "diversity": 0.9})
+    monkeypatch.setattr(tp, "assign_topics", lambda m, t, e, thr: ([0] * len(t), [0] * len(t)))
+    v = tp.variant_settings({"bertopic_variant": {"input": "deleted", "merge": "embeddings", "nr_topics": 3}})
+    embs = {"deleted": np.full((10, 2), 2.0)}
+    model, raw, topics, grid, chosen = tp.fit_variants(
+        [[f"t{i}"] for i in range(10)], embs, splits, None, merges=v["merges"],
+        nr_topics_options=v["nr_topics_options"], val_reference=[["x"]], max_largest_pct=v["max_largest_pct"])
+    assert clustered == [2.0] and len(grid) == 1                    # one clustering, one fit
+    assert (chosen["input"], chosen["merge"], chosen["nr_topics"]) == ("deleted", "embeddings", 3)
+    assert chosen["qualifies"] and chosen["chosen"] and model.merged_by == "embeddings"
+    assert tp.n_real_topics(model.topics_) == 3 and len(topics) == 10
+
 def test_finish_passes_merge_by_words(no_bertopic):
     tp = no_bertopic
     m = _FakeTopicModel([0, 1, 2, 3, 4, -1, 2])

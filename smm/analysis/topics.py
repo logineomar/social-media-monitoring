@@ -227,6 +227,37 @@ def assign_topics(model, texts: list[list[str]], embeddings: np.ndarray,
 MERGES = ("embeddings", "ctfidf")
 
 
+def variant_settings(acfg: dict) -> dict:
+    """What `fit_variants` should try, from the "analysis" config.
+
+    `bertopic_variant` set ({"input", "merge", "nr_topics"}): only that variant is fitted (one
+    embedding input, one merge, one N, no size limit). Otherwise the grid of `topic_variants`
+    (inputs x merges x `nr_topics_options`) with its selection rule (largest topic <= limit, then val c_v).
+    """
+    fixed = acfg.get("bertopic_variant")
+    if fixed:
+        missing = {"input", "merge", "nr_topics"} - set(fixed)
+        if missing:
+            raise ValueError(f"analysis.bertopic_variant needs {sorted(missing)}")
+        if fixed["merge"] not in MERGES:
+            raise ValueError(f"analysis.bertopic_variant.merge must be one of {MERGES}")
+        return {"fixed": True, "inputs": [fixed["input"]], "merges": [fixed["merge"]],
+                "nr_topics_options": [int(fixed["nr_topics"])], "max_largest_pct": None,
+                "chosen_from": fixed.get("chosen_from"),
+                "rule": f"fixed in config.json (analysis.bertopic_variant): names {fixed['input']}, merge by "
+                        f"{fixed['merge']}, N = {fixed['nr_topics']}"}
+    v = acfg.get("topic_variants", {})
+    lim = v.get("max_largest_topic_%")
+    for m in v.get("merges", ["embeddings"]):
+        if m not in MERGES:
+            raise ValueError(f"analysis.topic_variants.merges: {m!r} is not one of {MERGES}")
+    return {"fixed": False, "inputs": v.get("inputs", ["placeholder"]), "merges": v.get("merges", ["embeddings"]),
+            "nr_topics_options": acfg.get("nr_topics_options", [30, 40, 50]), "max_largest_pct": lim,
+            "chosen_from": None,
+            "rule": f"largest topic <= {lim}% of train + val rows, then highest val c_v; ties: smaller N, then "
+                    "grid order; none qualifies: smallest largest topic"}
+
+
 def largest_topic_pct(topics, weights=None) -> float:
     """Share (%) of the rows in the largest real topic; outliers count in the total, not as a topic.
     `weights` = rows per document (a document filed under two airlines is two rows)."""

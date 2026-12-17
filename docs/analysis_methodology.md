@@ -53,8 +53,9 @@ product, not Emirates' ICE. Avios is also British Airways' currency; it is count
    words (`extra_topic_stopwords`) and every word that stands for an airline: names,
    misspellings, IATA codes and hub cities (`name_words`, section 9). The clusters are then **merged to N topics**
    (agglomerative clustering of the topic embeddings or of the topic words). Input, merge and
-   N ∈ {30, 40, 50} are chosen together by a rule fixed in advance (section 10): largest topic
-   ≤ 15% of the train + val rows, then the best c_v on the **val** split. Outliers whose embedding is close to a topic
+   N ∈ {30, 40, 50} were compared in a grid with a rule fixed in advance (section 10); no variant
+   met it, and the final model is fixed in the config: names deleted, merge by embeddings, N = 30,
+   the best on **val** (section 11). Outliers whose embedding is close to a topic
    (cosine ≥ 0.35) are moved into it. Val and test mentions are then assigned to the
    merged topics with the same outlier step.
 4. **Topic share per airline**: % of each airline's mentions in each topic, the most
@@ -294,4 +295,34 @@ diversity, largest-topic %, qualifies, chosen) is in `tables/bertopic_variant_sw
 `metrics.json` (`bertopic.variant_sweep`). The chosen variant then goes through val / test assignment,
 test coherence, the repro check (refit with the same input, merge and N), topic share, the distinctive
 table, the slide heatmap and the validation sheets as before.
+
+## 11. The final topic model: fixed after the grid run (Dec 2026)
+
+The grid run (commit `96462db`) fitted all 12 variants of section 10. Its full grid is kept in
+`tables/bertopic_variant_sweep_96462db.csv` (variant, N, val c_v, val NPMI, diversity, largest-topic %).
+
+* **The size limit was set in advance and no variant met it.** The rule asked for a largest topic of at
+  most 15% of the train + val rows; the smallest largest topic in the grid was 15.8%.
+* **The fallback picked the least coherent variant.** "If none qualifies, take the smallest largest
+  topic" chose names as placeholders + merge by topic words (c-TF-IDF), N = 50: the worst val coherence
+  in the grid (c_v 0.393, NPMI −0.275). A fallback that trades all coherence for 0.8 points of topic
+  size is not a sensible model choice, so it was not used.
+* **The model chosen instead: names deleted + merge by topic embeddings, N = 30**, which has the
+  **best val c_v and the best val NPMI** in the grid (c_v 0.466, NPMI −0.176); its largest topic holds
+  24.8% of the train + val rows. This was decided on val only; **test was never used** for any choice,
+  so the test coherence of the final model is still a held-out number.
+* This departs from the rule written before the run, and is reported as such: the rule, the grid and
+  the reason are all here, and the variant is fixed in `config.json` (`analysis.bertopic_variant`,
+  with `chosen_from` pointing to the grid). Without that entry `analyze.py` fits the grid again.
+* **A large generic-praise topic ("best", "best airline") seems to be a real feature of the data.**
+  No variant brought the largest topic under 15.8%, whatever the embedding input or merge: many
+  mentions say little more than that an airline is the best or good, and such mentions group
+  together even with the names deleted. It is reported as one topic and read with that in mind; it
+  is not left out, because it is a real share of what people say.
+
+With the variant fixed, `analyze.py` computes only the "deleted" embeddings (same cache logic,
+`embeddings_deleted.npy`), fits only that variant (`tables/bertopic_variant_fixed.csv` has its
+val scores and largest-topic %), and the rest runs as before: val / test assignment, test coherence,
+the repro check (refit with the same input, merge and N), topic share, the distinctive table, the
+slide heatmap and the validation sheets.
 

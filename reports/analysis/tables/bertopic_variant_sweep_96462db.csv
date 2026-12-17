@@ -1,0 +1,13 @@
+variant,input,merge,nr_topics,topics,c_v_val,c_npmi_val,diversity,largest_topic_%,clusters_before_merging,qualifies,chosen
+placeholder + merge by embeddings,placeholder,embeddings,30,30,0.4456,-0.2228,0.873,33.4,172,False,False
+placeholder + merge by embeddings,placeholder,embeddings,40,40,0.439,-0.2308,0.86,31.8,172,False,False
+placeholder + merge by embeddings,placeholder,embeddings,50,50,0.4237,-0.2219,0.846,30.4,172,False,False
+placeholder + merge by ctfidf,placeholder,ctfidf,30,30,0.4262,-0.2567,0.877,21.4,172,False,False
+placeholder + merge by ctfidf,placeholder,ctfidf,40,40,0.4205,-0.262,0.87,15.9,172,False,False
+placeholder + merge by ctfidf,placeholder,ctfidf,50,50,0.3931,-0.2751,0.87,15.8,172,False,True
+deleted + merge by embeddings,deleted,embeddings,30,30,0.4662,-0.1762,0.873,24.8,175,False,False
+deleted + merge by embeddings,deleted,embeddings,40,40,0.4452,-0.2183,0.875,21.8,175,False,False
+deleted + merge by embeddings,deleted,embeddings,50,50,0.439,-0.2393,0.886,21.2,175,False,False
+deleted + merge by ctfidf,deleted,ctfidf,30,30,0.4121,-0.2597,0.89,23.9,175,False,False
+deleted + merge by ctfidf,deleted,ctfidf,40,40,0.3989,-0.2665,0.865,19.7,175,False,False
+deleted + merge by ctfidf,deleted,ctfidf,50,50,0.4,-0.2908,0.876,15.8,175,False,False

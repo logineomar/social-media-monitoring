@@ -218,10 +218,10 @@ def main() -> None:
     # placeholders ("the airline", "the city") and names deleted (smm/analysis/names.py). Only the
     # embedding input changes: every table, sheet and chart keeps the original text.
     from smm.analysis.names import mask_texts
-    vcfg = acfg.get("topic_variants", {})
-    inputs = vcfg.get("inputs", ["placeholder"])
-    merges = vcfg.get("merges", ["embeddings"])
-    max_largest = vcfg.get("max_largest_topic_%")
+    # analysis.bertopic_variant fixes input, merge and N (only that embedding input is computed);
+    # without it the full grid of analysis.topic_variants is fitted and the selection rule picks one.
+    vset = tp.variant_settings(acfg)
+    inputs, merges, max_largest = vset["inputs"], vset["merges"], vset["max_largest_pct"]
     embs: dict[str, np.ndarray] = {}
     masked: dict[str, list[str]] = {}
     metrics["embedding_mask"] = {}
@@ -251,7 +251,7 @@ def main() -> None:
         tables / "embedding_mask_examples.csv", index=False, encoding="utf-8-sig")
 
     mts, thr = acfg.get("min_topic_size", 15), acfg.get("outlier_threshold", 0.35)
-    n_options = acfg.get("nr_topics_options", [30, 40, 50])
+    n_options = vset["nr_topics_options"]
     # Every input x merge x N is fitted on train; the selection rule (fixed in advance, see
     # topics._variant_key) picks one: largest topic <= max_largest % of the train + val rows,
     # then the best val c_v. Test is not used for the choice.
@@ -264,7 +264,9 @@ def main() -> None:
     embeddings = embs[chosen["input"]]
     n_chosen = chosen["nr_topics"]
     fallback = bool(grid) and not chosen.get("qualifies", True)
-    pd.DataFrame(grid).to_csv(tables / "bertopic_variant_sweep.csv", index=False)
+    # A fixed variant gets its own one-row file, so it never overwrites a grid run's results.
+    pd.DataFrame(grid).to_csv(tables / ("bertopic_variant_fixed.csv" if vset["fixed"] else "bertopic_variant_sweep.csv"),
+                              index=False)
     n_sweep = [{k: r[k] for k in ("nr_topics", "topics", "c_v_val", "c_npmi_val", "diversity", "largest_topic_%",
                                   "clusters_before_merging", "chosen")}
                for r in grid if r["input"] == chosen["input"] and r["merge"] == chosen["merge"]]
@@ -303,9 +305,9 @@ def main() -> None:
         "topics": len(real), "fitted_on": "train", "min_topic_size": mts, "outlier_threshold": thr,
         "clusters_before_merging": chosen.get("clusters_before_merging", len(real)),
         "variant": {"input": chosen["input"], "merge": chosen["merge"], "nr_topics": n_chosen,
-                    "largest_topic_%_train_val": chosen.get("largest_topic_%"), "fallback": fallback},
-        "variant_rule": f"largest topic <= {max_largest}% of train + val rows, then highest val c_v; "
-                        "ties: smaller N, then grid order; none qualifies: smallest largest topic",
+                    "largest_topic_%_train_val": chosen.get("largest_topic_%"), "fallback": fallback,
+                    "fixed_in_config": vset["fixed"], "chosen_from": vset["chosen_from"]},
+        "variant_rule": vset["rule"],
         "variant_sweep": grid,
         "nr_topics_options": n_options, "nr_topics_chosen": n_chosen, "nr_topics_chosen_by": "c_v on val",
         "nr_topics_sweep": n_sweep,
@@ -567,8 +569,13 @@ def main() -> None:
                     for m, v in metrics["embedding_mask"].items())
         + "; examples in `tables/embedding_mask_examples.csv`). The same words are left out of the topic "
         "words. All tables show the original text.\n",
-        "Every input x merge (topic embeddings or topic words, c-TF-IDF) x N was fitted on train. Selection "
-        f"rule, fixed before the run: {b['variant_rule']} (`tables/bertopic_variant_sweep.csv`):\n",
+        *([f"Variant {b['variant_rule']}. It was chosen after a grid run of every input x merge x N "
+           f"(`{b['variant']['chosen_from'] or 'see the methodology doc'}`, methodology section 11): no "
+           "variant met the 15% size limit set in advance, and this one has the best val c_v and NPMI; test "
+           "was not used. This run's fit of it (`tables/bertopic_variant_fixed.csv`):\n"]
+          if b["variant"]["fixed_in_config"] else
+          ["Every input x merge (topic embeddings or topic words, c-TF-IDF) x N was fitted on train. Selection "
+           f"rule, fixed before the run: {b['variant_rule']} (`tables/bertopic_variant_sweep.csv`):\n"]),
         md_table(pd.DataFrame(b["variant_sweep"]).drop(columns=["variant"], errors="ignore"))
         if b["variant_sweep"] else "(no variants)\n",
         *(["**No variant met the size limit**: the one with the smallest largest topic was taken.\n"]
