@@ -48,14 +48,17 @@ product, not Emirates' ICE. Avios is also British Airways' currency; it is count
    while the model and every text are unchanged (`embeddings_key.json`).
 3. **BERTopic**, fitted on Part 1's **train** split only: UMAP to 5 dimensions, HDBSCAN
    (minimum topic size 15), c-TF-IDF topic words from `tokens_nostop` minus a few filler
-   words (`extra_topic_stopwords`). Outliers whose embedding is close to a topic
+   words (`extra_topic_stopwords`). The clusters are then **merged to N topics**
+   (agglomerative clustering of the topic embeddings), N chosen from 30 / 40 / 50 by c_v on
+   the **val** split (section 8). Outliers whose embedding is close to a topic
    (cosine ≥ 0.35) are moved into it. Val and test mentions are then assigned to the
-   fitted topics with the same outlier step.
+   merged topics with the same outlier step.
 4. **Topic share per airline**: % of each airline's mentions in each topic, the most
    distinctive topics per airline, and flags for topics that are mostly Arabic or mostly
    one video's comments (section 7).
 5. **LDA baseline**, fitted on the same train tokens for k = 5, 8, ... 20; k is chosen by
-   c_v on the **val** split.
+   c_v on the **val** split. LDA is also fitted with BERTopic's N, so the two models are
+   compared at the same number of topics too.
 6. **Coherence and diversity** of both models on the **test** split (section 3).
 7. **KeyBERT** keywords: 5 per mention (MMR, diversity 0.5), summed over all mentions,
    per airline, per language, per source and per topic.
@@ -77,7 +80,8 @@ adjusted Rand index (1.0 = the same partition, even if the topic numbers differ)
 |---|---|---|
 | Topic coherence | c_v (0..1) and NPMI (-1..1) of each topic's top 10 words, computed with gensim against the **test** mentions (neither model was fitted on them); train values shown for comparison | `metrics.json`, `tables/model_comparison.csv`, report §4 |
 | Topic diversity | share of unique words among all topics' top 10 words | report §4 |
-| Outliers | share of mentions BERTopic cannot place, per split, before and after outlier reduction | report §4 |
+| Outliers | share of mentions BERTopic cannot place, per split: **raw** (HDBSCAN / `transform` before outlier reduction) and after outlier reduction | `metrics.json` (`raw_outliers_%_by_split`, `outliers_by_split`), report §4 |
+| Number of topics | c_v, NPMI and diversity on **val** for N = 30 / 40 / 50; the best c_v is kept | `tables/bertopic_nr_topics_sweep.csv`, report §4 |
 | Reproducibility | second fit with the same seed (`--repro-check`): identical assignments and adjusted Rand index | `metrics.json`, report §4 |
 | Topic quality (manual) | 20 **test** mentions per airline, spread over the airline's topics in proportion to their size; a person writes yes/no in `topic_makes_sense`, optionally a `better_topic` | `validation/topic_validation_sheet.csv` → `python evaluate.py` |
 | NER (manual) | 20 **test** mentions per airline (stratified by source and language within the airline, keyed by `(brand, id)`), entities written by a person **without seeing the model's output**; matched to the predictions on `(brand, id)` | `validation/ner_validation_sheet.csv` → `python evaluate.py` |
@@ -159,3 +163,20 @@ keeps a video with all its comments (or a story, or an app review) in one split.
 **Where it runs.** The full analysis needs a GPU for the embeddings and NER, so it runs on Kaggle with
 `kaggle/run_analysis.ipynb` (`python analyze.py --repro-check`, NER included). Locally only the
 unit tests run (`pytest tests/test_analysis.py`), on small synthetic tables.
+
+## 8. Number of topics, NER text and Arabic labels (after the first Kaggle run, Dec 2026)
+
+The first full run (commit `dc49a4a`) gave **170 BERTopic topics** (test c_v 0.413, NPMI −0.258,
+diversity 0.724; LDA k = 8: test c_v 0.513; reproducibility 100%). What it showed:
+
+| Finding (170-topic run) | Evidence | Change |
+|---|---|---|
+| Too many topics to present, validate or show per airline. Sizes are flat, not a long tail of tiny topics: smallest 21 rows, median 100; the 30 largest cover only 42% of rows | `tables/topics.csv` | Clusters are merged to N topics, N ∈ {30, 40, 50} chosen by c_v on **val** (`fit_on_train`, `nr_topics_options`); merging is deterministic, and `--repro-check` refits with the same N |
+| A few word-level near-duplicates (10 pairs share ≥30% of their top words, e.g. "best airline" ×2, "login" ×2, "merry christmas" ×2); most topics are sub-themes of a few themes (apps, "best airline", blessings) | top-word overlap | Merging joins them |
+| **Raw outliers are high**: 37% of train, 47–49% of val/test before outlier reduction; 1.0–1.5% after it (cosine ≥ 0.35 places nearly all of them) | `metrics.json` | Both numbers reported per split; the threshold stays 0.35 for now, so only one thing changes per run |
+| 4 topics are ≥80% Arabic (mostly prayers and condolences); 9 are ≥50% one video's comments, including the largest (Premier League: 83% from one Etihad video) | `tables/topic_flags.csv` | Flagged in the report; read with care |
+| `news_%` in the topic table counted every non-YouTube row, so app-review topics looked like news | `topic_table()` | Split into `reviews_%` (app reviews) and `news_%` (articles) |
+| NER lost every space inside an entity ("QatarAirways", "طيرانالإمارات"): transformers 5.x returns `word` without spaces. Own-airline names then slipped past the filter | `ner_predictions.csv`: 0 of 14,042 entities had a space | Entity text is cut from the input by the pipeline's character offsets (`entity_text`); predictions carry `ner_format` = 2 and older ones are not reused |
+| "الله" drawn as a box in chart labels on Kaggle: the reshaper's ligature U+FDF2 is missing from DejaVu Sans | `topic_share_heatmap.png` | Ligatures off in `_shape_arabic`; charts use only installed fonts (Segoe UI + Tahoma on Windows, DejaVu Sans on Kaggle), so no "font not found" lines |
+| An unfilled topic sheet from the 170-topic run would have been kept | `analyze.py` | A validation sheet is redrawn while nothing is filled in (`needs_new_sheet`); a sheet someone started is never replaced |
+

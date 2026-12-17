@@ -20,8 +20,23 @@ TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 BLUES = LinearSegmentedColormap.from_list(
     "blues", ["#f5f9ff", "#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"])
 
+# Preferred fonts, first match wins per glyph: Segoe UI + Tahoma (Arabic) on Windows; on Linux
+# (Kaggle) neither exists and DejaVu Sans, which matplotlib ships and which covers Arabic, is used.
+FONT_PREFERENCE = ["Segoe UI", "Tahoma", "Noto Sans", "Noto Sans Arabic", "DejaVu Sans"]
+
+
+def available_fonts(preferred: list[str], installed: set[str] | None = None) -> list[str]:
+    """The preferred fonts that are installed, in order (always ending with DejaVu Sans), so
+    matplotlib does not log "font family not found" for each missing one."""
+    if installed is None:
+        from matplotlib import font_manager
+        installed = {f.name for f in font_manager.fontManager.ttflist}
+    out = [f for f in preferred if f in installed]
+    return out if "DejaVu Sans" in out else out + ["DejaVu Sans"]
+
+
 plt.rcParams.update({
-    "font.family": ["Segoe UI", "Tahoma", "DejaVu Sans"],  # Tahoma covers Arabic on Windows
+    "font.family": available_fonts(FONT_PREFERENCE),
     "font.size": 10, "axes.edgecolor": MUTED, "axes.labelcolor": MUTED, "xtick.color": MUTED,
     "ytick.color": MUTED, "text.color": TEXT, "axes.titlesize": 12, "axes.titleweight": "bold",
     "axes.titlelocation": "left", "axes.spines.top": False, "axes.spines.right": False,
@@ -31,13 +46,18 @@ plt.rcParams.update({
 
 
 def _shape_arabic(s: str) -> str:
-    """Matplotlib draws Arabic letters unjoined and left-to-right; fix it when the helpers exist."""
+    """Matplotlib draws Arabic letters unjoined and left-to-right; fix it when the helpers exist.
+
+    Ligatures are switched off: the reshaper would turn "الله" into one character (U+FDF2) that
+    DejaVu Sans lacks (drawn as a box on Kaggle); the joined single letters render everywhere.
+    """
     if not any("؀" <= c <= "ۿ" for c in s):
         return s
     try:
         import arabic_reshaper
         from bidi.algorithm import get_display
-        return get_display(arabic_reshaper.reshape(s))
+        reshaper = arabic_reshaper.ArabicReshaper(configuration={"support_ligatures": False})
+        return get_display(reshaper.reshape(s))
     except ImportError:
         return s
 

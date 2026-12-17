@@ -569,6 +569,12 @@ def test_evaluate_sections_handle_old_and_new_formats():
          "lda": {"best_k": 8, "c_v_test": 0.4, "c_npmi_test": 0.01, "diversity": 0.6, "c_v_train": 0.45}}
     text = "\n".join(evaluate.coherence_section(m))
     assert "| BERTopic | 12 | 0.5 |" in text and "| LDA (k=8) | 8 | 0.4 |" in text
+    m["bertopic"].update(nr_topics_chosen=12, clusters_before_merging=170, nr_topics_options=[10, 12],
+                         **{"raw_outliers_%_by_split": {"train": 37.0, "test": 46.6}})
+    m["lda_same_n"] = {"k": 12, "c_v_test": 0.42, "c_npmi_test": 0.0, "diversity": 0.9, "c_v_train": 0.4}
+    text = "\n".join(evaluate.coherence_section(m))
+    assert "| LDA (k=12, same N as BERTopic) | 12 | 0.42 |" in text
+    assert "170 clusters merged to 12 topics" in text and "test 46.6%" in text
 
 
 # ---------------------------------------------------------------- NER for three airlines
@@ -724,3 +730,193 @@ def test_score_ner_sheet_matches_on_brand_and_id():
                           "entities": ["Abu Dhabi | LOC", "Dubai | LOC"]})
     s = score_ner_sheet(sheet, preds).set_index("type")
     assert s.loc["ALL (micro)", "tp"] == 2 and s.loc["ALL (micro)", "fp"] == 0
+
+
+# ---------------------------------------------------------------- topic count: merge to N, N chosen on val
+
+class _FakeTopicModel:
+    """Stands in for BERTopic: records the calls; merging maps topic t to t % N."""
+
+    def __init__(self, topics):
+        self.topics_ = list(topics)
+        self.calls = []
+        self.labels = None
+
+    def reduce_topics(self, docs, nr_topics):
+        self.calls.append(("reduce_topics", nr_topics))
+        self.topics_ = [t if t == -1 else t % (nr_topics - 1) for t in self.topics_]
+
+    def reduce_outliers(self, docs, topics, strategy, embeddings, threshold):
+        self.calls.append(("reduce_outliers", threshold))
+        return [0 if t == -1 else t for t in topics]
+
+    def update_topics(self, docs, topics, vectorizer_model, representation_model):
+        self.calls.append(("update_topics", None))
+        self.topics_ = list(topics)
+
+    def get_topics(self):
+        return {t: self.get_topic(t) for t in sorted(set(self.topics_))}
+
+    def get_topic(self, t):
+        return [(f"w{t}", 1.0), (f"v{t}", 0.5)]
+
+    @property
+    def topic_aspects_(self):
+        return {"KeyBERT": {t: self.get_topic(t) for t in set(self.topics_)}}
+
+    def set_topic_labels(self, labels):
+        self.calls.append(("set_topic_labels", None))
+        self.labels = labels
+
+
+@pytest.fixture
+def no_bertopic(monkeypatch):
+    """_finish without importing BERTopic or sklearn representations."""
+    from smm.analysis import topics as tp
+    monkeypatch.setattr(tp, "_vectorizer", lambda: None)
+    monkeypatch.setattr(tp, "_representation", lambda seed: None)
+    return tp
+
+
+def test_pick_nr_topics_best_val_cv_smaller_on_tie():
+    from smm.analysis.topics import pick_nr_topics
+    rows = [{"nr_topics": 30, "c_v_val": 0.40}, {"nr_topics": 40, "c_v_val": 0.45}, {"nr_topics": 50, "c_v_val": 0.45}]
+    assert pick_nr_topics(rows) == 40
+    assert pick_nr_topics(rows[:1]) == 30 and pick_nr_topics([]) is None
+
+
+def test_finish_merges_to_n_plus_outlier_topic_then_reduces_outliers(no_bertopic):
+    tp = no_bertopic
+    m = _FakeTopicModel([0, 1, 2, 3, 4, -1, 2])
+    model, raw, topics = tp._finish(m, ["d"] * 7, np.zeros((7, 2)), nr_topics=3, outlier_threshold=0.4)
+    assert [c[0] for c in m.calls] == ["reduce_topics", "reduce_outliers", "update_topics", "set_topic_labels"]
+    assert m.calls[0] == ("reduce_topics", 4)            # BERTopic counts -1 as a topic: N + 1
+    assert m.calls[1] == ("reduce_outliers", 0.4)
+    assert -1 in raw and -1 not in topics                # raw = after merging, before outlier reduction
+    assert tp.n_real_topics(raw) == 3 and set(m.labels) == set(topics)
+
+
+def test_finish_does_not_merge_when_already_few_topics(no_bertopic):
+    tp = no_bertopic
+    for n in (None, 5, 10):
+        m = _FakeTopicModel([0, 1, 2, 3, 4, -1])
+        tp._finish(m, ["d"] * 6, np.zeros((6, 2)), nr_topics=n)
+        assert "reduce_topics" not in [c[0] for c in m.calls]
+
+
+def test_fit_on_train_picks_n_on_val_and_assigns_the_rest(no_bertopic, monkeypatch):
+    tp = no_bertopic
+    splits = np.array(["train"] * 8 + ["val", "test"])
+    texts = [[f"t{i}"] for i in range(10)]
+    monkeypatch.setattr(tp, "_cluster", lambda t, e, emb, **kw: (_FakeTopicModel([0, 1, 2, 3, 4, 5, -1, 2]),
+                                                                 [" ".join(x) for x in t], [0, 1, 2, 3, 4, 5, -1, 2]))
+    cv = {2: 0.50, 3: 0.60, 4: 0.60}                    # 3 and 4 tie: the smaller N wins
+    monkeypatch.setattr(tp, "score_topics", lambda words, ref: {"topics": len(words), "c_v": cv[len(words)],
+                                                                "c_npmi": 0.0, "diversity": 1.0})
+    seen = {}
+
+    def fake_assign(model, t, e, thr):
+        seen["n"] = tp.n_real_topics(model.topics_)
+        return [-1] * len(t), [0] * len(t)
+
+    monkeypatch.setattr(tp, "assign_topics", fake_assign)
+    model, raw, topics, sweep, chosen = tp.fit_on_train(texts, np.zeros((10, 2)), splits, None,
+                                                        nr_topics_options=[4, 2, 3, 10], val_reference=[["x"]])
+    assert chosen == 3 and seen["n"] == 3                 # val/test assigned with the chosen model
+    assert [r["nr_topics"] for r in sweep] == [2, 3, 4]   # 10 >= the 6 clusters found: skipped
+    assert [r["chosen"] for r in sweep] == [False, True, False]
+    assert all(r["clusters_before_merging"] == 6 for r in sweep)
+    assert len(raw) == len(topics) == 10 and raw[8:] == [-1, -1]
+
+
+def test_fit_on_train_without_val_takes_middle_option(no_bertopic, monkeypatch):
+    tp = no_bertopic
+    monkeypatch.setattr(tp, "_cluster", lambda t, e, emb, **kw: (_FakeTopicModel(list(range(8))),
+                                                                 ["d"] * 8, list(range(8))))
+    monkeypatch.setattr(tp, "assign_topics", lambda m, t, e, thr: ([], []))
+    _, _, _, sweep, chosen = tp.fit_on_train([["a"]] * 8, np.zeros((8, 2)), np.array(["train"] * 8), None,
+                                             nr_topics_options=[2, 4, 6])
+    assert sweep == [] and chosen == 4
+
+
+def test_topic_table_separates_reviews_and_news():
+    from smm.analysis.topics import topic_table
+    df = pd.DataFrame({"split": "train", "lang": "en", "channel": "c", "engagement": 0, "video_id": None,
+                       "kind": ["review", "review", "article", "comment"],
+                       "source": ["google_play", "app_store", "news_rss", "youtube"]})
+    t = topic_table(_FakeTopicModel([0]), df, [0, 0, 0, 0]).iloc[0]
+    assert t["reviews_%"] == 50.0 and t["news_%"] == 25.0
+
+
+# ---------------------------------------------------------------- NER entity text and cache
+
+def test_entity_text_uses_offsets():
+    from smm.analysis.ner import entity_text
+    text = "Flew Qatar Airways to Abu Dhabi"
+    assert entity_text(text, {"word": "QatarAirways", "start": 5, "end": 18}) == "Qatar Airways"
+    assert entity_text(text, {"word": "AbuDhabi"}) == "AbuDhabi"                    # no offsets: word
+    assert entity_text(text, {"word": "x", "start": 5, "end": 999}) == "x"           # bad offsets: word
+
+
+def test_run_ner_keeps_spaces_from_offsets_in_every_chunk():
+    from smm.analysis.ner import run_ner
+
+    def fake(pieces, batch_size=16):  # like transformers 5.x: `word` without spaces, offsets per piece
+        out = []
+        for p in pieces:
+            ents = []
+            for name, label in (("Qatar Airways", "ORG"), ("طيران الإمارات", "ORG"), ("Tim Clark", "PER")):
+                i = p.find(name)
+                if i >= 0:
+                    ents.append({"entity_group": label, "word": name.replace(" ", ""), "start": i,
+                                 "end": i + len(name), "score": 0.9})
+            out.append(ents)
+        return out
+
+    long_text = ("word " * 300) + "Tim Clark said. " + ("more " * 200) + "Qatar Airways"
+    res = run_ner(["I love Qatar Airways and طيران الإمارات", long_text], fake)
+    assert res[0] == [("Qatar Airways", "ORG"), ("طيران الإمارات", "ORG")]
+    assert sorted(res[1]) == [("Qatar Airways", "ORG"), ("Tim Clark", "PER")]
+
+
+def test_ner_cache_needs_current_format_and_same_ids():
+    from smm.analysis.ner import NER_FORMAT, cache_usable
+    c = pd.DataFrame({"brand": "Emirates", "id": ["a", "b"], "model_entities": "", "entities": ""})
+    assert not cache_usable(c, ["a", "b"])                                   # old file: no format column
+    assert not cache_usable(c.assign(ner_format=NER_FORMAT - 1), ["a", "b"])
+    assert cache_usable(c.assign(ner_format=NER_FORMAT), ["b", "a"])
+    assert not cache_usable(c.assign(ner_format=NER_FORMAT), ["a", "c"])
+
+
+# ---------------------------------------------------------------- sheets are redrawn only while empty
+
+def test_needs_new_sheet(tmp_path):
+    from smm.analysis.validation import JUDGMENT_COLUMNS, needs_new_sheet
+    p = tmp_path / "sheet.csv"
+    assert needs_new_sheet(p, TOPIC_SHEET_COLUMNS, JUDGMENT_COLUMNS)                        # missing
+    pd.DataFrame({"id": ["1"], "fits_topic": [""]}).to_csv(p, index=False)
+    assert needs_new_sheet(p, TOPIC_SHEET_COLUMNS, JUDGMENT_COLUMNS)                        # old format
+    empty = pd.DataFrame([{c: "" for c in TOPIC_SHEET_COLUMNS}] * 2).assign(id=["1", "2"], text="t")
+    empty.to_csv(p, index=False, encoding="utf-8-sig")
+    assert needs_new_sheet(p, TOPIC_SHEET_COLUMNS, JUDGMENT_COLUMNS)                        # nothing judged yet
+    empty.assign(notes=["", "  unclear "]).to_csv(p, index=False, encoding="utf-8-sig")
+    assert not needs_new_sheet(p, TOPIC_SHEET_COLUMNS, JUDGMENT_COLUMNS)                    # started: kept
+
+
+# ---------------------------------------------------------------- fonts and Arabic shaping
+
+def test_available_fonts_only_installed_and_dejavu_last():
+    from smm.analysis.charts import available_fonts
+    pref = ["Segoe UI", "Tahoma", "DejaVu Sans"]
+    assert available_fonts(pref, {"DejaVu Sans", "Liberation Sans"}) == ["DejaVu Sans"]      # Kaggle
+    assert available_fonts(pref, {"Segoe UI", "Tahoma", "DejaVu Sans"}) == pref              # Windows
+    assert available_fonts(["Tahoma"], {"Tahoma"}) == ["Tahoma", "DejaVu Sans"]
+
+
+def test_arabic_shaping_has_no_allah_ligature():
+    pytest.importorskip("arabic_reshaper")
+    from smm.analysis.charts import _shape_arabic
+    s = _shape_arabic("ماشاء الله")
+    assert "\ufdf2" not in s                                          # the glyph DejaVu Sans lacks
+    assert any("\ufe70" <= c <= "\ufeff" for c in s)                  # still joined letter forms
+    assert _shape_arabic("plain text") == "plain text"

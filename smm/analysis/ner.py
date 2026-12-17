@@ -23,6 +23,10 @@ import pandas as pd
 from smm.preprocessing import normalize_text
 
 LABELS = {"PER": "PER", "ORG": "ORG", "LOC": "LOC", "B-PER": "PER", "B-ORG": "ORG", "B-LOC": "LOC"}
+# Version of the predictions' format in ner_predictions.csv. Predictions with another version are
+# not reused from the cache. 2: entity text cut from the input by character offsets (version 1
+# used the pipeline's `word`, which transformers 5.x returns without spaces: "QatarAirways").
+NER_FORMAT = 2
 
 
 # ---------- products (rule-based) ----------
@@ -80,6 +84,15 @@ def load_ner(model_name: str):
                     device=0 if torch.cuda.is_available() else -1)  # GPU when there is one
 
 
+def entity_text(text: str, entity: dict) -> str:
+    """The entity as written in the input: text[start:end] when the pipeline gives character
+    offsets (keeps the spaces in "Qatar Airways"), else its `word`."""
+    start, end = entity.get("start"), entity.get("end")
+    if isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(text):
+        return text[start:end]
+    return entity.get("word", "")
+
+
 def run_ner(texts: list[str], ner, min_score: float = 0.6, batch_size: int = 16) -> list[list[tuple[str, str]]]:
     """[(entity text, type)] per text, deduplicated within each text."""
     pieces, owner = [], []
@@ -89,13 +102,21 @@ def run_ner(texts: list[str], ner, min_score: float = 0.6, batch_size: int = 16)
             owner.append(i)
     results: list[list[tuple[str, str]]] = [[] for _ in texts]
     preds = ner(pieces, batch_size=batch_size) if pieces else []
-    for i, ents in zip(owner, preds):
+    for piece, i, ents in zip(pieces, owner, preds):
         for e in ents:
             label = LABELS.get(e.get("entity_group", ""))
-            word = clean_entity(e.get("word", ""))
+            word = clean_entity(entity_text(piece, e))
             if label and e["score"] >= min_score and len(word) >= 2 and (word, label) not in results[i]:
                 results[i].append((word, label))
     return results
+
+
+def cache_usable(cached: pd.DataFrame, ids) -> bool:
+    """Reuse saved predictions only if they cover exactly these ids and were written in the
+    current format (NER_FORMAT); otherwise NER runs again."""
+    if "model_entities" not in cached or "ner_format" not in cached or set(cached["id"]) != set(ids):
+        return False
+    return bool((pd.to_numeric(cached["ner_format"], errors="coerce") == NER_FORMAT).all())
 
 
 def combine(model_ents: list[list[tuple[str, str]]], products: list[list[str]]) -> list[list[tuple[str, str]]]:

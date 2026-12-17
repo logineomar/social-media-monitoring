@@ -28,6 +28,22 @@ TOPIC_SHEET_COLUMNS = ["brand", "id", "split", "topic", "topic_label", "top_word
 JUDGMENT_COLUMNS = ["topic_makes_sense", "better_topic", "notes"]
 
 
+def needs_new_sheet(path, columns: list[str], judgment_columns: list[str]) -> bool:
+    """True if the sheet at `path` is missing, in an older format, or has no judgment filled in
+    yet (then it can be redrawn safely, e.g. after the topics changed). A sheet that someone
+    has started to fill in is never replaced."""
+    from pathlib import Path
+
+    path = Path(path)
+    if not path.exists():
+        return True
+    sheet = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if list(sheet.columns) != list(columns):
+        return True
+    cols = [c for c in judgment_columns if c in sheet]
+    return not cols or not sheet[cols].apply(lambda c: c.str.strip().ne("")).any().any()
+
+
 def allocate(sizes: pd.Series, n: int) -> pd.Series:
     """Split n sample rows over groups in proportion to their sizes (largest remainder method)."""
     sizes = sizes[sizes > 0]

@@ -34,6 +34,16 @@ def coherence_section(m: dict) -> list[str]:
         lm = m["lda"]
         lines.append(f"| LDA (k={lm['best_k']}) | {lm['best_k']} | {lm['c_v_test']} | {lm['c_npmi_test']} | "
                      f"{lm['diversity']} | {lm['c_v_train']} |")
+    if "lda_same_n" in m:
+        ls = m["lda_same_n"]
+        lines.append(f"| LDA (k={ls['k']}, same N as BERTopic) | {ls['k']} | {ls['c_v_test']} | {ls['c_npmi_test']} | "
+                     f"{ls['diversity']} | {ls['c_v_train']} |")
+    if b.get("nr_topics_chosen"):
+        lines.append(f"\nBERTopic: {b.get('clusters_before_merging')} clusters merged to {b['topics']} topics "
+                     f"(N chosen from {b.get('nr_topics_options')} by c_v on val).")
+    if b.get("raw_outliers_%_by_split"):
+        lines.append("Raw outliers before outlier reduction: "
+                     + ", ".join(f"{k} {v}%" for k, v in b["raw_outliers_%_by_split"].items()) + ".")
     return lines + [""]
 
 

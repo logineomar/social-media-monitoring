@@ -9,6 +9,10 @@ BERTopic setup, and why:
 * **Topic words** (c-TF-IDF) come from `tokens_nostop`, so stopwords and the
   airline names never become topic words.
 * UMAP (5 dimensions) + HDBSCAN find the clusters; `random_state` makes runs repeatable.
+* **Number of topics.** HDBSCAN (minimum topic size 15) finds many fine-grained clusters
+  (170 on the train split). They are merged to N topics (agglomerative clustering of the
+  topic embeddings, deterministic); N is chosen from `nr_topics_options` (30 / 40 / 50) by
+  c_v on the val split, like LDA's k (`fit_on_train`, `pick_nr_topics`).
 * Two extra word lists per topic: KeyBERT-inspired (most representative words, used for
   the labels) and MMR (more varied words). The default c-TF-IDF words are used for coherence.
 
@@ -119,35 +123,73 @@ def _vectorizer():
     return CountVectorizer(tokenizer=str.split, token_pattern=None, lowercase=False, ngram_range=(1, 2), min_df=2)
 
 
-def fit_bertopic(texts: list[list[str]], embeddings: np.ndarray, embedder, *,
-                 min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35):
-    """Fit BERTopic. Returns (model, topics_before_outlier_reduction, topics).
-
-    HDBSCAN leaves unclear mentions as outliers (topic -1). Outliers whose embedding
-    is close enough (cosine similarity >= outlier_threshold) to a topic are then
-    moved into it; the rest stay -1. Topics get readable labels (`topic_label`).
-    """
+def _cluster(texts: list[list[str]], embeddings: np.ndarray, embedder, *, min_topic_size: int = 15,
+             seed: int = 42):
+    """UMAP + HDBSCAN + c-TF-IDF on the documents. Returns (model, docs, raw_topics), no merging yet."""
     from bertopic import BERTopic
     from hdbscan import HDBSCAN
     from umap import UMAP
 
     docs = [" ".join(t) for t in texts]
-    vectorizer, representation = _vectorizer(), _representation(seed)
     model = BERTopic(
         embedding_model=embedder,
         umap_model=UMAP(n_neighbors=15, n_components=5, min_dist=0.0, metric="cosine", random_state=seed),
         hdbscan_model=HDBSCAN(min_cluster_size=min_topic_size, min_samples=5, metric="euclidean",
                               cluster_selection_method="eom", prediction_data=True),
-        vectorizer_model=vectorizer,
-        representation_model=representation,
+        vectorizer_model=_vectorizer(),
+        representation_model=_representation(seed),
         top_n_words=10,
     )
     raw_topics, _ = model.fit_transform(docs, embeddings)
-    topics = model.reduce_outliers(docs, raw_topics, strategy="embeddings", embeddings=embeddings,
+    return model, docs, [int(t) for t in raw_topics]
+
+
+def n_real_topics(topics) -> int:
+    return len(set(int(t) for t in topics) - {-1})
+
+
+def _finish(model, docs: list[str], embeddings: np.ndarray, *, nr_topics: int | None = None,
+            outlier_threshold: float = 0.35, seed: int = 42):
+    """Steps after clustering, in this order:
+
+    1. merge to `nr_topics` real topics (BERTopic counts the outlier topic too, hence + 1),
+       only if there are more; agglomerative clustering of the topic embeddings, deterministic;
+    2. move outliers close enough to a topic into it (cosine >= outlier_threshold);
+    3. recompute the topic words and set readable labels.
+
+    `transform` on new documents maps them onto the merged topics (BERTopic keeps the mapping),
+    and `assign_topics` applies the same outlier step. Returns (model, raw_topics, topics):
+    raw = after merging, before outlier reduction.
+    """
+    if nr_topics and n_real_topics(model.topics_) > nr_topics:
+        model.reduce_topics(docs, nr_topics=nr_topics + 1)
+    raw = [int(t) for t in model.topics_]
+    topics = model.reduce_outliers(docs, raw, strategy="embeddings", embeddings=embeddings,
                                    threshold=outlier_threshold)
-    model.update_topics(docs, topics=topics, vectorizer_model=vectorizer, representation_model=representation)
+    model.update_topics(docs, topics=topics, vectorizer_model=_vectorizer(), representation_model=_representation(seed))
     model.set_topic_labels({t: topic_label(model, t) for t in model.get_topics()})
-    return model, list(raw_topics), list(topics)
+    return model, raw, [int(t) for t in topics]
+
+
+def fit_bertopic(texts: list[list[str]], embeddings: np.ndarray, embedder, *,
+                 min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35,
+                 nr_topics: int | None = None):
+    """Fit BERTopic. Returns (model, topics_before_outlier_reduction, topics).
+
+    HDBSCAN leaves unclear mentions as outliers (topic -1). With `nr_topics`, the clusters are
+    first merged to that many topics. Outliers whose embedding is close enough (cosine
+    similarity >= outlier_threshold) to a topic are then moved into it; the rest stay -1.
+    Topics get readable labels (`topic_label`).
+    """
+    model, docs, _ = _cluster(texts, embeddings, embedder, min_topic_size=min_topic_size, seed=seed)
+    return _finish(model, docs, embeddings, nr_topics=nr_topics, outlier_threshold=outlier_threshold, seed=seed)
+
+
+def pick_nr_topics(rows: list[dict]) -> int | None:
+    """The N with the highest c_v on val; on a tie the smaller N (fewer topics are easier to read)."""
+    if not rows:
+        return None
+    return min(rows, key=lambda r: (-r["c_v_val"], r["nr_topics"]))["nr_topics"]
 
 
 def assign_topics(model, texts: list[list[str]], embeddings: np.ndarray,
@@ -163,21 +205,52 @@ def assign_topics(model, texts: list[list[str]], embeddings: np.ndarray,
 
 
 def fit_on_train(texts: list[list[str]], embeddings: np.ndarray, splits: np.ndarray, embedder, *,
-                 min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35):
-    """Fit on the `train` documents, assign every other document. Returns (model, raw_topics, topics),
-    both lists aligned with `texts` (one entry per unique document)."""
+                 min_topic_size: int = 15, seed: int = 42, outlier_threshold: float = 0.35,
+                 nr_topics_options: list[int] | None = None, val_reference: list[list[str]] | None = None):
+    """Fit on the `train` documents, assign every other document.
+
+    With `nr_topics_options` (e.g. [30, 40, 50]) the clusters are merged to each N on a copy of
+    the same fitted model, and the N with the best c_v on `val_reference` is kept (like LDA's k;
+    test stays unseen). Options not below the number of clusters are skipped.
+
+    Returns (model, raw_topics, topics, sweep, chosen_n): both topic lists aligned with `texts`
+    (one entry per unique document); sweep = one dict per N tried; chosen_n = None if no merging.
+    """
+    from copy import deepcopy
+
     splits = np.asarray(splits)
     tr = np.flatnonzero(splits == "train")
     rest = np.flatnonzero(splits != "train")
-    model, raw_tr, top_tr = fit_bertopic([texts[i] for i in tr], embeddings[tr], embedder,
-                                         min_topic_size=min_topic_size, seed=seed,
-                                         outlier_threshold=outlier_threshold)
+    base, docs, raw0 = _cluster([texts[i] for i in tr], embeddings[tr], embedder,
+                                min_topic_size=min_topic_size, seed=seed)
+    found = n_real_topics(raw0)
+    options = sorted({int(n) for n in (nr_topics_options or []) if int(n) < found})
+    sweep: list[dict] = []
+    fitted: dict = {}
+    if options and val_reference is None:  # nothing to choose with: take the middle option
+        options = [options[len(options) // 2]]
+    for n in options:  # each N on its own copy of the same clustering
+        fitted[n] = _finish(deepcopy(base) if len(options) > 1 else base, docs, embeddings[tr], nr_topics=n,
+                            outlier_threshold=outlier_threshold, seed=seed)
+        if val_reference is not None:
+            m = fitted[n][0]
+            s = score_topics([topic_words(m, t) for t in sorted(m.get_topics()) if t != -1], val_reference)
+            sweep.append({"nr_topics": n, "topics": s["topics"], "c_v_val": s["c_v"], "c_npmi_val": s["c_npmi"],
+                          "diversity": s["diversity"], "clusters_before_merging": found})
+    chosen = pick_nr_topics(sweep) if sweep else (options[0] if options else None)
+    if chosen is None:
+        model, raw_tr, top_tr = _finish(base, docs, embeddings[tr], nr_topics=None,
+                                        outlier_threshold=outlier_threshold, seed=seed)
+    else:
+        model, raw_tr, top_tr = fitted[chosen]
+    for r in sweep:
+        r["chosen"] = r["nr_topics"] == chosen
     raw_rest, top_rest = assign_topics(model, [texts[i] for i in rest], embeddings[rest], outlier_threshold)
     raw = np.empty(len(texts), dtype=int)
     topics = np.empty(len(texts), dtype=int)
     raw[tr], topics[tr] = raw_tr, top_tr
     raw[rest], topics[rest] = raw_rest, top_rest
-    return model, raw.tolist(), topics.tolist()
+    return model, raw.tolist(), topics.tolist(), sweep, chosen
 
 
 def topic_words(model, topic_id: int, aspect: str = "Main", n: int = 10) -> list[str]:
@@ -201,6 +274,7 @@ def topic_table(model, df: pd.DataFrame, topics: list[int]) -> pd.DataFrame:
 
     `top_video_%` is the share of the topic's rows that sit under its single biggest video:
     a high value means one comment section, not a theme across the audience.
+    `reviews_%` = app-store reviews, `news_%` = news articles (the rest is YouTube).
     """
     d = df.assign(topic=topics)
     rows = []
@@ -215,7 +289,8 @@ def topic_table(model, df: pd.DataFrame, topics: list[int]) -> pd.DataFrame:
             "ctfidf_words": ", ".join(topic_words(model, tid)) if tid != -1 else "",
             "keybert_words": ", ".join(topic_words(model, tid, "KeyBERT")) if tid != -1 else "",
             "ar_%": round(100 * (g["lang"] == "ar").mean(), 1),
-            "news_%": round(100 * (g["source"] != "youtube").mean(), 1),
+            "reviews_%": round(100 * (g["kind"] == "review").mean(), 1),
+            "news_%": round(100 * (g["kind"] == "article").mean(), 1),
             "top_video": vids.index[0] if len(vids) else "",
             "top_video_%": round(100 * vids.iloc[0] / len(g), 1) if len(vids) else 0.0,
             "mean_likes": round(g.loc[g["kind"].isin(("comment", "reply")), "engagement"].mean(), 1)

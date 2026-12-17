@@ -227,6 +227,7 @@
     "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
     "ner_model": "Davlan/xlm-roberta-base-ner-hrl",
     "min_topic_size": 15,
+    "nr_topics_options": [30, 40, 50],
     "outlier_threshold": 0.35,
     "exclude_first_hours_after_upload": 48,
     "lda_topic_range": [5, 20],
