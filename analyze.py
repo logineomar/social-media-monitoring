@@ -211,6 +211,20 @@ def topic_tables_only(cfg: dict, out: Path) -> None:
           f"redone in {out}")
 
 
+def insights_tables(cfg: dict, out: Path, analysis_csv: Path) -> None:
+    """Personas and app-store timing for audience_insights.md, from mentions_analysis.csv (pandas only)."""
+    from smm.analysis import insights
+    tables = out / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    df = pd.read_csv(analysis_csv, encoding="utf-8-sig")
+    personas = insights.persona_table(df, cfg.get("analysis", {}).get("personas", {}))
+    personas.to_csv(tables / "insights_personas.csv", index=False, encoding="utf-8-sig")
+    timing = insights.store_timing(df)
+    timing.to_csv(tables / "insights_store_timing.csv", index=False, encoding="utf-8-sig")
+    print(f"  wrote insights_personas.csv ({len(personas)} rows) and insights_store_timing.csv "
+          f"({len(timing)} rows) in {tables}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "config.json"))
@@ -223,6 +237,9 @@ def main() -> None:
     ap.add_argument("--topic-tables-only", action="store_true",
                     help="only redo the left-out / distinctive / slide-heatmap outputs from an earlier run's CSVs "
                          "(no model; e.g. after editing distinctive_exclude)")
+    ap.add_argument("--insights-tables", action="store_true",
+                    help="only write the persona and app-store timing tables for audience_insights.md "
+                         "from data/processed/mentions_analysis.csv (no model)")
     ap.add_argument("--skip-lda", action="store_true")
     ap.add_argument("--refresh", action="store_true", help="recompute cached embeddings and NER")
     ap.add_argument("--repro-check", action="store_true",
@@ -241,6 +258,10 @@ def main() -> None:
     out = Path(args.out)
     if args.topic_tables_only:
         topic_tables_only(cfg, out)
+        return
+    analysis_csv = ROOT / "data" / "processed" / "mentions_analysis.csv"
+    if args.insights_tables:
+        insights_tables(cfg, out, analysis_csv)
         return
     tables, figs, html, val = (out / d for d in ("tables", "figures", "html", "validation"))
     for d in (tables, figs, html, val):
@@ -610,7 +631,8 @@ def main() -> None:
     keep = ["brand", "id", "split", "source", "source_type", "kind", "channel", "created_at", "lang", "topic",
             "topic_label", "keywords"]
     keep += ["entities"] if "entities" in df else []
-    df[keep].to_csv(ROOT / "data" / "processed" / "mentions_analysis.csv", index=False, encoding="utf-8-sig")
+    df[keep].to_csv(analysis_csv, index=False, encoding="utf-8-sig")
+    insights_tables(cfg, out, analysis_csv)
 
     topic_eng = aud.engagement_by(df, "topic_label", min_count=15)
     topic_eng = topic_eng[topic_eng.index.get_level_values("topic_label") != tp.OUTLIER_LABEL]

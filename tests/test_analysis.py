@@ -1267,3 +1267,78 @@ def test_topic_tables_only_redoes_outputs_without_a_model(tmp_path):
     assert "OLD" not in rep and "old table" not in rep and rep.startswith("# R")
     assert rep.count("Topics left out of the distinctive table") == 1 and "Sanity check, Etihad and more" in rep
 
+
+
+def _analysis_rows():
+    """Topic-input rows as in mentions_analysis.csv: two airlines, YouTube, stores and news."""
+    rows = [
+        # brand, source, kind, channel, created_at (UTC), lang, topic
+        ("Emirates", "youtube", "comment", "Sam Chui", "2025-03-03T15:00:00+00:00", "en", 12),
+        ("Emirates", "youtube", "comment", "Sam Chui", "2025-03-03T15:30:00+00:00", "ar", 12),
+        ("Emirates", "youtube", "reply", "Ossy", "2025-03-04T16:00:00+00:00", "ar", 7),
+        ("Emirates", "youtube", "comment", "Sky", "2025-03-05T16:00:00+00:00", "en", 5),
+        ("Emirates", "google_play", "review", "Google Play (AE)", "2025-03-06T14:10:00+00:00", "en", 1),
+        ("Emirates", "google_play", "review", "Google Play (AE)", "2025-03-06T14:50:00+00:00", "en", 1),
+        ("Emirates", "app_store", "review", "App Store (US)", "2025-03-06T02:00:00+00:00", "en", 4),
+        ("Emirates", "app_store", "review", "App Store (GB)", "2025-03-07T02:30:00+00:00", "en", 4),
+        ("Emirates", "news_rss", "article", "Reuters", "2025-03-07T07:00:00+00:00", "en", 0),
+        ("Emirates", "youtube", "video", "Sam Chui", "2025-03-01T07:00:00+00:00", "en", 12),
+        ("Etihad", "google_play", "review", "Google Play (AE)", "2025-03-03T21:00:00+00:00", "ar", 4),
+        ("Etihad", "youtube", "comment", "Lounge Guru", "2025-03-03T21:00:00+00:00", "en", 0),
+    ]
+    df = pd.DataFrame(rows, columns=["brand", "source", "kind", "channel", "created_at", "lang", "topic"])
+    df["topic_label"] = "T" + df["topic"].astype(str)
+    return df
+
+
+PERSONAS = {"_note": "ignored", "enthusiasts": {"sources": ["youtube"], "topics": [12]},
+            "app_users": {"sources": ["google_play", "app_store"]}, "arabic": {"lang": "ar"},
+            "sports": {"topics": [5]}}
+
+
+def test_persona_table_shares_platforms_and_rest():
+    from smm.analysis.insights import REST, persona_table
+    t = persona_table(_analysis_rows(), PERSONAS).set_index(["brand", "persona"])
+    assert "_note" not in t.index.get_level_values("persona")
+    e = t.loc[("Emirates", "enthusiasts")]
+    assert e["audience_rows"] == 8                                   # no news article, no video description
+    assert e["rows"] == 2 and e["share_of_audience_%"] == 25.0 and e["youtube_%"] == 100.0
+    assert e["arabic_%"] == 50.0 and e["top_channels"] == "Sam Chui (2)"
+    a = t.loc[("Emirates", "app_users")]
+    assert a["rows"] == 4 and a["google_play_%"] == 50.0 and a["app_store_%"] == 50.0
+    assert a["top_topics"] == "T1 50.0%; T4 50.0%"
+    assert t.loc[("Emirates", "arabic"), "rows"] == 2                 # overlaps with enthusiasts: allowed
+    assert t.loc[("Emirates", REST), "rows"] == 0                     # every row is in some persona
+    assert t.loc[("Etihad", REST), "rows"] == 1 and t.loc[("Etihad", "arabic"), "google_play_%"] == 100.0
+
+
+def test_store_timing_home_time_countries_and_no_youtube():
+    from smm.analysis.insights import store_timing
+    t = store_timing(_analysis_rows()).set_index(["brand", "source"])
+    assert set(t.index.get_level_values("source")) == {"google_play", "app_store"}
+    gp = t.loc[("Emirates", "google_play")]
+    assert gp["rows"] == 2 and gp["utc_offset"] == 4
+    assert gp["peak_local"] in ("16-19", "17-20", "18-21") and gp["peak_%"] == 100.0   # 14 UTC = 18 Dubai
+    ap_ = t.loc[("Emirates", "app_store")]
+    assert ap_["countries"] == "US 50.0%; GB 50.0%"
+    assert ap_["busiest_vs_quietest"] is None or pd.isna(ap_["busiest_vs_quietest"])   # some days have 0
+    et = t.loc[("Etihad", "google_play")]
+    assert et["busiest_day"] == "Tuesday"                           # Mon 21:00 UTC = Tue 01:00 Abu Dhabi
+
+
+def test_config_personas_point_at_existing_topic_ids():
+    from smm.config import load_config
+    p = load_config()["analysis"]["personas"]
+    assert {"aviation_enthusiasts", "app_users", "arabic_speakers", "sports_fans"} <= set(p)
+    ids = {t for k, r in p.items() if not k.startswith("_") for t in r.get("topics", [])}
+    assert ids and all(0 <= t < 30 for t in ids)
+
+
+def test_insights_tables_writes_both_csvs(tmp_path):
+    import analyze
+    src = tmp_path / "mentions_analysis.csv"
+    _analysis_rows().to_csv(src, index=False, encoding="utf-8-sig")
+    analyze.insights_tables({"analysis": {"personas": PERSONAS}}, tmp_path / "out", src)
+    p = pd.read_csv(tmp_path / "out" / "tables" / "insights_personas.csv", encoding="utf-8-sig")
+    s = pd.read_csv(tmp_path / "out" / "tables" / "insights_store_timing.csv", encoding="utf-8-sig")
+    assert len(p) == 2 * 5 and len(s) == 3

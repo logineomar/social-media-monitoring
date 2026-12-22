@@ -276,6 +276,13 @@
     ],
     "presentation_topics": {"n": 15, "min_size": 100},
     "single_video_min": 40,
+    "personas": {
+      "_note": "topic ids of the final run (7bd7594, tables/topics.csv); update them if the topic model is refitted",
+      "aviation_enthusiasts": {"sources": ["youtube"], "topics": [8, 9, 11, 12, 14, 15, 16, 18, 25]},
+      "app_users": {"sources": ["google_play", "app_store"]},
+      "arabic_speakers": {"lang": "ar"},
+      "sports_fans": {"topics": [5, 23]}
+    },
     "topic_variants": {
       "inputs": ["placeholder", "deleted"],
       "merges": ["embeddings", "ctfidf"],

@@ -337,3 +337,38 @@ run's `topics.csv` and `topic_share_by_brand.csv` (pandas, no model; the same co
 would give the same result). The topics, their assignments and all scores are unchanged. Long labels
 in the heatmaps now wrap onto two lines instead of being cut off.
 
+## 12. Audience insights (`reports/analysis/audience_insights.md`, Dec 2026)
+
+A written synthesis of the audience results for the report and slides: influencers, engagement by
+content type, activity times, personas and recommendations per airline and per platform. No model
+is run for it. Every claim cites a committed table; the two numbers it needs that no table had are
+written by `python analyze.py --insights-tables` (pandas only, from
+`data/processed/mentions_analysis.csv`; a full run writes them too) with the code in
+`smm/analysis/insights.py`:
+
+- `tables/insights_personas.csv`: per airline and persona, the number of audience rows (YouTube
+  comments and replies plus app reviews in the topic input; no news, no video descriptions), the
+  share of the airline's audience rows, the platform and Arabic mix, and the top topics and
+  channels. Each persona is a filter on platform, topic and language, set in `config.json` ->
+  `analysis.personas` (topic ids of the final run): cabin and creator watchers (YouTube + topics
+  T8, T9, T11, T12, T14, T15, T16, T18, T25), app users (Google Play + App Store), the
+  Arabic-speaking audience, and sports fans (T5, T23). Personas may overlap; a "none of the above"
+  row shows what they leave out.
+- `tables/insights_store_timing.csv`: the peak 3-hour window and the busiest and quietest weekday
+  of app reviews in each airline's home time zone, with each store's country mix. YouTube timing
+  stays in `brand_overview.csv`: `mentions_analysis.csv` has no video id, so the 48 h upload skip
+  could not be applied there. News is left out, because feed timestamps sit on a default hour.
+
+Main results:
+
+- App users are the largest persona: 27.5% (Emirates), 31.1% (Qatar Airways) and 34.3% (Etihad) of
+  audience rows. Their topics differ: mostly praise for Emirates (ease of use 38.6%), mostly login
+  and app problems for Etihad (39.9% + 28.3%).
+- Cabin and creator watchers on YouTube are a stable 16–18% for all three airlines.
+- The Arabic-speaking audience is 8–15% of audience rows (12–22% of all audience comments) and
+  writes mostly blessings and reactions.
+- The "sports fans" persona fails the test. Etihad's 8.7% comes almost entirely from one Sky
+  Sports News video, so it is reported as an event spike, not a segment.
+
+Limits: comment counts are capped samples; the persona rules are chosen by hand and overlap; there
+is no sentiment score in Part 2; App Store samples are small and mostly US and UK.
