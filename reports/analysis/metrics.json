@@ -315,6 +315,18 @@
         "reason": "\"is this AI / CGI or real\" remarks on the video, not about the airline"
       },
       {
+        "topic": 20,
+        "label": "T20: wife, married, name",
+        "size": 257,
+        "reason": "remarks about a wife / a girl in a video (\"lucky girl\", \"cute\", names), not about the airline"
+      },
+      {
+        "topic": 21,
+        "label": "T21: music, song, concert",
+        "size": 133,
+        "reason": "music and boarding music (Hans Zimmer); 31% of it from one video, so its lead for Qatar Airways mostly reflects one comment section (caveat: the boarding music itself is a real Qatar Airways theme)"
+      },
+      {
         "topic": 22,
         "label": "T22: merry christmas, christmas happy, christmas fly",
         "size": 108,
@@ -370,15 +382,6 @@
       },
       {
         "brand": "Emirates",
-        "topic": 20,
-        "topic_label": "T20: wife, married, name",
-        "rows": 154,
-        "share_%": 1.82,
-        "others_mean_%": 0.72,
-        "lift": 2.5
-      },
-      {
-        "brand": "Emirates",
         "topic": 26,
         "topic_label": "T26: easy check, check easy, check check",
         "rows": 42,
@@ -403,6 +406,15 @@
         "share_%": 2.14,
         "others_mean_%": 1.45,
         "lift": 1.5
+      },
+      {
+        "brand": "Emirates",
+        "topic": 24,
+        "topic_label": "T24: years going, date, old yet",
+        "rows": 95,
+        "share_%": 1.12,
+        "others_mean_%": 0.88,
+        "lift": 1.3
       },
       {
         "brand": "Etihad",
@@ -451,15 +463,6 @@
       },
       {
         "brand": "Qatar Airways",
-        "topic": 21,
-        "topic_label": "T21: music, song, concert",
-        "rows": 94,
-        "share_%": 1.32,
-        "others_mean_%": 0.24,
-        "lift": 5.5
-      },
-      {
-        "brand": "Qatar Airways",
         "topic": 15,
         "topic_label": "T15: sam chui, josh cahill, bloke",
         "rows": 229,
@@ -487,6 +490,15 @@
       },
       {
         "brand": "Qatar Airways",
+        "topic": 7,
+        "topic_label": "T7: ماشاء الله, ماشاءالله, اللهم",
+        "rows": 375,
+        "share_%": 5.26,
+        "others_mean_%": 4.1,
+        "lift": 1.3
+      },
+      {
+        "brand": "Qatar Airways",
         "topic": 2,
         "topic_label": "T2: airline app, airlines, flights",
         "rows": 655,
@@ -496,15 +508,6 @@
       }
     ],
     "presentation_topics": [
-      {
-        "topic": 21,
-        "topic_label": "T21: music, song, concert",
-        "size": 133,
-        "spread": 2.03,
-        "Emirates": 0.38,
-        "Etihad": 0.1,
-        "Qatar Airways": 1.32
-      },
       {
         "topic": 1,
         "topic_label": "T1: easy use, use convenient, using",
@@ -531,15 +534,6 @@
         "Emirates": 1.03,
         "Etihad": 1.48,
         "Qatar Airways": 3.21
-      },
-      {
-        "topic": 20,
-        "topic_label": "T20: wife, married, name",
-        "size": 257,
-        "spread": 1.05,
-        "Emirates": 1.82,
-        "Etihad": 0.68,
-        "Qatar Airways": 0.76
       },
       {
         "topic": 11,
@@ -630,6 +624,24 @@
         "Emirates": 3.62,
         "Etihad": 3.74,
         "Qatar Airways": 2.25
+      },
+      {
+        "topic": 8,
+        "topic_label": "T8: enjoyed, channel, airlines",
+        "size": 634,
+        "spread": 0.39,
+        "Emirates": 3.18,
+        "Etihad": 2.09,
+        "Qatar Airways": 3.02
+      },
+      {
+        "topic": 13,
+        "topic_label": "T13: customer service, service customer, services",
+        "size": 387,
+        "spread": 0.31,
+        "Emirates": 1.85,
+        "Etihad": 1.35,
+        "Qatar Airways": 1.88
       }
     ],
     "sanity_check_man_city": [

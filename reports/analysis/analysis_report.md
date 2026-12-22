@@ -316,6 +316,8 @@ Topics left out of the distinctive table and the slide heatmap (still in `topics
 |---|---|---|---|
 | 5 | T5: man city, premier league, city's | 698 | 74.1% from one video |
 | 17 | T17: ai, اسامه, logo | 411 | "is this AI / CGI or real" remarks on the video, not about the airline |
+| 20 | T20: wife, married, name | 257 | remarks about a wife / a girl in a video ("lucky girl", "cute", names), not about the airline |
+| 21 | T21: music, song, concert | 133 | music and boarding music (Hans Zimmer); 31% of it from one video, so its lead for Qatar Airways mostly reflects one comment section (caveat: the boarding music itself is a real Qatar Airways theme) |
 | 22 | T22: merry christmas, christmas happy, christmas fly | 108 | 55.6% from one video |
 | 25 | T25: virtual windows, view virtual, real windows | 88 | 42.0% from one video |
 | 29 | T29: harry, uk, brit | 28 | 64.3% from one video |
@@ -325,19 +327,19 @@ Most distinctive topics per airline (lift = the airline's share / mean share of 
 | brand | topic | topic_label | rows | share_% | others_mean_% | lift |
 |---|---|---|---|---|---|---|
 | Emirates | 1 | T1: easy use, use convenient, using | 882 | 10.44 | 2.75 | 3.8 |
-| Emirates | 20 | T20: wife, married, name | 154 | 1.82 | 0.72 | 2.5 |
 | Emirates | 26 | T26: easy check, check easy, check check | 42 | 0.5 | 0.24 | 2.1 |
 | Emirates | 3 | T3: love, beautiful, اجمل | 781 | 9.25 | 5.65 | 1.6 |
 | Emirates | 14 | T14: business class, class business, class experience | 181 | 2.14 | 1.45 | 1.5 |
+| Emirates | 24 | T24: years going, date, old yet | 95 | 1.12 | 0.88 | 1.3 |
 | Etihad | 4 | T4: log app, login, apps | 930 | 12.99 | 4.84 | 2.7 |
 | Etihad | 11 | T11: food, meals | 244 | 3.41 | 1.36 | 2.5 |
 | Etihad | 28 | T28: change currency, currency change, currencies | 26 | 0.36 | 0.15 | 2.4 |
 | Etihad | 19 | T19: bad experience, سيئ, سيء | 146 | 2.04 | 1.01 | 2 |
 | Etihad | 2 | T2: airline app, airlines, flights | 781 | 10.91 | 6.38 | 1.7 |
-| Qatar Airways | 21 | T21: music, song, concert | 94 | 1.32 | 0.24 | 5.5 |
 | Qatar Airways | 15 | T15: sam chui, josh cahill, bloke | 229 | 3.21 | 1.25 | 2.6 |
 | Qatar Airways | 23 | T23: champion, racing, للطيارات | 54 | 0.76 | 0.4 | 1.9 |
 | Qatar Airways | 18 | T18: headphones, earplugs, bluetooth | 86 | 1.21 | 0.74 | 1.6 |
+| Qatar Airways | 7 | T7: ماشاء الله, ماشاءالله, اللهم | 375 | 5.26 | 4.1 | 1.3 |
 | Qatar Airways | 2 | T2: airline app, airlines, flights | 655 | 9.19 | 7.24 | 1.3 |
 
 Slide version: the 15 topics where the airlines differ most (size >= 100, not left out, under 80% Arabic; ranked by (max - min share) / mean share; `tables/presentation_topics.csv`):
