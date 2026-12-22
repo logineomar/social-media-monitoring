@@ -246,6 +246,8 @@ after each run.
 | ai + (cgi or irl) | "is this AI / CGI or real" remarks on the video, not about the airline |
 | cute, adorable | reactions to a child in a video, not about the airline |
 | crying, tears | emotional reactions to a video, not about the airline (added in section 10) |
+| wife, married | remarks about a wife or a girl in a video ("lucky girl", "cute", names), not about the airline; in the final model this topic (T20) was Emirates' second "distinctive" topic only because of one kind of video (added in section 11) |
+| music + (zimmer or concert) | music and boarding music (Hans Zimmer). In the final model (T21) 31% of it comes from one video, so its large lift for Qatar Airways (5.5) mostly reflects one comment section. **Caveat:** Qatar Airways' boarding music is itself a real theme, so the topic stays in `topics.csv` and the full heatmap; it is only kept out of the distinctive table and the slide (added in section 11) |
 | "best best" or "simply best" | praise with no subject, not a theme |
 
 **Slide heatmap** (`figures/topic_share_heatmap_presentation.png`, `tables/presentation_topics.csv`,
@@ -325,4 +327,13 @@ With the variant fixed, `analyze.py` computes only the "deleted" embeddings (sam
 val scores and largest-topic %), and the rest runs as before: val / test assignment, test coherence,
 the repro check (refit with the same input, merge and N), topic share, the distinctive table, the
 slide heatmap and the validation sheets.
+
+**After the final run: two more topics left out, without refitting.** Reading the final topics showed
+two topics that should not lead the distinctive table or the slide: T20 "wife, married, name" (junk)
+and T21 "music, song, concert" (31% from one video; see the caveat in the junk table, section 9).
+Both were added to `distinctive_exclude`, and `python analyze.py --topic-tables-only` redid only the
+left-out table, the distinctive table, `presentation_topics.csv` and the slide heatmap from the
+run's `topics.csv` and `topic_share_by_brand.csv` (pandas, no model; the same code as a full run, which
+would give the same result). The topics, their assignments and all scores are unchanged. Long labels
+in the heatmaps now wrap onto two lines instead of being cut off.
 

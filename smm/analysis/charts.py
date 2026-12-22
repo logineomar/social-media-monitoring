@@ -63,6 +63,19 @@ def _shape_arabic(s: str) -> str:
         return s
 
 
+def _wrap_label(s: str, width: int = 38, lines: int = 2) -> str:
+    """A long label on up to `lines` lines instead of cut off ("T14: business class, class business,
+    class experience"); only a label longer than that ends with "…". Each line is shaped on its own,
+    so Arabic words keep their order within the line."""
+    import textwrap
+
+    parts = textwrap.wrap(str(s), width=width) or [""]
+    if len(parts) > lines:
+        parts = parts[:lines]
+        parts[-1] = parts[-1][:width - 1].rstrip(" ,") + "…"
+    return "\n".join(_shape_arabic(p) for p in parts)
+
+
 def _save(fig, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
@@ -117,13 +130,15 @@ def topic_share_heatmap(matrix: pd.DataFrame, title: str, path: Path, row_scale:
     row_scale: colour each row relative to its highest cell (the numbers stay the shares), so one
     large topic does not wash out the others and the leading airline of every topic stands out.
     """
-    fig, ax = plt.subplots(figsize=(7.5, 0.32 * len(matrix.index) + 1.6))
+    labels = [_wrap_label(i) for i in matrix.index]
+    row = 0.42 if any("\n" in lb for lb in labels) else 0.32   # room for two-line labels
+    fig, ax = plt.subplots(figsize=(7.5, row * len(matrix.index) + 1.6))
     colours = matrix.values.astype(float)
     if row_scale and colours.size:
         top = colours.max(axis=1, keepdims=True)
         colours = np.divide(colours, top, out=np.zeros_like(colours), where=top > 0)
     im = ax.imshow(colours, cmap=BLUES, aspect="auto")
-    ax.set_yticks(range(len(matrix.index)), [_shape_arabic(str(i))[:48] for i in matrix.index], fontsize=8)
+    ax.set_yticks(range(len(matrix.index)), labels, fontsize=8)
     ax.set_xticks(range(len(matrix.columns)), list(matrix.columns))
     ax.xaxis.tick_top()
     vmax = float(colours.max()) if colours.size else 0.0

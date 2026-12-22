@@ -270,6 +270,8 @@
       {"words": ["ai"], "any": ["cgi", "irl"], "reason": "\"is this AI / CGI or real\" remarks on the video, not about the airline"},
       {"words": ["cute", "adorable"], "reason": "reactions to a child in a video, not about the airline"},
       {"words": ["crying", "tears"], "reason": "emotional reactions (crying, tears) to a video, not about the airline"},
+      {"words": ["wife", "married"], "reason": "remarks about a wife / a girl in a video (\"lucky girl\", \"cute\", names), not about the airline"},
+      {"words": ["music"], "any": ["zimmer", "concert"], "reason": "music and boarding music (Hans Zimmer); 31% of it from one video, so its lead for Qatar Airways mostly reflects one comment section (caveat: the boarding music itself is a real Qatar Airways theme)"},
       {"any": ["best best", "simply best"], "reason": "\"best best\" / \"simply best\": praise with no subject, not a theme"}
     ],
     "presentation_topics": {"n": 15, "min_size": 100},

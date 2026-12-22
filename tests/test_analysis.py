@@ -558,6 +558,29 @@ def test_config_junk_entries_and_40_percent_video_cutoff():
     assert "one video" in lo[3]                          # 42% >= the new 40% cut-off
 
 
+
+def test_config_junk_entries_for_wife_and_music_topics():
+    from smm.analysis.topics import left_out_topics
+    from smm.config import load_config
+    junk = load_config()["analysis"]["distinctive_exclude"]
+    t = pd.DataFrame({"topic": [20, 21, 30], "label": ["T20", "T21", "T30"], "size": [257, 133, 300],
+                      "ctfidf_words": ["wife, girl, lucky, cute", "music, zimmer, song, hans", "music, playlist, app"],
+                      "keybert_words": ["wife, married, name", "music, song, boarding music, concert", "music app"],
+                      "top_video_%": [22.2, 30.8, 5.0]})
+    lo = left_out_topics(t, junk).set_index("topic")["reason"]
+    assert sorted(lo.index) == [20, 21]                    # a music topic without zimmer / concert stays
+    assert "31%" in lo[21] and "wife" in lo[20]
+
+
+def test_wrap_label_two_lines_instead_of_cut():
+    from smm.analysis.charts import _wrap_label
+    lab = "T14: business class, class business, class experience"
+    w = _wrap_label(lab)
+    assert "\n" in w and w.replace("\n", " ") == lab                    # nothing cut off
+    assert _wrap_label("T1: food") == "T1: food"
+    long = _wrap_label("T9: " + "premium economy, " * 8)
+    assert long.count("\n") == 1 and long.endswith("…")
+
 def test_distinctive_topics_skip_excluded():
     d = distinctive_topics(topic_share(_topic_rows()), min_rows=2, exclude={0})
     assert d[["brand", "topic_label"]].values.tolist() == [["Etihad", "T1"]]   # T0 gone; Emirates has 1 T1 row
@@ -1203,3 +1226,44 @@ def test_arabic_shaping_has_no_allah_ligature():
     assert "\ufdf2" not in s                                          # the glyph DejaVu Sans lacks
     assert any("\ufe70" <= c <= "\ufeff" for c in s)                  # still joined letter forms
     assert _shape_arabic("plain text") == "plain text"
+
+
+def test_topic_tables_only_redoes_outputs_without_a_model(tmp_path):
+    import json
+
+    import analyze
+    from smm.config import load_config
+    out = tmp_path / "analysis"
+    (out / "tables").mkdir(parents=True)
+    (out / "figures").mkdir()
+    topics = pd.DataFrame({
+        "topic": [-1, 0, 1, 2, 3], "label": ["out", "T0: login, app", "T1: wife, married", "T2: food", "T3: seats"],
+        "size": [10, 300, 200, 150, 120], "ar_%": [0.0, 1.0, 2.0, 3.0, 4.0], "top_video_%": [1.0, 2.0, 3.0, 4.0, 45.0],
+        "ctfidf_words": ["", "login, app", "wife, girl", "food, meal", "seat, legroom"],
+        "keybert_words": ["", "login app", "wife, married", "good food", "seats"]})
+    topics.to_csv(out / "tables" / "topics.csv", index=False, encoding="utf-8-sig")
+    rows = []
+    for t, counts in {0: (40, 5, 10), 1: (30, 2, 2), 2: (5, 25, 5), 3: (10, 10, 10), -1: (2, 2, 2)}.items():
+        for b, k in zip(["Emirates", "Etihad", "Qatar Airways"], counts):
+            rows += [{"brand": b, "topic": t, "topic_label": topics.set_index("topic").loc[t, "label"]}] * k
+    from smm.analysis.topics import topic_share
+    topic_share(pd.DataFrame(rows)).to_csv(out / "tables" / "topic_share_by_brand.csv", index=False,
+                                           encoding="utf-8-sig")
+    (out / "metrics.json").write_text(json.dumps({"bertopic": {"topics": 4}, "topic_share": {"x": 1}}), encoding="utf-8")
+    (out / "analysis_report.md").write_text("# R\n\nTopics left out of the distinctive table OLD\n\nold table\n\n"
+                                            "Sanity check, Etihad and more\n", encoding="utf-8")
+    analyze.topic_tables_only(load_config(), out)
+    lo = pd.read_csv(out / "tables" / "topics_left_out.csv")
+    assert sorted(lo["topic"]) == [1, 3]                           # junk entry + 45% from one video
+    d = pd.read_csv(out / "tables" / "distinctive_topics.csv")
+    assert not set(d["topic"]) & {1, 3}
+    p = pd.read_csv(out / "tables" / "presentation_topics.csv")
+    assert set(p["topic"]) <= {0, 2}
+    assert (out / "figures" / "topic_share_heatmap_presentation.png").exists()
+    m = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
+    assert m["bertopic"]["topics"] == 4 and m["topic_share"]["x"] == 1           # the rest untouched
+    assert [r["topic"] for r in m["bertopic"]["left_out_of_distinctive"]] == [1, 3]
+    rep = (out / "analysis_report.md").read_text(encoding="utf-8")
+    assert "OLD" not in rep and "old table" not in rep and rep.startswith("# R")
+    assert rep.count("Topics left out of the distinctive table") == 1 and "Sanity check, Etihad and more" in rep
+

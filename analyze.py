@@ -126,6 +126,91 @@ def audience_part(df: pd.DataFrame, brands: list[str], bm: pd.DataFrame | None, 
     return md, numbers
 
 
+# ---------------------------------------------------------------- topic share outputs
+# Shared by the full run and `--topic-tables-only`, so both give the same tables, chart and report text.
+
+LEFT_OUT_MD_START = "Topics left out of the distinctive table"
+LEFT_OUT_MD_END = "Sanity check, Etihad"
+
+
+def left_out_table(ttable: pd.DataFrame, acfg: dict, tables: Path) -> pd.DataFrame:
+    """Topics kept in topics.csv and the full heatmap but left out of the distinctive table and the
+    slide heatmap (single-video topics and the junk in `distinctive_exclude`)."""
+    from smm.analysis import topics as tp
+
+    left_out = tp.left_out_topics(ttable, acfg.get("distinctive_exclude", []),
+                                  video_min=acfg.get("single_video_min", 40))
+    left_out.to_csv(tables / "topics_left_out.csv", index=False, encoding="utf-8-sig")
+    return left_out
+
+
+def distinctive_and_slide(share: pd.DataFrame, ttable: pd.DataFrame, left_ids: set, acfg: dict, brands: list[str],
+                          tables: Path, figs: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """distinctive_topics.csv, presentation_topics.csv and the slide heatmap."""
+    from smm.analysis import topics as tp
+
+    distinct = tp.distinctive_topics(share, min_rows=acfg.get("distinctive_min_rows", 20), exclude=left_ids)
+    distinct.to_csv(tables / "distinctive_topics.csv", index=False, encoding="utf-8-sig")
+    pcfg = acfg.get("presentation_topics", {})
+    pres = tp.presentation_topics(share, ttable, exclude=left_ids, n=pcfg.get("n", 15),
+                                  min_size=pcfg.get("min_size", 100))
+    pres.to_csv(tables / "presentation_topics.csv", index=False, encoding="utf-8-sig")
+    if not pres.empty:
+        charts.topic_share_heatmap(pres.set_index("topic_label")[[b_ for b_ in brands if b_ in pres.columns]],
+                                   f"{len(pres)} topics where the airlines differ most (% of each airline's mentions)",
+                                   figs / "topic_share_heatmap_presentation.png", row_scale=True)
+    return distinct, pres
+
+
+def topic_share_md(left_out: pd.DataFrame, distinct: pd.DataFrame, pres: pd.DataFrame, acfg: dict) -> list[str]:
+    """Report lines from the left-out table to the slide heatmap (starts with LEFT_OUT_MD_START)."""
+    pcfg = acfg.get("presentation_topics", {})
+    return [
+        f"{LEFT_OUT_MD_START} and the slide heatmap (still in `topics.csv` and the full "
+        "heatmap): single-video topics and clear junk listed in `config.json` (`distinctive_exclude`):\n",
+        md_table(left_out) if not left_out.empty else "(none)\n",
+        "Most distinctive topics per airline (lift = the airline's share / mean share of the other two):\n",
+        md_table(distinct),
+        *([f"Slide version: the {len(pres)} topics where the airlines differ most (size >= "
+           f"{pcfg.get('min_size', 100)}, not left out, under 80% Arabic; ranked by (max - min share) / mean "
+           "share; `tables/presentation_topics.csv`):\n",
+           "![](figures/topic_share_heatmap_presentation.png)\n"] if not pres.empty else []),
+    ]
+
+
+def topic_tables_only(cfg: dict, out: Path) -> None:
+    """Redo the left-out table, the distinctive table, presentation_topics.csv and the slide heatmap
+    from an earlier run's topics.csv and topic_share_by_brand.csv (pandas only, no model), e.g. after
+    adding junk entries to `distinctive_exclude`. metrics.json and analysis_report.md are updated in place."""
+    acfg = cfg.get("analysis", {})
+    tables, figs = out / "tables", out / "figures"
+    ttable = pd.read_csv(tables / "topics.csv", encoding="utf-8-sig")
+    share = pd.read_csv(tables / "topic_share_by_brand.csv", encoding="utf-8-sig")
+    brands = [b["brand"] for b in brand_configs(cfg)]
+    brands += sorted(set(share["brand"]) - set(brands))
+    left_out = left_out_table(ttable, acfg, tables)
+    distinct, pres = distinctive_and_slide(share, ttable, set(left_out["topic"]), acfg, brands, tables, figs)
+
+    mpath = out / "metrics.json"
+    if mpath.exists():
+        m = json.loads(mpath.read_text(encoding="utf-8"))
+        m.setdefault("bertopic", {})["left_out_of_distinctive"] = left_out.to_dict(orient="records")
+        ts = m.setdefault("topic_share", {})
+        ts["distinctive"] = distinct.to_dict(orient="records")
+        ts["presentation_topics"] = pres.to_dict(orient="records")
+        mpath.write_text(json.dumps(m, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    rpath = out / "analysis_report.md"
+    if rpath.exists():
+        text = rpath.read_text(encoding="utf-8")
+        a, b = text.find(LEFT_OUT_MD_START), text.find(LEFT_OUT_MD_END)
+        if a < 0 or b < a:
+            raise SystemExit(f"{rpath}: topic-share block not found; run the full analysis instead")
+        text = text[:a] + "\n".join(topic_share_md(left_out, distinct, pres, acfg)) + "\n" + text[b:]
+        rpath.write_text(text, encoding="utf-8")
+    print(f"Left out {len(left_out)} topics; distinctive table, presentation_topics.csv and the slide heatmap "
+          f"redone in {out}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "config.json"))
@@ -135,6 +220,9 @@ def main() -> None:
                     help="only the audience tables, share of voice and recommendations (no models)")
     ap.add_argument("--metrics", default=str(ROOT / "data" / "processed" / "brand_metrics.csv"))
     ap.add_argument("--skip-ner", action="store_true")
+    ap.add_argument("--topic-tables-only", action="store_true",
+                    help="only redo the left-out / distinctive / slide-heatmap outputs from an earlier run's CSVs "
+                         "(no model; e.g. after editing distinctive_exclude)")
     ap.add_argument("--skip-lda", action="store_true")
     ap.add_argument("--refresh", action="store_true", help="recompute cached embeddings and NER")
     ap.add_argument("--repro-check", action="store_true",
@@ -151,6 +239,9 @@ def main() -> None:
     np.random.seed(seed)
 
     out = Path(args.out)
+    if args.topic_tables_only:
+        topic_tables_only(cfg, out)
+        return
     tables, figs, html, val = (out / d for d in ("tables", "figures", "html", "validation"))
     for d in (tables, figs, html, val):
         d.mkdir(parents=True, exist_ok=True)
@@ -287,9 +378,7 @@ def main() -> None:
     video_min = acfg.get("single_video_min", 40)
     flags = tp.topic_flags(ttable, video_min=video_min)
     flags.to_csv(tables / "topic_flags.csv", index=False, encoding="utf-8-sig")
-    # Kept in topics.csv and the full heatmap; left out of the distinctive table and the slide heatmap.
-    left_out = tp.left_out_topics(ttable, acfg.get("distinctive_exclude", []), video_min=video_min)
-    left_out.to_csv(tables / "topics_left_out.csv", index=False, encoding="utf-8-sig")
+    left_out = left_out_table(ttable, acfg, tables)
     left_ids = set(left_out["topic"])
 
     # Held-out evaluation: the topic words come from the train documents only; coherence is
@@ -354,16 +443,7 @@ def main() -> None:
                                "Share of each airline's mentions per topic (%, "
                                + (f"all {len(real)} topics)" if show is None else f"{show} largest topics)"),
                                figs / "topic_share_heatmap.png")
-    distinct = tp.distinctive_topics(share, min_rows=acfg.get("distinctive_min_rows", 20), exclude=left_ids)
-    distinct.to_csv(tables / "distinctive_topics.csv", index=False, encoding="utf-8-sig")
-    pcfg = acfg.get("presentation_topics", {})
-    pres = tp.presentation_topics(share, ttable, exclude=left_ids, n=pcfg.get("n", 15),
-                                  min_size=pcfg.get("min_size", 100))
-    pres.to_csv(tables / "presentation_topics.csv", index=False, encoding="utf-8-sig")
-    if not pres.empty:
-        charts.topic_share_heatmap(pres.set_index("topic_label")[[b_ for b_ in brands if b_ in pres.columns]],
-                                   f"{len(pres)} topics where the airlines differ most (% of each airline's mentions)",
-                                   figs / "topic_share_heatmap_presentation.png", row_scale=True)
+    distinct, pres = distinctive_and_slide(share, ttable, left_ids, acfg, brands, tables, figs)
     out_share = share[share["topic"] == -1].set_index("brand")["share_%"].to_dict()
     # Sanity check (not forced): is there a topic about Etihad's Manchester City / Premier League ties?
     city_words = {normalize_text(w) for w in acfg.get("sanity_check_topic_words", [])}
@@ -595,15 +675,7 @@ def main() -> None:
         "% of each airline's mentions in each topic (all splits). Outliers per airline: "
         + ", ".join(f"{k} {v}%" for k, v in out_share.items()) + ". Full table: `tables/topic_share_by_brand.csv`.\n",
         "![](figures/topic_share_heatmap.png)\n",
-        "Topics left out of the distinctive table and the slide heatmap (still in `topics.csv` and the full "
-        "heatmap): single-video topics and clear junk listed in `config.json` (`distinctive_exclude`):\n",
-        md_table(left_out) if not left_out.empty else "(none)\n",
-        "Most distinctive topics per airline (lift = the airline's share / mean share of the other two):\n",
-        md_table(distinct),
-        *([f"Slide version: the {len(pres)} topics where the airlines differ most (size >= "
-           f"{pcfg.get('min_size', 100)}, not left out, under 80% Arabic; ranked by (max - min share) / mean "
-           "share; `tables/presentation_topics.csv`):\n",
-           "![](figures/topic_share_heatmap_presentation.png)\n"] if not pres.empty else []),
+        *topic_share_md(left_out, distinct, pres, acfg),
         "Sanity check, Etihad and Manchester City / Premier League: "
         + ("; ".join(f"{c['label']} ({c['rows']} rows, {c['etihad_%_of_topic']}% Etihad)" for c in city)
            if city else "no topic has football words among its top words.") + "\n",
