@@ -1,4 +1,22 @@
-﻿,source,kind,mentions,engagement,share_%
-1,youtube,comment,1727,28128,85.8
-0,news_rss,article,251,0,12.5
-2,youtube,video,34,0,1.7
+﻿brand,source,source_type,mentions,engagement,share_%
+Emirates,youtube,comment,6185,42331,58.3
+Emirates,google_play,review,1959,1896,18.5
+Emirates,youtube,reply,1807,3901,17.0
+Emirates,news_rss,news,318,0,3.0
+Emirates,app_store,review,253,9,2.4
+Emirates,youtube,video,91,636207,0.9
+Emirates,newsapi,news,1,0,0.0
+Etihad,youtube,comment,4011,80496,48.9
+Etihad,google_play,review,1599,1185,19.5
+Etihad,youtube,reply,1468,5191,17.9
+Etihad,app_store,review,717,28,8.7
+Etihad,news_rss,news,295,0,3.6
+Etihad,youtube,video,74,1583735,0.9
+Etihad,newsapi,news,45,0,0.5
+Qatar Airways,youtube,comment,4707,114414,54.3
+Qatar Airways,google_play,review,1525,22146,17.6
+Qatar Airways,youtube,reply,1413,5939,16.3
+Qatar Airways,app_store,review,538,50,6.2
+Qatar Airways,news_rss,news,365,0,4.2
+Qatar Airways,youtube,video,80,3300396,0.9
+Qatar Airways,newsapi,news,38,0,0.4

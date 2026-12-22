@@ -1,58 +1,61 @@
 ﻿type,entity,mentions
-LOC,Dubai,103
-LOC,UAE,22
-LOC,Emirat,20
-LOC,Iran,20
-LOC,دبي,12
-LOC,Europe,12
-LOC,Qatar,12
-LOC,US,10
-LOC,London,9
-LOC,Sydney,9
-LOC,Israel,9
-LOC,Pakistan,8
-LOC,Australia,7
-LOC,New York,7
-LOC,Middle East,7
-ORG,Emirat,23
-ORG,Emirates Airlines,19
-ORG,PIA,13
-ORG,Etihad,7
-ORG,طير,7
-ORG,Lufthansa,5
-ORG,Emirates Air,5
-ORG,Qatar Airways,4
-ORG,Air India,4
-ORG,Starlink,4
-ORG,ANA,4
-ORG,Qantas,4
-ORG,Real Madrid,4
-ORG,BA,4
-ORG,Singapore Airlines,4
-PER,Dan,28
-PER,Sam,19
-PER,Emily,14
-PER,God,11
-PER,عمرو,10
-PER,محمد,9
-PER,Kevin,6
-PER,Tim Clark,5
-PER,Allah,4
-PER,عمرو عابدين,4
-PER,Lucas,3
-PER,Nicolas,2
-PER,Natalie,2
-PER,Rudolph,2
-PER,DAQUI,2
-PRODUCT,Airbus A380,104
-PRODUCT,First Class,80
-PRODUCT,Economy Class,68
-PRODUCT,Premium Economy,53
-PRODUCT,Business Class,42
-PRODUCT,Airbus A350,37
-PRODUCT,Boeing 777,28
-PRODUCT,Airport Lounge,13
-PRODUCT,Skywards,7
-PRODUCT,Wi-Fi,5
-PRODUCT,Shower Spa,5
-PRODUCT,ICE entertainment,2
+LOC,Dubai,456
+LOC,Doha,279
+LOC,Abu Dhabi,212
+LOC,Qatar,170
+LOC,UAE,116
+LOC,London,107
+LOC,India,99
+LOC,Singapore,84
+LOC,Emirates,80
+LOC,US,75
+LOC,قطر,71
+LOC,Australia,70
+LOC,UK,69
+LOC,Europe,63
+LOC,Middle East,57
+ORG,Emirates,289
+ORG,PL,54
+ORG,Man City,47
+ORG,City,42
+ORG,Qatar Airways,40
+ORG,Singapore Airlines,40
+ORG,Air India,35
+ORG,Etihad,35
+ORG,Qantas,25
+ORG,Airline,23
+ORG,Google,22
+ORG,United,21
+ORG,EK,20
+ORG,PIA,20
+ORG,Manchester City,20
+PER,Dan,72
+PER,Josh,62
+PER,Sam,61
+PER,Emily,28
+PER,Dennis,26
+PER,اوسي,22
+PER,Harry,20
+PER,شيرين,18
+PER,أسامة,17
+PER,Adam,15
+PER,Sam Chui,15
+PER,Josh Cahill,14
+PER,Yann,14
+PER,Hans Zimmer,14
+PER,Bro,11
+PRODUCT,Business Class,617
+PRODUCT,Airbus A380,607
+PRODUCT,Economy Class,498
+PRODUCT,First Class,474
+PRODUCT,Airbus A350,237
+PRODUCT,Airport Lounge,205
+PRODUCT,Boeing 777,204
+PRODUCT,Qsuite,162
+PRODUCT,Premium Economy,159
+PRODUCT,Wi-Fi,112
+PRODUCT,Avios,65
+PRODUCT,Shower Spa,63
+PRODUCT,Etihad Guest,49
+PRODUCT,Skywards,33
+PRODUCT,Privilege Club,18

@@ -1,0 +1,19 @@
+{
+  "commit": "7bd759485c5015ba9a70f558c82ba59fef9b622e",
+  "branch": "mt/topic-analysis",
+  "command": "python analyze.py --repro-check",
+  "gpu": "Tesla T4",
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "sentence-transformers": "5.7.0",
+    "transformers": "5.20.2",
+    "bertopic": "0.17.4",
+    "keybert": "0.9.0",
+    "gensim": "4.4.0",
+    "umap-learn": "0.5.12",
+    "hdbscan": "0.8.44",
+    "scikit-learn": "1.6.1",
+    "pandas": "2.3.3",
+    "numpy": "2.1.3"
+  }
+}

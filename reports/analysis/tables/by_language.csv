@@ -1,3 +1,10 @@
-﻿lang,news_rss,youtube,total
-en,155,1593,1748
-ar,96,168,264
+﻿brand,lang,comment,news,reply,review,video,total
+Emirates,en,5104,193,1500,2162,59,9018
+Emirates,ar,1079,126,307,50,31,1593
+Emirates,mixed,2,0,0,0,1,3
+Etihad,en,3474,291,1381,2164,59,7369
+Etihad,ar,535,49,87,150,12,833
+Etihad,mixed,2,0,0,2,3,7
+Qatar Airways,en,3687,278,1139,1897,56,7057
+Qatar Airways,ar,1019,125,272,166,22,1604
+Qatar Airways,mixed,1,0,2,0,2,5

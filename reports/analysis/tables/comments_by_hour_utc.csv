@@ -1,25 +1,73 @@
-﻿hour,comments
-0,45
-1,33
-2,43
-3,41
-4,36
-5,44
-6,56
-7,43
-8,40
-9,43
-10,57
-11,46
-12,64
-13,58
-14,50
-15,43
-16,67
-17,64
-18,36
-19,43
-20,49
-21,54
-22,35
-23,42
+﻿brand,hour,comments
+Emirates,0,178
+Emirates,1,190
+Emirates,2,178
+Emirates,3,182
+Emirates,4,149
+Emirates,5,177
+Emirates,6,194
+Emirates,7,176
+Emirates,8,181
+Emirates,9,212
+Emirates,10,225
+Emirates,11,211
+Emirates,12,230
+Emirates,13,278
+Emirates,14,250
+Emirates,15,261
+Emirates,16,272
+Emirates,17,248
+Emirates,18,239
+Emirates,19,211
+Emirates,20,229
+Emirates,21,222
+Emirates,22,161
+Emirates,23,177
+Qatar Airways,0,126
+Qatar Airways,1,133
+Qatar Airways,2,131
+Qatar Airways,3,118
+Qatar Airways,4,121
+Qatar Airways,5,129
+Qatar Airways,6,112
+Qatar Airways,7,150
+Qatar Airways,8,148
+Qatar Airways,9,153
+Qatar Airways,10,161
+Qatar Airways,11,165
+Qatar Airways,12,199
+Qatar Airways,13,200
+Qatar Airways,14,187
+Qatar Airways,15,221
+Qatar Airways,16,188
+Qatar Airways,17,226
+Qatar Airways,18,235
+Qatar Airways,19,228
+Qatar Airways,20,216
+Qatar Airways,21,189
+Qatar Airways,22,183
+Qatar Airways,23,145
+Etihad,0,105
+Etihad,1,101
+Etihad,2,97
+Etihad,3,119
+Etihad,4,107
+Etihad,5,121
+Etihad,6,110
+Etihad,7,102
+Etihad,8,119
+Etihad,9,107
+Etihad,10,127
+Etihad,11,131
+Etihad,12,148
+Etihad,13,128
+Etihad,14,150
+Etihad,15,161
+Etihad,16,179
+Etihad,17,159
+Etihad,18,131
+Etihad,19,140
+Etihad,20,123
+Etihad,21,124
+Etihad,22,125
+Etihad,23,113
