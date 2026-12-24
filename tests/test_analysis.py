@@ -1338,7 +1338,7 @@ def test_insights_tables_writes_both_csvs(tmp_path):
     import analyze
     src = tmp_path / "mentions_analysis.csv"
     _analysis_rows().to_csv(src, index=False, encoding="utf-8-sig")
-    analyze.insights_tables({"analysis": {"personas": PERSONAS}}, tmp_path / "out", src)
+    analyze.insights_tables({"analysis": {"personas": PERSONAS}}, tmp_path / "out", src, sentiment_csv=None)
     p = pd.read_csv(tmp_path / "out" / "tables" / "insights_personas.csv", encoding="utf-8-sig")
     s = pd.read_csv(tmp_path / "out" / "tables" / "insights_store_timing.csv", encoding="utf-8-sig")
     assert len(p) == 2 * 5 and len(s) == 3
@@ -1420,3 +1420,114 @@ def test_sensible_by_length_bands():
     assert t.loc["1-5", "labelled"] == 1 and t.loc["1-5", "sensible_%"] == 100.0   # blank judgment not counted
     assert t.loc["6-15", "sensible"] == 0 and t.loc["41+", "labelled"] == 1
     assert t.loc["16-40", "sensible_%"] is None or pd.isna(t.loc["16-40", "sensible_%"])
+
+
+# ---------------------------------------------------------------- GUI (reputation/app.py): MT's pages
+
+MT_PAGES = ["Topics", "Audience", "Entities", "Personas & recommendations", "Evaluation"]
+
+
+@pytest.mark.parametrize("page", MT_PAGES)
+def test_gui_mt_page_renders_for_every_airline(page):
+    """Opens each of MT's pages in the real app (precomputed files only) and switches the airline."""
+    pytest.importorskip("streamlit")
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+    app = Path(__file__).resolve().parents[1] / "reputation" / "app.py"
+    at = AppTest.from_file(str(app), default_timeout=120).run()
+    assert not at.exception, at.exception
+    at.sidebar.radio[0].set_value(page).run()
+    assert not at.exception, at.exception
+    assert not at.warning, [w.value for w in at.warning]            # no missing tables
+    radios = [r for r in at.radio if r.label == "Airline"]
+    for brand in (["Emirates", "Qatar Airways", "Etihad"] if radios else [None]):
+        if brand:
+            radios[0].set_value(brand).run()
+            assert not at.exception, (brand, at.exception)
+        assert len(at.get("vega_lite_chart")) + len(at.dataframe) > 0, (page, brand)
+
+
+def test_sentiment_by_topic_shares_and_join_counts():
+    from smm.analysis.insights import sentiment_by_topic
+    a = pd.DataFrame({"brand": ["E", "E", "E", "Q"], "id": ["1", "2", "3", "1"], "topic": [4, 4, 1, 4],
+                      "topic_label": ["T4", "T4", "T1", "T4"]})
+    s = pd.DataFrame({"brand": ["E", "E", "Q", "Q"], "id": ["1", "2", "1", "9"],
+                      "final_sentiment": ["negative", "positive", "negative", "neutral"]})
+    t, join = sentiment_by_topic(a, s)
+    assert join == {"analysis_rows": 4, "matched": 3, "unmatched": 1}           # E/3 has no label
+    e4 = t[(t["brand"] == "E") & (t["topic"] == 4)].iloc[0]
+    assert e4["rows"] == 2 and e4["negative_%"] == 50.0 and e4["positive_%"] == 50.0 and e4["neutral_%"] == 0.0
+    assert set(t["brand"]) == {"E", "Q"} and len(t) == 2                        # same id under Q kept apart
+
+
+def test_insights_tables_writes_sentiment_table(tmp_path):
+    import analyze
+    src, sent = tmp_path / "mentions_analysis.csv", tmp_path / "sent.csv"
+    rows = _analysis_rows().assign(id=[str(i) for i in range(12)])
+    rows.to_csv(src, index=False, encoding="utf-8-sig")
+    rows[["brand", "id"]].assign(final_sentiment="negative").to_csv(sent, index=False, encoding="utf-8-sig")
+    analyze.insights_tables({"analysis": {"personas": PERSONAS}}, tmp_path / "out", src, sentiment_csv=sent)
+    t = pd.read_csv(tmp_path / "out" / "tables" / "sentiment_by_topic.csv", encoding="utf-8-sig")
+    assert t["rows"].sum() == 12 and (t["negative_%"] == 100.0).all()
+
+
+def test_own_airline_codes_are_dropped_like_the_full_name():
+    from smm.analysis.ner import drop_own_brand, own_brand_names
+    cfgs = [{"brand": "Emirates", "brand_stopwords": ["emirates"], "relevance": None},
+            {"brand": "Qatar Airways", "brand_stopwords": ["qatar"], "relevance": None}]
+    names = own_brand_names(cfgs, aud.OFFICIAL_CHANNELS, {"Emirates": ["EK"], "Qatar Airways": ["QR"]})
+    ents = [[("EK", "ORG"), ("QR", "ORG"), ("EKO", "ORG")], [("qr", "ORG"), ("EK", "ORG")]]
+    out = drop_own_brand(ents, ["Emirates", "Qatar Airways"], names)
+    assert out[0] == [("QR", "ORG"), ("EKO", "ORG")]      # own code gone; rival code and a longer word kept
+    assert out[1] == [("EK", "ORG")]
+    assert own_brand_names(cfgs, aud.OFFICIAL_CHANNELS)["Emirates"][0] == {"emirates"}   # no codes by default
+
+
+def test_retype_entities_moves_ice_to_products_and_dedupes():
+    from smm.analysis.ner import retype_entities
+    fixes = {"ICE": {"name": "ICE entertainment", "type": "PRODUCT"}}
+    ents = [[("ICE", "ORG"), ("ICE entertainment", "PRODUCT"), ("Dubai", "LOC")], [("ice", "ORG")], []]
+    assert retype_entities(ents, fixes) == [[("ICE entertainment", "PRODUCT"), ("Dubai", "LOC")],
+                                            [("ICE entertainment", "PRODUCT")], []]
+    assert retype_entities(ents, None) is ents
+
+
+def test_config_has_own_names_and_type_fixes():
+    from smm.config import load_config
+    a = load_config()["analysis"]
+    assert a["own_airline_names"] == {"Emirates": ["EK"], "Qatar Airways": ["QR"], "Etihad": ["EY", "Ethihad", "Ethiad"]}
+    assert a["entity_type_fixes"]["ICE"]["type"] == "PRODUCT" and a["entity_type_fixes"]["Avios"]["type"] == "PRODUCT"
+
+
+def test_entity_tables_only_redoes_tables_from_predictions(tmp_path):
+    import json
+
+    import analyze
+    from smm.config import load_config
+    out = tmp_path / "analysis"
+    (out / "tables").mkdir(parents=True)
+    (out / "figures").mkdir()
+    pred = pd.DataFrame({
+        "brand": ["Emirates"] * 3 + ["Qatar Airways"] * 2,
+        "id": ["1", "2", "3", "4", "5"],
+        "entities": ["EK | ORG ; ICE | ORG ; Dubai | LOC", "Emirates | ORG ; QR | ORG", "ICE | ORG",
+                     "QR | ORG ; EK | ORG ; Doha | LOC", ""]})
+    pred.to_csv(out / "ner_predictions.csv", index=False, encoding="utf-8-sig")
+    (out / "metrics.json").write_text(json.dumps({"bertopic": {"topics": 4}, "ner": {"old": 1}}), encoding="utf-8")
+    (out / "analysis_report.md").write_text("# R\n\n## 6. Named entities\n\nold\n\n## 7. Evaluation\n\nkept\n",
+                                            encoding="utf-8")
+    analyze.entity_tables_only(load_config(), out)
+    t = pd.read_csv(out / "tables" / "top_entities_by_brand.csv", encoding="utf-8-sig")
+    em = t[t["brand"] == "Emirates"]
+    assert "EK" not in set(em["entity"]) and "ICE" not in set(em["entity"])
+    assert em.set_index("entity").loc["ICE entertainment", "type"] == "PRODUCT"
+    assert em.set_index("entity").loc["ICE entertainment", "mentions"] == 2
+    assert "QR" in set(em["entity"])                                   # rival code kept
+    qr = t[t["brand"] == "Qatar Airways"]
+    assert "QR" not in set(qr["entity"]) and "EK" in set(qr["entity"])
+    m = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
+    assert m["bertopic"] == {"topics": 4} and "old" not in m["ner"]
+    rep = (out / "analysis_report.md").read_text(encoding="utf-8")
+    assert "old" not in rep and rep.endswith("## 7. Evaluation\n\nkept\n")
+    assert (out / "figures" / "top_entities_emirates.png").exists()

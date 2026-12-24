@@ -146,16 +146,21 @@ def entity_key(word: str) -> str:
     return k[4:] if k.startswith("the ") else k
 
 
-def own_brand_names(brand_cfgs: list[dict], official_channels: dict[str, str]) -> dict[str, tuple[set, tuple]]:
+def own_brand_names(brand_cfgs: list[dict], official_channels: dict[str, str],
+                    extra_names: dict[str, list[str]] | None = None) -> dict[str, tuple[set, tuple]]:
     """Per brand: (exact names, name prefixes) that refer to the airline itself.
 
-    Exact names: its brand stopwords ("qatar", "الاتحاد") and relevance phrases ("طيران الإمارات").
+    Exact names: its brand stopwords ("qatar", "الاتحاد"), relevance phrases ("طيران الإمارات") and
+    `extra_names` (config analysis.own_airline_names: codes "EK", "QR", "EY" and misspellings
+    such as "Ethihad").
     Prefixes: the brand and its official channel name, so "Emirates Airlines" and "Etihad Airways"
     are caught too. Keys are normalized like entity_key().
     """
     out = {}
+    extra_names = extra_names or {}
     for b in brand_cfgs:
-        names = {*(b.get("brand_stopwords") or []), *((b.get("relevance") or {}).get("must_contain_any") or [])}
+        names = {*(b.get("brand_stopwords") or []), *((b.get("relevance") or {}).get("must_contain_any") or []),
+                 *extra_names.get(b["brand"], [])}
         prefixes = (b["brand"], official_channels.get(b["brand"], b["brand"]))
         out[b["brand"]] = ({entity_key(n) for n in names}, tuple(entity_key(p) for p in prefixes))
     return out
@@ -171,6 +176,25 @@ def drop_own_brand(ents: list[list[tuple[str, str]]], row_brands: list[str],
         exact, prefixes = names.get(brand, (set(), ()))
         out.append([(w, t) for w, t in doc
                     if t == "PRODUCT" or not is_excluded(entity_key(w), exact, prefixes)])
+    return out
+
+
+def retype_entities(ents: list[list[tuple[str, str]]], fixes: dict[str, dict] | None) -> list[list[tuple[str, str]]]:
+    """Correct entities the model types wrongly, from config analysis.entity_type_fixes, e.g.
+    {"ICE": {"name": "ICE entertainment", "type": "PRODUCT"}}: Emirates' entertainment system is
+    tagged as an organisation. Matched on entity_key (case, Arabic spelling, leading "the")."""
+    if not fixes:
+        return ents
+    fx = {entity_key(k): (v.get("name", k), v["type"]) for k, v in fixes.items()}
+    out = []
+    for doc in ents:
+        new, seen = [], set()
+        for w, t in doc:
+            w, t = fx.get(entity_key(w), (w, t))
+            if (entity_key(w), t) not in seen:          # "ICE" + product "ICE entertainment": count once
+                seen.add((entity_key(w), t))
+                new.append((w, t))
+        out.append(new)
     return out
 
 

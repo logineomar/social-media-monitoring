@@ -211,8 +211,94 @@ def topic_tables_only(cfg: dict, out: Path) -> None:
           f"redone in {out}")
 
 
-def insights_tables(cfg: dict, out: Path, analysis_csv: Path) -> None:
-    """Personas and app-store timing for audience_insights.md, from mentions_analysis.csv (pandas only)."""
+# Shared by the full run and `--entity-tables-only`, so both give the same tables, charts and report text.
+ENTITIES_MD_START, ENTITIES_MD_END = "## 6. Named entities", "## 7. Evaluation"
+
+
+def entity_outputs(cfg: dict, ents: list, row_brands: list[str], brands: list[str], tables: Path, figs: Path):
+    """Entity counts from the NER output (model entities + products, one list per mention): each
+    mention's own airline name (incl. its code and misspellings, e.g. EK, Ethihad) and religious phrases are
+    left out, and known mistypes are corrected (ICE, Avios -> product). Writes top_entities.csv,
+    top_entities_by_brand.csv and the entity charts; returns (all, per brand, metrics)."""
+    from smm.analysis import ner
+    acfg = cfg.get("analysis", {})
+    ents = ner.retype_entities(ents, acfg.get("entity_type_fixes"))
+    own = ner.own_brand_names(brand_configs(cfg), aud.OFFICIAL_CHANNELS, acfg.get("own_airline_names"))
+    # Each row's own airline is in nearly every mention, so it is left out of the counts (rival
+    # airlines stay: they are competitor mentions), as are religious phrases ("God bless",
+    # prayers) that the model tags as people.
+    counted = ner.drop_own_brand(ents, row_brands, own)
+    ignore = set(acfg.get("ner_ignore", []))
+    ents_table = ner.top_entities(counted, top=15, exclude=ignore)
+    ents_table.to_csv(tables / "top_entities.csv", index=False, encoding="utf-8-sig")
+    charts.entity_panels(ents_table, figs / "top_entities.png",
+                         title="Most mentioned entities, all airlines (mentions containing each)")
+    ents_brand = ner.top_entities_by_brand(counted, row_brands, top=10, exclude=ignore)
+    ents_brand.to_csv(tables / "top_entities_by_brand.csv", index=False, encoding="utf-8-sig")
+    for b_ in brands:
+        eb = ents_brand[ents_brand["brand"] == b_]
+        if not eb.empty:
+            charts.entity_panels(eb, figs / f"top_entities_{slug(b_)}.png",
+                                 title=f"{b_}: most mentioned entities (own airline name left out)")
+    has_ent = pd.Series([bool(e) for e in counted])
+    rb = pd.Series(row_brands)
+    nm = {"mentions_with_entity_%": round(100 * float(np.mean([bool(e) for e in ents])), 1),
+          "mentions_with_entity_%_by_brand_own_name_left_out": (100 * has_ent.groupby(rb).mean()).round(1).to_dict(),
+          "entities_by_type": pd.Series([t for e in ents for _, t in e]).value_counts().to_dict(),
+          "products_by_brand": {b_: int(sum(any(t == "PRODUCT" for _, t in e)
+                                            for e, r in zip(counted, row_brands) if r == b_)) for b_ in brands}}
+    return ents_table, ents_brand, nm
+
+
+def entities_md(nm: dict, ents_table: pd.DataFrame, ents_brand: pd.DataFrame, brands: list[str]) -> list[str]:
+    lines = [ENTITIES_MD_START + "\n",
+             f"{nm['mentions_with_entity_%']}% of mentions contain at least one entity. In the counts below "
+             "each mention's own airline name (and its code and misspellings, e.g. EK, Ethihad) is left out (rival airlines stay: they are "
+             "competitor mentions); products are kept. Mentions with an entity after that, per airline: "
+             + ", ".join(f"{k} {v}%" for k, v in nm["mentions_with_entity_%_by_brand_own_name_left_out"].items())
+             + ".\n",
+             "### Per airline\n"]
+    for b_ in brands:
+        eb = ents_brand[ents_brand["brand"] == b_]
+        if not eb.empty:
+            lines += [f"**{b_}**\n", md_table(eb.drop(columns=["brand"]), 40),
+                      f"![](figures/top_entities_{slug(b_)}.png)\n"]
+    return lines + ["### All airlines together\n", md_table(ents_table, 60), "![](figures/top_entities.png)\n"]
+
+
+def entity_tables_only(cfg: dict, out: Path) -> None:
+    """Redo the entity tables, charts, metrics.json["ner"] and the report's entity section from an
+    earlier run's ner_predictions.csv (column `entities`: model entities + products), without
+    running NER again."""
+    from smm.analysis import ner
+    tables, figs = out / "tables", out / "figures"
+    pred = pd.read_csv(out / "ner_predictions.csv", encoding="utf-8-sig", keep_default_na=False, dtype=str)
+    ents = [ner.parse_entities(e) for e in pred["entities"]]
+    brands = [b["brand"] for b in brand_configs(cfg)]
+    brands += sorted(set(pred["brand"]) - set(brands))
+    ents_table, ents_brand, nm = entity_outputs(cfg, ents, pred["brand"].tolist(), brands, tables, figs)
+    mpath = out / "metrics.json"
+    if mpath.exists():
+        m = json.loads(mpath.read_text(encoding="utf-8"))
+        m["ner"] = nm
+        mpath.write_text(json.dumps(m, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    rpath = out / "analysis_report.md"
+    if rpath.exists():
+        text = rpath.read_text(encoding="utf-8")
+        a, b = text.find(ENTITIES_MD_START), text.find(ENTITIES_MD_END)
+        if a < 0 or b < a:
+            raise SystemExit(f"{rpath}: entity section not found; run the full analysis instead")
+        text = text[:a] + "\n".join(entities_md(nm, ents_table, ents_brand, brands)) + "\n" + text[b:]
+        rpath.write_text(text, encoding="utf-8")
+    print(f"Entity tables, charts and report section redone from {len(pred)} rows of ner_predictions.csv in {out}")
+
+
+SENTIMENT_CSV = ROOT / "reputation" / "results" / "mentions_final_sentiment.csv"  # Part 3 (MI), frozen data
+
+
+def insights_tables(cfg: dict, out: Path, analysis_csv: Path, sentiment_csv: Path | None = SENTIMENT_CSV) -> None:
+    """Personas and app-store timing for audience_insights.md, from mentions_analysis.csv (pandas only),
+    and sentiment per topic when Part 3's labels exist."""
     from smm.analysis import insights
     tables = out / "tables"
     tables.mkdir(parents=True, exist_ok=True)
@@ -223,6 +309,13 @@ def insights_tables(cfg: dict, out: Path, analysis_csv: Path) -> None:
     timing.to_csv(tables / "insights_store_timing.csv", index=False, encoding="utf-8-sig")
     print(f"  wrote insights_personas.csv ({len(personas)} rows) and insights_store_timing.csv "
           f"({len(timing)} rows) in {tables}")
+    # Sentiment per topic, when Part 3's labels for the same (frozen) mentions are in the repo.
+    if sentiment_csv is not None and Path(sentiment_csv).exists():
+        sent = pd.read_csv(sentiment_csv, encoding="utf-8-sig", dtype={"id": str}, low_memory=False)
+        table, join = insights.sentiment_by_topic(df.astype({"id": str}), sent)
+        table.to_csv(tables / "sentiment_by_topic.csv", index=False, encoding="utf-8-sig")
+        print(f"  wrote sentiment_by_topic.csv ({len(table)} rows): {join['matched']} of {join['analysis_rows']} "
+              f"mentions matched Part 3's labels on (brand, id)")
 
 
 def main() -> None:
@@ -237,6 +330,8 @@ def main() -> None:
     ap.add_argument("--topic-tables-only", action="store_true",
                     help="only redo the left-out / distinctive / slide-heatmap outputs from an earlier run's CSVs "
                          "(no model; e.g. after editing distinctive_exclude)")
+    ap.add_argument("--entity-tables-only", action="store_true",
+                    help="only redo the entity tables, charts and report section from ner_predictions.csv (no NER run)")
     ap.add_argument("--insights-tables", action="store_true",
                     help="only write the persona and app-store timing tables for audience_insights.md "
                          "from data/processed/mentions_analysis.csv (no model)")
@@ -258,6 +353,9 @@ def main() -> None:
     out = Path(args.out)
     if args.topic_tables_only:
         topic_tables_only(cfg, out)
+        return
+    if args.entity_tables_only:
+        entity_tables_only(cfg, out)
         return
     analysis_csv = ROOT / "data" / "processed" / "mentions_analysis.csv"
     if args.insights_tables:
@@ -584,29 +682,7 @@ def main() -> None:
         # Each row's own airline is in nearly every mention, so it is left out of the counts (rival
         # airlines stay: they are competitor mentions), as are religious phrases ("God bless",
         # prayers) that the model tags as people.
-        own = ner.own_brand_names(brand_configs(cfg), aud.OFFICIAL_CHANNELS)
-        counted = ner.drop_own_brand(ents, df["brand"].tolist(), own)
-        ignore = set(acfg.get("ner_ignore", []))
-        ents_table = ner.top_entities(counted, top=15, exclude=ignore)
-        ents_table.to_csv(tables / "top_entities.csv", index=False, encoding="utf-8-sig")
-        charts.entity_panels(ents_table, figs / "top_entities.png",
-                             title="Most mentioned entities, all airlines (mentions containing each)")
-        # Per airline: each airline's own name is already removed from its rows (`counted`).
-        ents_brand = ner.top_entities_by_brand(counted, df["brand"].tolist(), top=10, exclude=ignore)
-        ents_brand.to_csv(tables / "top_entities_by_brand.csv", index=False, encoding="utf-8-sig")
-        for b_ in brands:
-            eb = ents_brand[ents_brand["brand"] == b_]
-            if not eb.empty:
-                charts.entity_panels(eb, figs / f"top_entities_{slug(b_)}.png",
-                                     title=f"{b_}: most mentioned entities (own airline name left out)")
-        has_ent = pd.Series([bool(e) for e in counted], index=df.index)
-        metrics["ner"] = {"mentions_with_entity_%": round(100 * float(np.mean([bool(e) for e in ents])), 1),
-                          "mentions_with_entity_%_by_brand_own_name_left_out":
-                              (100 * has_ent.groupby(df["brand"]).mean()).round(1).to_dict(),
-                          "entities_by_type": pd.Series([t for e in ents for _, t in e]).value_counts().to_dict(),
-                          "products_by_brand": {b_: int(sum(any(t == "PRODUCT" for _, t in e)
-                                                            for e, rb in zip(counted, df["brand"]) if rb == b_))
-                                                for b_ in brands}}
+        ents_table, ents_brand, metrics["ner"] = entity_outputs(cfg, ents, df["brand"].tolist(), brands, tables, figs)
         log("NER done", t0)
 
     # ------------------------------------------------------------------ validation sheets
@@ -732,20 +808,7 @@ def main() -> None:
                "Per airline:\n", md_table(kw_brand.groupby("group").head(10)),
                "By language:\n", md_table(kw_lang.groupby("group").head(8))]
     if ents_table is not None:
-        nm = metrics["ner"]
-        report += ["## 6. Named entities\n",
-                   f"{nm['mentions_with_entity_%']}% of mentions contain at least one entity. In the counts below "
-                   "each mention's own airline name is left out (rival airlines stay: they are competitor "
-                   "mentions); products are kept. Mentions with an entity after that, per airline: "
-                   + ", ".join(f"{k} {v}%" for k, v in nm["mentions_with_entity_%_by_brand_own_name_left_out"].items())
-                   + ".\n",
-                   "### Per airline\n"]
-        for b_ in brands:
-            eb = ents_brand[ents_brand["brand"] == b_]
-            if not eb.empty:
-                report += [f"**{b_}**\n", md_table(eb.drop(columns=["brand"]), 40),
-                           f"![](figures/top_entities_{slug(b_)}.png)\n"]
-        report += ["### All airlines together\n", md_table(ents_table, 60), "![](figures/top_entities.png)\n"]
+        report += entities_md(metrics["ner"], ents_table, ents_brand, brands)
     report += ["## 7. Evaluation\n",
                "Coherence and diversity are above. The manual checks (`validation/topic_validation_sheet.csv` and "
                "`validation/ner_validation_sheet.csv`, 20 test mentions per airline each) are scored by "

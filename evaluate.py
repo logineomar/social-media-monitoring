@@ -129,6 +129,39 @@ def update_report(report: Path, lines: list[str]) -> bool:
     return True
 
 
+def save_topic_tables(sheet: pd.DataFrame, tables: Path) -> dict:
+    """The topic check as tables (for the GUI and slides): eval_topic_by_airline.csv,
+    eval_topic_by_topic.csv, eval_topic_by_length.csv. Returns the summary numbers."""
+    summary, per_brand, per_topic = score_topic_sheet(sheet)
+    if not summary["labelled"]:
+        return {"topic_check": summary}
+    tables.mkdir(parents=True, exist_ok=True)
+    per_brand.to_csv(tables / "eval_topic_by_airline.csv", index=False, encoding="utf-8-sig")
+    per_topic.to_csv(tables / "eval_topic_by_topic.csv", index=False, encoding="utf-8-sig")
+    sensible_by_length(sheet).to_csv(tables / "eval_topic_by_length.csv", index=False, encoding="utf-8-sig")
+    better = better_topic_counts(sheet)
+    if not better.empty:
+        summary["most_suggested_better_topic"] = {k: (int(v) if k == "times" else v)
+                                                  for k, v in better.iloc[0].to_dict().items()}
+    return {"topic_check": summary}
+
+
+def save_ner_tables(s: pd.DataFrame, p: pd.DataFrame, products: dict | None, tables: Path) -> dict:
+    """NER scores as tables: eval_ner_by_type.csv and eval_ner_by_airline.csv (micro over types)."""
+    n = int((s["gold_entities"].str.strip() != "").sum())
+    if not n:
+        return {"ner": {"labelled": 0}}
+    tables.mkdir(parents=True, exist_ok=True)
+    by_type = score_ner_sheet(s, p, products)
+    by_type.to_csv(tables / "eval_ner_by_type.csv", index=False, encoding="utf-8-sig")
+    rows = [{"brand": b, **score_ner_sheet(g, p, products).iloc[-1].drop("type").to_dict()}
+            for b, g in s.groupby("brand", sort=False)]
+    pd.DataFrame(rows).to_csv(tables / "eval_ner_by_airline.csv", index=False, encoding="utf-8-sig")
+    overall = by_type.iloc[-1]
+    return {"ner": {"labelled": n, "precision": float(overall["precision"]), "recall": float(overall["recall"]),
+                    "f1": float(overall["f1"]), "ai_agreement": ai_agreement(s, products)}}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default=str(ROOT / "reports" / "analysis"))
@@ -136,6 +169,7 @@ def main() -> None:
     args = ap.parse_args()
     d = Path(args.dir)
     lines = ["# Evaluation of the topic model and NER\n"]
+    summary: dict = {}
 
     metrics_path = d / "metrics.json"
     if metrics_path.exists():
@@ -148,7 +182,9 @@ def main() -> None:
     sheet = d / "validation" / "topic_validation_sheet.csv"
     if sheet.exists():
         raw = m.get("bertopic", {}).get("raw_outliers_%_by_split", {}).get("test") if metrics_path.exists() else None
-        lines += topic_section(pd.read_csv(sheet, dtype=str, keep_default_na=False, encoding="utf-8-sig"), raw)
+        topics = pd.read_csv(sheet, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        lines += topic_section(topics, raw)
+        summary.update(save_topic_tables(topics, d / "tables"))
 
     sheet, preds = d / "validation" / "ner_validation_sheet.csv", d / "ner_predictions.csv"
     if sheet.exists() and preds.exists():
@@ -156,9 +192,12 @@ def main() -> None:
         p = pd.read_csv(preds, dtype=str, encoding="utf-8-sig").fillna("")
         products = load_config(args.config).get("analysis", {}).get("products")
         lines += ner_section(s, p, products)
+        summary.update(save_ner_tables(s, p, products, d / "tables"))
 
     text = "\n".join(lines)
     (d / "evaluation.md").write_text(text, encoding="utf-8")
+    (d / "tables").mkdir(parents=True, exist_ok=True)
+    (d / "tables" / "eval_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(text)
     if update_report(d / "analysis_report.md", lines):
         print(f"\nUpdated the evaluation section of {d / 'analysis_report.md'}")

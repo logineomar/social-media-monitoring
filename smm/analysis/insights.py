@@ -101,3 +101,23 @@ def store_timing(df: pd.DataFrame, offsets: dict | None = None, sources=STORE_SO
             "countries": _top(country, 5),
         })
     return pd.DataFrame(rows).sort_values(["brand", "source"]).reset_index(drop=True)
+
+
+SENTIMENTS = ("negative", "neutral", "positive")
+
+
+def sentiment_by_topic(analysis: pd.DataFrame, sentiment: pd.DataFrame,
+                       label_col: str = "final_sentiment") -> tuple[pd.DataFrame, dict]:
+    """% negative / neutral / positive per airline and topic, from Part 3's sentiment labels joined
+    on (brand, id). Returns (table, join counts). Rows without a label are left out of the shares
+    and counted in `unmatched`."""
+    s = sentiment[["brand", "id", label_col]].drop_duplicates(["brand", "id"])
+    j = analysis.merge(s, on=["brand", "id"], how="left")
+    matched = j[j[label_col].isin(SENTIMENTS)]
+    counts = matched.groupby(["brand", "topic", "topic_label", label_col]).size().unstack(label_col, fill_value=0)
+    counts = counts.reindex(columns=list(SENTIMENTS), fill_value=0)
+    rows = counts.sum(axis=1)
+    out = pd.concat([rows.rename("rows"), counts.div(rows, axis=0).mul(100).round(1).add_suffix("_%")], axis=1)
+    out = out.reset_index().sort_values(["brand", "topic"]).reset_index(drop=True)
+    return out, {"analysis_rows": int(len(analysis)), "matched": int(len(matched)),
+                 "unmatched": int(len(analysis) - len(matched))}

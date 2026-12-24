@@ -242,6 +242,8 @@
     "validation_split": "test",
     "ner_validation_per_brand": 20,
     "ner_ignore": ["god", "allah", "lord", "jesus", "الله", "محمد", "ربنا"],
+    "own_airline_names": {"Emirates": ["EK"], "Qatar Airways": ["QR"], "Etihad": ["EY", "Ethihad", "Ethiad"]},
+    "entity_type_fixes": {"ICE": {"name": "ICE entertainment", "type": "PRODUCT"}, "Avios": {"name": "Avios", "type": "PRODUCT"}},
     "extra_topic_stopwords": ["video", "videos", "like", "one", "much", "really", "would", "even", "see", "watch", "watching", "please", "thanks", "thank"],
     "airline_proxies": {
       "airline": [

@@ -5,6 +5,8 @@ Part 2 of the project (owner: MT). Input: the cleaned dataset from part 1
 
 **Data freeze:** all results use the data frozen at **27,489 rows, collected up to 13 Dec 2026**
 (git tag `data-freeze-2026-12-13`, commit `2795218`); main's later daily data is not used.
+This branch now carries main's newer data (`data/processed/`, 32,398 mentions after the merge);
+to reproduce the analysis, check out the tag: `git checkout data-freeze-2026-12-13`.
 
 ## 1. Models and why they were chosen
 
@@ -71,7 +73,16 @@ product, not Emirates' ICE. Avios is also British Airways' currency; it is count
 8. **NER** (on the GPU when there is one) with word-level grouping (an entity never covers
    part of a word), plus products. Each mention's own airline name (but not its products,
    e.g. "Etihad Guest") and religious phrases the model tags as people ("God", "الله") are
-   left out of the counts. Top entities per airline (`tables/top_entities_by_brand.csv`,
+   left out of the counts. The airline codes and common misspellings count as the own name
+   (`analysis.own_airline_names`: EK for Emirates, QR for Qatar Airways, EY, "Ethihad" and
+   "Ethiad" for Etihad), so "EK" is dropped from Emirates' organisations but kept as a
+   competitor in the other two. Known mistypes are corrected first (`analysis.entity_type_fixes`):
+   "ICE", Emirates' entertainment system, and "Avios", the Qatar Airways/British Airways points
+   currency, are sometimes tagged ORG by the model and are counted as products ("ICE
+   entertainment", "Avios"). These fixes touch only the counts;
+   `ner_predictions.csv` stays as the model gave it, and `python analyze.py --entity-tables-only`
+   redoes the entity tables, charts, `metrics.json["ner"]` and report section 6 from it without
+   running NER again. Top entities per airline (`tables/top_entities_by_brand.csv`,
    `figures/top_entities_<airline>.png`) and for all airlines together.
 9. **Recommendations** generated from the statistics.
 10. **Validation sheets** for the manual checks (section 3).
@@ -439,7 +450,32 @@ against their labels and top words, which are themselves a summary.
 
 ### NER (`validation/ner_validation_sheet.csv`)
 
-**NER has not been manually scored yet.** The gold labels will be made in two steps:
+**Results (60 test mentions, 20 per airline; exact match on entity and type).**
+
+| | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| **All (micro)** | **0.731** | **0.662** | **0.695** | 49 | 18 | 25 |
+| PER | 0.429 | 1.0 | 0.6 | 3 | 4 | 0 |
+| ORG | 0.7 | 0.583 | 0.636 | 14 | 6 | 10 |
+| LOC | 0.769 | 0.741 | 0.755 | 20 | 6 | 7 |
+| PRODUCT | 0.857 | 0.6 | 0.706 | 12 | 2 | 8 |
+| Emirates | 0.654 | 0.68 | 0.667 | 17 | 9 | 8 |
+| Etihad | 0.727 | 0.667 | 0.696 | 16 | 6 | 8 |
+| Qatar Airways | 0.842 | 0.64 | 0.727 | 16 | 3 | 9 |
+
+The human changed the AI suggestion in **6 of 60 rows** (54 kept as suggested). Main errors
+(confusion matrix in `evaluation.md`):
+- **Airline names tagged as places.** "Qatar" and "Emirates" were tagged as places when the
+  airline was meant (4 ORG → LOC).
+- **Lower-case names and airport codes missed**: cuba, dxb, auh, doh, mexico city.
+- **Products outside the product list missed**: iPhone, iPad, Face ID, 747-400, 757, "tourist
+  class". Products on the list are found with precision 0.86.
+- **Invented people.** Arabic words were taken for names ("مين جاي", "مشان"), and so were "God"
+  and a typo ("Trynig"): 4 false PER, so PER precision is only 0.43 on 7 predictions.
+- **Small sample.** Per-airline differences rest on about 25 entities each, so they are
+  indicative only.
+
+The gold labels were made in two steps:
 
 1. **AI suggestions.** The column `ai_suggested_entities` holds entities suggested by an AI
    assistant from each mention's text alone, without looking at the model's predictions
@@ -468,3 +504,43 @@ count of rows where the human changed the suggestion shows how much was correcte
 **Protecting the sheets.** Since this change, `analyze.py` never redraws a validation sheet that
 has anything in a judgment column (`gold_entities`, `notes` or `ai_suggested_entities` for NER).
 Extra columns no longer make a sheet count as an "old format".
+
+## 14. GUI pages, sentiment per topic and the merge with main (Dec 2026)
+
+**Merge.** `origin/main` (Part 3's sentiment work and GUI, plus daily data up to 23 Dec) was
+merged into `mt/topic-analysis`, keeping main's newer data in `data/processed/` (32,398
+mentions), so the branch merges cleanly into main. All Part 2 results still come from the
+frozen 27,489 mentions at the tag `data-freeze-2026-12-13` (the last written 13 Dec); check out
+the tag to reproduce them. The GUI does not read `data/processed/`: it reads
+`reputation/results*/` and the precomputed outputs, which are all from the frozen data.
+
+**GUI pages** (`reputation/app.py`, Part 3's Streamlit app; run `streamlit run app.py` from
+`reputation/`). Five pages were added after Part 3's three. They read only `reports/analysis/`
+(tables, `audience_insights.md`, `tables/eval_*.csv`); no model or embeddings are loaded.
+
+| Page | Shows | Files |
+|---|---|---|
+| Topics | topic share per airline, distinctive topics, the slide heatmap (15 topics × 3 airlines), sentiment per topic, the topic table | `topic_share_by_brand.csv`, `distinctive_topics.csv`, `presentation_topics.csv`, `sentiment_by_topic.csv`, `topics.csv`, `topics_left_out.csv` |
+| Audience | headline numbers, comments by hour (home time) and weekday, peak hours per platform, top YouTube channels (official marked), engagement by content type | `brand_overview.csv`, `comments_by_hour_utc.csv`, `comments_by_weekday.csv`, `insights_store_timing.csv`, `by_channel.csv`, `engagement_by_content_type.csv` |
+| Entities | top people, places, products and organisations | `top_entities_by_brand.csv` |
+| Personas & recommendations | persona shares, platform and topic mix, the airline's recommendations and the per-platform table | `insights_personas.csv`, `audience_insights.md` |
+| Evaluation | BERTopic vs LDA coherence (table and chart), the variant grid, the topic check (per airline, by length, per topic), NER scores (per type, per airline) | `model_comparison.csv`, `bertopic_variant_sweep_96462db.csv`, `bertopic_variant_fixed.csv`, `eval_*.csv`, `eval_summary.json` |
+
+Each page has an airline filter where it applies. `evaluate.py` now also writes the
+`tables/eval_*.csv` files and `tables/eval_summary.json` that the Evaluation page reads.
+
+How the pages are tested:
+- `tests/test_analysis.py` opens each page with Streamlit's `AppTest` and switches between the
+  three airlines; it fails on any exception, missing table or empty page.
+- Part 3's own app tests (`reputation/test_app.py`) still pass.
+
+**Sentiment per topic** (`tables/sentiment_by_topic.csv`, written by `--insights-tables`).
+- **Source.** Part 3's labels (`reputation/results/mentions_final_sentiment.csv`, column
+  `final_sentiment`, the same 27,489 frozen mentions) joined to `mentions_analysis.csv` on
+  `(brand, id)`. **All 22,732 topic mentions matched.**
+- **Contents.** % negative / neutral / positive per airline and topic, with row counts.
+- **Main result.** It confirms the topic reading from section 12: the login topic (T4) is 94–98%
+  negative for all three airlines (Etihad 97.7% of 930 mentions), and T2 app/booking is 80–92%
+  negative.
+- **Caveat.** These are model labels (Part 3 reports 72.5% accuracy on its 200 test texts), so
+  treat the shares as a guide.
