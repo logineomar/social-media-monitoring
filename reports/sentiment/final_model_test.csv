@@ -1,0 +1,8 @@
+,zero-shot,version 2,FINAL,version 1 (from its notebook)
+emirates_accuracy,0.655,0.67,0.725,0.7
+emirates_macro_f1,0.625,0.636,0.692,0.65
+emirates_complaints_found,0.556,0.444,0.5,0.389
+emirates_negative_precision,0.541,0.64,0.692,0.636
+emirates_acc_arabic,0.56,0.59,0.71,0.62
+public_accuracy,0.682,0.772,0.746,0.778
+public_macro_f1,0.675,0.763,0.74,0.772

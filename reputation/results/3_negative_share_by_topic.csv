@@ -1,0 +1,91 @@
+﻿brand,topic,topic_label,negatives,texts,negative_share,name
+Emirates,0,"T0: best airline, airline world, airlines",261,2087,0.125,Airline in general
+Emirates,1,"T1: easy use, use convenient, using",11,876,0.013,App is easy to use
+Emirates,2,"T2: airline app, airlines, flights",240,294,0.816,App in general
+Emirates,3,"T3: love, beautiful, اجمل",14,780,0.018,Love / beautiful
+Emirates,4,"T4: log app, login, apps",169,179,0.944,App login and crashes
+Emirates,5,"T5: man city, premier league, city's",26,34,0.765,Man City sponsorship
+Emirates,6,"T6: cry, sorry, كمستكا",181,626,0.289,Emotional reactions
+Emirates,7,"T7: ماشاء الله, ماشاءالله, اللهم",80,426,0.188,Religious phrases
+Emirates,8,"T8: enjoyed, channel, airlines",33,262,0.126,Enjoyed the video
+Emirates,9,"T9: premium economy, economy premium, economy class",102,259,0.394,Premium economy
+Emirates,10,"T10: flights, airlines, cancellations",81,212,0.382,Flights and cancellations
+Emirates,11,"T11: food, meals",28,118,0.237,Food
+Emirates,12,"T12: seat, المقعد",87,293,0.297,Seats
+Emirates,13,"T13: customer service, service customer, services",12,156,0.077,Customer service
+Emirates,14,"T14: business class, class business, class experience",34,174,0.195,Business class
+Emirates,15,"T15: sam chui, josh cahill, bloke",28,86,0.326,Video reviewers
+Emirates,16,"T16: تشرب كحول, الكحول, alcohol",18,61,0.295,Alcohol
+Emirates,17,"T17: ai, اسامه, logo",71,251,0.283,AI and logo
+Emirates,18,"T18: headphones, earplugs, bluetooth",19,48,0.396,Headphones
+Emirates,19,"T19: bad experience, سيئ, سيء",62,76,0.816,Bad experience
+Emirates,20,"T20: wife, married, name",28,153,0.183,Family
+Emirates,21,"T21: music, song, concert",4,30,0.133,Music
+Emirates,22,"T22: merry christmas, christmas happy, christmas fly",6,77,0.078,Christmas
+Emirates,23,"T23: champion, racing, للطيارات",3,20,0.15,Racing and champions
+Emirates,24,"T24: years going, date, old yet",13,85,0.153,Dates and age
+Emirates,25,"T25: virtual windows, view virtual, real windows",9,47,0.191,Virtual windows
+Emirates,26,"T26: easy check, check easy, check check",10,41,0.244,Check-in
+Emirates,27,"T27: loyalty programme, partnership, indigo",0,1,0.0,Loyalty and partners
+Emirates,28,"T28: change currency, currency change, currencies",6,7,0.857,Currency
+Emirates,29,"T29: harry, uk, brit",0,5,0.0,UK chat
+Etihad,0,"T0: best airline, airline world, airlines",332,1308,0.254,Airline in general
+Etihad,1,"T1: easy use, use convenient, using",16,154,0.104,App is easy to use
+Etihad,2,"T2: airline app, airlines, flights",703,760,0.925,App in general
+Etihad,3,"T3: love, beautiful, اجمل",7,307,0.023,Love / beautiful
+Etihad,4,"T4: log app, login, apps",909,930,0.977,App login and crashes
+Etihad,5,"T5: man city, premier league, city's",490,573,0.855,Man City sponsorship
+Etihad,6,"T6: cry, sorry, كمستكا",156,432,0.361,Emotional reactions
+Etihad,7,"T7: ماشاء الله, ماشاءالله, اللهم",67,213,0.315,Religious phrases
+Etihad,8,"T8: enjoyed, channel, airlines",10,149,0.067,Enjoyed the video
+Etihad,9,"T9: premium economy, economy premium, economy class",105,254,0.413,Premium economy
+Etihad,10,"T10: flights, airlines, cancellations",49,122,0.402,Flights and cancellations
+Etihad,11,"T11: food, meals",88,243,0.362,Food
+Etihad,12,"T12: seat, المقعد",71,216,0.329,Seats
+Etihad,13,"T13: customer service, service customer, services",58,95,0.611,Customer service
+Etihad,14,"T14: business class, class business, class experience",25,91,0.275,Business class
+Etihad,15,"T15: sam chui, josh cahill, bloke",52,105,0.495,Video reviewers
+Etihad,16,"T16: تشرب كحول, الكحول, alcohol",28,95,0.295,Alcohol
+Etihad,17,"T17: ai, اسامه, logo",11,53,0.208,AI and logo
+Etihad,18,"T18: headphones, earplugs, bluetooth",23,60,0.383,Headphones
+Etihad,19,"T19: bad experience, سيئ, سيء",140,146,0.959,Bad experience
+Etihad,20,"T20: wife, married, name",7,47,0.149,Family
+Etihad,21,"T21: music, song, concert",0,7,0.0,Music
+Etihad,22,"T22: merry christmas, christmas happy, christmas fly",2,7,0.286,Christmas
+Etihad,23,"T23: champion, racing, للطيارات",3,15,0.2,Racing and champions
+Etihad,24,"T24: years going, date, old yet",13,55,0.236,Dates and age
+Etihad,25,"T25: virtual windows, view virtual, real windows",5,13,0.385,Virtual windows
+Etihad,26,"T26: easy check, check easy, check check",18,23,0.783,Check-in
+Etihad,27,"T27: loyalty programme, partnership, indigo",1,3,0.333,Loyalty and partners
+Etihad,28,"T28: change currency, currency change, currencies",22,26,0.846,Currency
+Etihad,29,"T29: harry, uk, brit",0,2,0.0,UK chat
+Qatar Airways,0,"T0: best airline, airline world, airlines",281,1626,0.173,Airline in general
+Qatar Airways,1,"T1: easy use, use convenient, using",10,232,0.043,App is easy to use
+Qatar Airways,2,"T2: airline app, airlines, flights",577,625,0.923,App in general
+Qatar Airways,3,"T3: love, beautiful, اجمل",11,492,0.022,Love / beautiful
+Qatar Airways,4,"T4: log app, login, apps",510,538,0.948,App login and crashes
+Qatar Airways,5,"T5: man city, premier league, city's",49,67,0.731,Man City sponsorship
+Qatar Airways,6,"T6: cry, sorry, كمستكا",134,550,0.244,Emotional reactions
+Qatar Airways,7,"T7: ماشاء الله, ماشاءالله, اللهم",84,371,0.226,Religious phrases
+Qatar Airways,8,"T8: enjoyed, channel, airlines",28,212,0.132,Enjoyed the video
+Qatar Airways,9,"T9: premium economy, economy premium, economy class",55,143,0.385,Premium economy
+Qatar Airways,10,"T10: flights, airlines, cancellations",51,137,0.372,Flights and cancellations
+Qatar Airways,11,"T11: food, meals",24,90,0.267,Food
+Qatar Airways,12,"T12: seat, المقعد",52,234,0.222,Seats
+Qatar Airways,13,"T13: customer service, service customer, services",43,132,0.326,Customer service
+Qatar Airways,14,"T14: business class, class business, class experience",25,100,0.25,Business class
+Qatar Airways,15,"T15: sam chui, josh cahill, bloke",82,229,0.358,Video reviewers
+Qatar Airways,16,"T16: تشرب كحول, الكحول, alcohol",46,99,0.465,Alcohol
+Qatar Airways,17,"T17: ai, اسامه, logo",32,105,0.305,AI and logo
+Qatar Airways,18,"T18: headphones, earplugs, bluetooth",22,86,0.256,Headphones
+Qatar Airways,19,"T19: bad experience, سيئ, سيء",67,80,0.838,Bad experience
+Qatar Airways,20,"T20: wife, married, name",8,51,0.157,Family
+Qatar Airways,21,"T21: music, song, concert",9,91,0.099,Music
+Qatar Airways,22,"T22: merry christmas, christmas happy, christmas fly",0,17,0.0,Christmas
+Qatar Airways,23,"T23: champion, racing, للطيارات",8,35,0.229,Racing and champions
+Qatar Airways,24,"T24: years going, date, old yet",10,59,0.169,Dates and age
+Qatar Airways,25,"T25: virtual windows, view virtual, real windows",3,26,0.115,Virtual windows
+Qatar Airways,26,"T26: easy check, check easy, check check",5,11,0.455,Check-in
+Qatar Airways,27,"T27: loyalty programme, partnership, indigo",0,2,0.0,Loyalty and partners
+Qatar Airways,28,"T28: change currency, currency change, currencies",9,13,0.692,Currency
+Qatar Airways,29,"T29: harry, uk, brit",4,21,0.19,UK chat
