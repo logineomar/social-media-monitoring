@@ -90,7 +90,7 @@ adjusted Rand index (1.0 = the same partition, even if the topic numbers differ)
 | Number of topics | c_v, NPMI and diversity on **val** for N = 30 / 40 / 50; the best c_v is kept | `tables/bertopic_nr_topics_sweep.csv`, report §4 |
 | Reproducibility | second fit with the same seed (`--repro-check`): identical assignments and adjusted Rand index | `metrics.json`, report §4 |
 | Topic quality (manual) | 20 **test** mentions per airline, spread over the airline's topics in proportion to their size; a person writes yes/no in `topic_makes_sense`, optionally a `better_topic` | `validation/topic_validation_sheet.csv` → `python evaluate.py` |
-| NER (manual) | 20 **test** mentions per airline (stratified by source and language within the airline, keyed by `(brand, id)`), entities written by a person **without seeing the model's output**; matched to the predictions on `(brand, id)` | `validation/ner_validation_sheet.csv` → `python evaluate.py` |
+| NER (manual) | 20 **test** mentions per airline (stratified by source and language within the airline, keyed by `(brand, id)`), entities suggested by an AI from the text alone (never from the model's output), then checked and corrected row by row by a person; only the person's `gold_entities` are scored; matched to the predictions on `(brand, id)` (section 13) | `validation/ner_validation_sheet.csv` → `python evaluate.py` |
 
 NER is scored with entity-level precision, recall and F1 (exact match of entity
 text and type, after normalization), per type and micro-averaged, plus a confusion
@@ -105,13 +105,15 @@ smaller size (15) was kept. This is why the manual check is part of the evaluati
 
 ## 4. Biases found in the data and how they are handled
 
+Numbers recomputed from the final run's tables (Dec 2026; data frozen at 13 Dec 2026).
+
 | Problem | Evidence | Handling |
 |---|---|---|
-| **Upload bursts** distort timing | 595 of 1,727 comments were written in the first 48 h after their video went up, so their hours echo the creator's upload time | Hour and weekday statistics skip each video's first 48 h (`exclude_first_hours_after_upload`) |
-| **Viral comments** distort engagement | One comment holds 4,472 of the likes in the "uniform" topic (median 0); one comment holds 62% of a channel's likes | Engagement is compared with `popular_%`, the share of comments with 10+ likes; `max_likes` is shown next to it |
-| **Comment cap** per video | Comments were collected up to 100 per video, so busy videos all have ~100 | Comment counts per channel are described as "where talk happens", not audience size; this needs video view counts (see part 1 limitations) |
-| **Few Arabic audience comments** | 38% of news is Arabic but only 10% of comments | Stated in the recommendations |
-| **Comments in other languages** labelled English | One topic is mostly romanized Hindi and Spanish | Reported to part 1 (language detection) |
+| **Upload bursts** distort timing | 6,226 of 18,348 audience comments and replies (33.9%) were written in the first 48 h after their video went up (Emirates 2,353, Etihad 2,178, Qatar Airways 1,695: `brand_overview.csv` audience minus `comments_by_hour_utc.csv`, which skips that window), so their hours echo the creator's upload time | Hour and weekday statistics skip each video's first 48 h (`exclude_first_hours_after_upload`) |
+| **Viral comments** distort engagement | One comment holds 33,277 of the about 69,200 likes in Qatar Airways' T0 (48%; median 0, `engagement_by_topic.csv`); one comment holds 46% of the 71,587 audience likes under Adam W's video (`top_videos.csv`) | Engagement is compared with `popular_%`, the share of comments with 10+ likes; `max_likes` is shown next to it |
+| **Comment cap** per video | Top-level comments were collected up to 300 per video (`config.json` → `youtube.max_comments_per_video`), replies on top; 19 of the 30 videos with the most audience talk have 290 or more audience comments (`top_videos.csv`), so the busiest comment sections look alike in size | Comment counts per channel are described as "where talk happens", not audience size; this needs video view counts (see part 1 limitations) |
+| **Few Arabic audience comments** | 28.2% of news is Arabic but only 17.7% of comments, 14.2% of replies and 5.6% of app reviews (`by_language.csv`); per airline 11.8–21.9% of audience comments (`brand_overview.csv`) | Stated in the recommendations |
+| **Comments in other languages** labelled English | The language column has only `en`, `ar` and `mixed`, so every other language counts as `en`: 6 of the 120 hand-checked test mentions are Spanish, Portuguese, Romanian or Filipino labelled `en` (both validation sheets), and 3 of them are among the 26 topic assignments judged wrong | Reported to part 1 (language detection) |
 
 ## 5. Outputs for the team
 
@@ -372,3 +374,97 @@ Main results:
 
 Limits: comment counts are capped samples; the persona rules are chosen by hand and overlap; there
 is no sentiment score in Part 2; App Store samples are small and mostly US and UK.
+
+## 13. Manual evaluation results (Dec 2026)
+
+`python evaluate.py` scores the two sheets and writes `reports/analysis/evaluation.md`. It also
+rewrites section 7 ("Evaluation") of `analysis_report.md` with the same text, so the report
+always shows the latest scores.
+
+### Topic assignments (`validation/topic_validation_sheet.csv`)
+
+60 **test** mentions (20 per airline), judged by one annotator (MT): does the mention belong to
+its assigned topic?
+
+- **34 of 60 make sense: 56.7%** (95% interval roughly 44–68%; the sample is small).
+- Per airline: Emirates 75% (15/20), Etihad 50% (10/20), Qatar Airways 45% (9/20). With 20
+  rows each, these differences are indicative only.
+- A better topic was suggested for 15 of the 26 "no" rows. The most suggested is **T19 "bad
+  experience" (5 times)**: complaints, four of them about Etihad, that were placed in the general
+  airline topic (T0), the app topic (T2) or food (T11). T0 and T4 (login) were suggested 3 times
+  each, T3 (love) and T10 (flights, cancellations) twice. For the other 11 "no" rows no existing
+  topic fits (e.g. greetings in Portuguese, off-topic jokes).
+
+| topic | judged | sensible | % |
+|---|---|---|---|
+| T0: best airline, airline world | 15 | 9 | 60 |
+| T1: easy use, use convenient | 4 | 4 | 100 |
+| T2: airline app, airlines, flights | 7 | 2 | 29 |
+| T3: love, beautiful, اجمل | 5 | 4 | 80 |
+| T4: log app, login, apps | 6 | 6 | 100 |
+| T6: cry, sorry, كمستكا | 5 | 2 | 40 |
+| T7: ماشاء الله, اللهم | 2 | 0 | 0 |
+| T8: enjoyed, channel | 2 | 2 | 100 |
+| T9: premium economy | 1 | 1 | 100 |
+| T10: flights, airlines, cancellations | 2 | 0 | 0 |
+| T11: food, meals | 1 | 0 | 0 |
+| T12: seat, المقعد | 3 | 1 | 33 |
+| T13: customer service | 1 | 0 | 0 |
+| T14: business class | 2 | 2 | 100 |
+| T15: sam chui, josh cahill | 1 | 0 | 0 |
+| T17: ai, logo | 2 | 0 | 0 |
+| T19: bad experience | 1 | 1 | 100 |
+
+**Interpretation.**
+- **Clear themes are near-perfect**: login 6/6, easy to use 4/4, love 4/5, business class 2/2.
+  These are the topics with a distinctive vocabulary.
+- **Broad topics are weaker**: T0 general airline talk 9/15, T2 app/booking 2/7 and T6
+  reactions 2/5. Together that is 13/27 (48%), against 21/33 (64%) for the other topics.
+- **Long mentions are weaker, not short ones.** By length, mentions of 1–5 words make sense 73%
+  of the time (8/11) and 6–15 words 68% (17/25), but 16–40 words only 43% (6/14) and 41+ words
+  30% (3/10) (`evaluation.md`). A long review or comment covers several themes (check-in, food,
+  crew, refund), and one topic per mention can match only one of them. The short mentions that
+  failed are incoherent, off-topic or in a language the topics do not cover.
+- **About half of the test mentions were raw outliers.** Before outlier reduction, 49.7% of test
+  mentions had no topic (`metrics.json`, `raw_outliers_%_by_split`). They were moved into their
+  nearest topic when cosine ≥ 0.35, leaving 4.8% as outliers. These forced assignments are a
+  likely cause of many "no" judgments.
+- **Raw outliers vs the rest: not available.** Neither the sheet nor `mentions_analysis.csv`
+  records whether a mention was a raw outlier; only the final topic is saved. Recovering the
+  flag would need the fitted model, which is not kept. A future run should save the raw topic
+  per row, to report accuracy for the two groups separately.
+
+**Limits**: one annotator, so no inter-annotator agreement; 60 rows; the topics are judged
+against their labels and top words, which are themselves a summary.
+
+### NER (`validation/ner_validation_sheet.csv`)
+
+**NER has not been manually scored yet.** The gold labels will be made in two steps:
+
+1. **AI suggestions.** The column `ai_suggested_entities` holds entities suggested by an AI
+   assistant from each mention's text alone, without looking at the model's predictions
+   (`ner_predictions.csv`). The format is `Dubai | LOC ; Sam Chui | PER ; Qsuite | PRODUCT`,
+   with `-` for none, and the conventions are:
+   - **PER**: a named person, but not God / Allah.
+   - **ORG**: airlines, including the mention's own airline, plus companies, alliances and
+     YouTube channels.
+   - **LOC**: countries, cities and airports, including codes such as JFK or DXB.
+   - **PRODUCT**: aircraft models, cabin classes, suites, loyalty programmes and points,
+     lounges, Wi-Fi and devices (the product list in `config.json` plus named products).
+2. **Human check.** A person (MT) checks every row and writes the corrected entities into
+   `gold_entities`. Only `gold_entities` is scored; the AI column is ignored for scoring.
+   `evaluate.py` reports in how many labelled rows the human labels differ from the suggestion.
+
+How the scoring works:
+- **Products are compared by canonical name.** The product matcher names products by the
+  product list in `config.json` (the text "A380" becomes "Airbus A380"), so a correct label
+  spelled differently would otherwise count as a miss plus a false positive.
+- **Per airline as well as overall.** Precision, recall and F1 are reported for each airline
+  and overall, next to the per-type table and the confusion matrix.
+
+Limitation to keep in mind: starting from suggestions can anchor the human toward them. The
+count of rows where the human changed the suggestion shows how much was corrected.
+
+**Protecting the sheets.** Since this change, `analyze.py` never redraws a validation sheet that
+has anything in a judgment column (`gold_entities`, `notes` or `ai_suggested_entities` for NER).
+Extra columns no longer make a sheet count as an "old format".

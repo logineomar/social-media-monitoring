@@ -9,7 +9,11 @@
    Dubai | LOC ; Sam Chui | PER ; Qsuite | PRODUCT   (types: PER, ORG, LOC, PRODUCT).
    Write  -  if the text has no entities. Do this without looking at the model's output
    (ner_predictions.csv); it is matched to your rows on (brand, id).
-3. Run  python evaluate.py   -> prints the scores and writes reports/analysis/evaluation.md
+   If the sheet has an `ai_suggested_entities` column (AI suggestions made from the text only),
+   check each row and write the corrected entities into `gold_entities`. Only `gold_entities`
+   is scored; the report says in how many rows it differs from the suggestion.
+3. Run  python evaluate.py   -> prints the scores, writes reports/analysis/evaluation.md and
+   rewrites the "7. Evaluation" section of reports/analysis/analysis_report.md
 """
 from __future__ import annotations
 
@@ -20,8 +24,11 @@ from pathlib import Path
 import pandas as pd
 
 from smm.analysis.markdown import md_table
-from smm.analysis.validation import confusion_from_sheet, score_ner_sheet, score_topic_sheet
-from smm.config import ROOT
+from smm.analysis.validation import (ai_agreement, better_topic_counts, confusion_from_sheet, score_ner_sheet,
+                                     score_topic_sheet, sensible_by_length)
+from smm.config import ROOT, load_config
+
+REPORT_EVAL_HEADING = "## 7. Evaluation"  # analysis_report.md: this section, to the end, is rewritten
 
 
 def coherence_section(m: dict) -> list[str]:
@@ -52,23 +59,80 @@ def coherence_section(m: dict) -> list[str]:
     return lines + [""]
 
 
-def topic_section(sheet: pd.DataFrame) -> list[str]:
+def topic_section(sheet: pd.DataFrame, raw_outliers_test: float | None = None) -> list[str]:
     lines = ["## Manual check of topic assignments\n"]
     if "topic_makes_sense" not in sheet:
         return lines + ["The sheet is in an old format: run `python analyze.py --new-sheets` to regenerate it.\n"]
     summary, per_brand, per_topic = score_topic_sheet(sheet)
     if not summary["labelled"]:
         return lines + [f"Not labelled yet: fill in `topic_makes_sense` (yes/no) for the {summary['rows']} rows.\n"]
+    better = better_topic_counts(sheet)
+    top = ""
+    if not better.empty:
+        b = better.iloc[0]
+        top = (f" Most suggested better topic: {b['topic_label'] or 'topic ' + b['better_topic']} "
+               f"({b['times']} times).")
+    per_topic = per_topic.assign(_n=pd.to_numeric(per_topic["topic"], errors="coerce")).sort_values("_n")
     return lines + [
         f"{summary['sensible']} of {summary['labelled']} judged mentions (of {summary['rows']} in the sheet) sit in a "
         f"topic that makes sense: **{summary['sensible_%']}%**. A better topic was suggested for "
-        f"{summary['better_topic_given']}.\n",
-        "Per airline:\n", md_table(per_brand), "Per topic:\n", md_table(per_topic), ""]
+        f"{summary['better_topic_given']}.{top}\n",
+        "Per airline:\n", md_table(per_brand), "Per topic:\n", md_table(per_topic.drop(columns="_n")),
+        "Suggested better topics:\n", md_table(better) if not better.empty else "none\n",
+        "By text length (words in the mention):\n", md_table(sensible_by_length(sheet)),
+        "Raw outliers vs the rest: not available. The sheet and mentions_analysis.csv keep only the final "
+        "topic, not whether a mention was a raw outlier moved into its nearest topic"
+        + (f" ({raw_outliers_test}% of test mentions were)" if raw_outliers_test is not None else "")
+        + ", and recovering it would need the fitted model.\n", ""]
+
+
+def ner_section(s: pd.DataFrame, p: pd.DataFrame, products: dict | None) -> list[str]:
+    """Scores only `gold_entities`; `ai_suggested_entities` is used just to count the rows the
+    human changed."""
+    lines = ["## NER against the hand-labelled test set\n"]
+    n = int((s["gold_entities"].str.strip() != "").sum())
+    if not n:
+        return lines + ["Not labelled yet: fill in `gold_entities`.\n"]
+    scores = score_ner_sheet(s, p, products)
+    per_brand = [(b, score_ner_sheet(g, p, products).iloc[-1]) for b, g in s.groupby("brand", sort=False)]
+    lines += [f"{n} of {len(s)} mentions hand-labelled. Exact match on (entity, type) after normalization; "
+              "products are compared by their canonical name in the product list.\n",
+              "| Type | Precision | Recall | F1 | TP | FP | FN |\n|---|---|---|---|---|---|---|"]
+    lines += [f"| {r.type} | {r.precision} | {r.recall} | {r.f1} | {r.tp} | {r.fp} | {r.fn} |"
+              for r in scores.itertuples()]
+    lines += ["", "Per airline (micro-averaged over all types):\n",
+              "| Airline | Precision | Recall | F1 | TP | FP | FN |\n|---|---|---|---|---|---|---|"]
+    lines += [f"| {b} | {r.precision} | {r.recall} | {r.f1} | {r.tp} | {r.fp} | {r.fn} |" for b, r in per_brand]
+    lines += ["", "Confusion matrix of entity types (rows: true type, columns: predicted type):\n",
+              md_table(confusion_from_sheet(s, p, products).reset_index())]
+    agree = ai_agreement(s, products)
+    if agree:
+        lines.append(f"Gold labels were checked row by row against AI suggestions (`ai_suggested_entities`, not "
+                     f"scored): the human labels differ from the suggestion in **{agree['differ']} of "
+                     f"{agree['labelled']}** labelled rows.\n")
+    return lines
+
+
+def update_report(report: Path, lines: list[str]) -> bool:
+    """Replace the report's evaluation section (from REPORT_EVAL_HEADING to the end) with these
+    results, headings one level down. False if the report or the heading is missing."""
+    if not report.exists():
+        return False
+    text = report.read_text(encoding="utf-8")
+    at = text.find(REPORT_EVAL_HEADING)
+    if at < 0:
+        return False
+    body = [("#" + x if x.startswith("## ") else x) for x in lines[1:]]  # drop the H1, demote H2 -> H3
+    new = (REPORT_EVAL_HEADING + "\n\nScored by `python evaluate.py` (same text as `evaluation.md`).\n\n"
+           + "\n".join(body).rstrip() + "\n")
+    report.write_text(text[:at] + new, encoding="utf-8")
+    return True
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default=str(ROOT / "reports" / "analysis"))
+    ap.add_argument("--config", default=str(ROOT / "config.json"))
     args = ap.parse_args()
     d = Path(args.dir)
     lines = ["# Evaluation of the topic model and NER\n"]
@@ -83,28 +147,21 @@ def main() -> None:
 
     sheet = d / "validation" / "topic_validation_sheet.csv"
     if sheet.exists():
-        lines += topic_section(pd.read_csv(sheet, dtype=str, keep_default_na=False))
+        raw = m.get("bertopic", {}).get("raw_outliers_%_by_split", {}).get("test") if metrics_path.exists() else None
+        lines += topic_section(pd.read_csv(sheet, dtype=str, keep_default_na=False, encoding="utf-8-sig"), raw)
 
     sheet, preds = d / "validation" / "ner_validation_sheet.csv", d / "ner_predictions.csv"
     if sheet.exists() and preds.exists():
-        s = pd.read_csv(sheet, dtype=str).fillna("")
-        n = int((s["gold_entities"].str.strip() != "").sum())
-        lines.append("## NER against the hand-labelled test set\n")
-        if n:
-            p = pd.read_csv(preds, dtype=str).fillna("")
-            scores = score_ner_sheet(s, p)
-            lines += [f"{n} hand-labelled mentions. Exact match on (entity, type).\n",
-                      "| Type | Precision | Recall | F1 | TP | FP | FN |\n|---|---|---|---|---|---|---|"]
-            lines += [f"| {r.type} | {r.precision} | {r.recall} | {r.f1} | {r.tp} | {r.fp} | {r.fn} |"
-                      for r in scores.itertuples()]
-            lines += ["", "Confusion matrix of entity types (rows: true type, columns: predicted type):\n",
-                      md_table(confusion_from_sheet(s, p).reset_index())]
-        else:
-            lines.append("Not labelled yet: fill in `gold_entities`.\n")
+        s = pd.read_csv(sheet, dtype=str, encoding="utf-8-sig").fillna("")
+        p = pd.read_csv(preds, dtype=str, encoding="utf-8-sig").fillna("")
+        products = load_config(args.config).get("analysis", {}).get("products")
+        lines += ner_section(s, p, products)
 
     text = "\n".join(lines)
     (d / "evaluation.md").write_text(text, encoding="utf-8")
     print(text)
+    if update_report(d / "analysis_report.md", lines):
+        print(f"\nUpdated the evaluation section of {d / 'analysis_report.md'}")
 
 
 if __name__ == "__main__":

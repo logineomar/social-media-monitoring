@@ -1342,3 +1342,81 @@ def test_insights_tables_writes_both_csvs(tmp_path):
     p = pd.read_csv(tmp_path / "out" / "tables" / "insights_personas.csv", encoding="utf-8-sig")
     s = pd.read_csv(tmp_path / "out" / "tables" / "insights_store_timing.csv", encoding="utf-8-sig")
     assert len(p) == 2 * 5 and len(s) == 3
+
+
+# ---------------------------------------------------------------- manual checks: AI suggestions, report
+
+EVAL_PRODUCTS = {"Airbus A380": ["a380", "airbus 380"], "Airport Lounge": ["lounge"], "Qsuite": ["qsuite", "q suite"]}
+
+
+def test_needs_new_sheet_allows_extra_columns_and_keeps_started_sheets(tmp_path):
+    from smm.analysis.validation import NER_SHEET_COLUMNS, needs_new_sheet
+    p = tmp_path / "ner.csv"
+    judged = ["gold_entities", "notes", "ai_suggested_entities"]
+    base = pd.DataFrame([{c: "" for c in NER_SHEET_COLUMNS}] * 2).assign(id=["1", "2"], text="t")
+    base.insert(7, "ai_suggested_entities", ["Dubai | LOC", "-"])
+    base.to_csv(p, index=False, encoding="utf-8-sig")
+    assert not needs_new_sheet(p, NER_SHEET_COLUMNS, judged)        # extra column + AI suggestions: kept
+    base.assign(ai_suggested_entities="", gold_entities=["-", ""]).to_csv(p, index=False, encoding="utf-8-sig")
+    assert not needs_new_sheet(p, NER_SHEET_COLUMNS, judged)        # labelling started: kept
+    base.drop(columns="text").to_csv(p, index=False, encoding="utf-8-sig")
+    assert needs_new_sheet(p, NER_SHEET_COLUMNS, judged)            # a generated column missing: old format
+
+
+def test_ner_scoring_uses_canonical_product_names_and_only_gold():
+    from smm.analysis.validation import score_ner_sheet
+    sheet = pd.DataFrame({"brand": ["E", "E"], "id": ["1", "2"],
+                          "gold_entities": ["A380 | PRODUCT ; Dubai | LOC", "-"],
+                          "ai_suggested_entities": ["Sam | PER", "Paris | LOC"]})
+    preds = pd.DataFrame({"brand": ["E", "E"], "id": ["1", "2"],
+                          "entities": ["Airbus A380 | PRODUCT ; Dubai | LOC", "Business lounge | PRODUCT"]})
+    allrow = score_ner_sheet(sheet, preds, EVAL_PRODUCTS).set_index("type").loc["ALL (micro)"]
+    assert (allrow["tp"], allrow["fp"], allrow["fn"]) == (2, 1, 0)   # A380 = Airbus A380; lounge row 2 is an FP
+    without = score_ner_sheet(sheet, preds).set_index("type").loc["ALL (micro)"]
+    assert without["tp"] == 1                                        # no product list: spelling decides
+
+
+def test_ai_agreement_counts_rows_changed_by_the_human():
+    from smm.analysis.validation import ai_agreement
+    sheet = pd.DataFrame({"gold_entities": ["the Dubai | LOC", "q suite | PRODUCT", "-", ""],
+                          "ai_suggested_entities": ["dubai | LOC", "Qsuite | PRODUCT ; Doha | LOC", "-", "X | ORG"]})
+    assert ai_agreement(sheet, EVAL_PRODUCTS) == {"labelled": 3, "differ": 1, "same": 2}
+    assert ai_agreement(sheet.drop(columns="ai_suggested_entities")) == {}
+
+
+def test_better_topic_counts_with_labels():
+    from smm.analysis.validation import better_topic_counts
+    sheet = pd.DataFrame({"topic": ["0", "0", "19", "2"], "topic_label": ["T0: a", "T0: a", "T19: bad", "T2: app"],
+                          "better_topic": ["19", "19", "", "4"]})
+    c = better_topic_counts(sheet)
+    assert c.iloc[0].to_dict() == {"better_topic": "19", "times": 2, "topic_label": "T19: bad"}
+    assert c.iloc[1]["topic_label"] == ""                            # topic 4 not in the sheet
+
+
+def test_evaluate_ner_section_and_report_update(tmp_path):
+    import evaluate
+    s = pd.DataFrame({"brand": ["E", "Q"], "id": ["1", "2"], "gold_entities": ["Dubai | LOC", "-"],
+                      "ai_suggested_entities": ["Dubai | LOC", "Doha | LOC"]})
+    p = pd.DataFrame({"brand": ["E", "Q"], "id": ["1", "2"], "entities": ["Dubai | LOC", ""]})
+    lines = evaluate.ner_section(s, p, None)
+    text = "\n".join(lines)
+    assert "| E | 1.0 | 1.0 | 1.0 |" in text and "| Q |" in text
+    assert "differ from the suggestion in **1 of 2**" in text
+    assert evaluate.ner_section(s.assign(gold_entities=""), p, None)[-1].startswith("Not labelled yet")
+    rep = tmp_path / "analysis_report.md"
+    rep.write_text("# R\n\n## 6. NER\n\nkeep\n\n## 7. Evaluation\n\nold pointer\n", encoding="utf-8")
+    assert evaluate.update_report(rep, ["# Evaluation\n", "## Manual check\n", "34 of 60"])
+    out = rep.read_text(encoding="utf-8")
+    assert "old pointer" not in out and "keep" in out and "### Manual check" in out and "34 of 60" in out
+    assert out.count("## 7. Evaluation") == 1
+    assert not evaluate.update_report(tmp_path / "missing.md", lines)
+
+
+def test_sensible_by_length_bands():
+    from smm.analysis.validation import sensible_by_length
+    sheet = pd.DataFrame({"text": ["good app", "one two three four five six", " ".join(["w"] * 50), "ok", ""],
+                          "topic_makes_sense": ["yes", "no", "no", "", "yes"]})
+    t = sensible_by_length(sheet).set_index("words")
+    assert t.loc["1-5", "labelled"] == 1 and t.loc["1-5", "sensible_%"] == 100.0   # blank judgment not counted
+    assert t.loc["6-15", "sensible"] == 0 and t.loc["41+", "labelled"] == 1
+    assert t.loc["16-40", "sensible_%"] is None or pd.isna(t.loc["16-40", "sensible_%"])

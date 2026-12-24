@@ -38,8 +38,9 @@ def needs_new_sheet(path, columns: list[str], judgment_columns: list[str]) -> bo
     if not path.exists():
         return True
     sheet = pd.read_csv(path, dtype=str, keep_default_na=False)
-    if list(sheet.columns) != list(columns):
-        return True
+    if not set(columns) <= set(sheet.columns):
+        return True  # older format: a generated column is missing
+    # Extra columns (e.g. ai_suggested_entities) are allowed: they never make a sheet "old".
     cols = [c for c in judgment_columns if c in sheet]
     return not cols or not sheet[cols].apply(lambda c: c.str.strip().ne("")).any().any()
 
@@ -188,23 +189,92 @@ def ner_confusion(gold: list[list[tuple[str, str]]], pred: list[list[tuple[str, 
     return m
 
 
-def _sheet_pairs(sheet: pd.DataFrame, predictions: pd.DataFrame):
+GOLD_COLUMN = "gold_entities"
+AI_COLUMN = "ai_suggested_entities"  # suggestions to check; never scored
+
+
+def canonical_products(ents: list[tuple[str, str]], products: dict[str, list[str]] | None):
+    """Rename PRODUCT entities to the product list's canonical name ("A380" -> "Airbus A380",
+    "Business lounge" -> "Airport Lounge"), as the product matcher names them in the predictions,
+    so a correct label is not counted as a miss because of its spelling. A PRODUCT matching no
+    alias, or more than one product, keeps its own text."""
+    if not products:
+        return ents
+    from .ner import compile_products, find_products, normalize_text
+    patterns = compile_products(products)
+    out = []
+    for w, t in ents:
+        if t == "PRODUCT":
+            found = find_products(normalize_text(w), patterns)
+            w = found[0] if len(found) == 1 else w
+        out.append((w, t))
+    return out
+
+
+def parse_label(value, products: dict[str, list[str]] | None = None) -> list[tuple[str, str]]:
+    """One label cell -> entities: '-' means none; products get their canonical names."""
+    v = str(value).strip()
+    return [] if v == "-" else canonical_products(parse_entities(v), products)
+
+
+def entity_set(ents: list[tuple[str, str]]) -> set[tuple[str, str]]:
+    return {(entity_key(w), t) for w, t in ents}
+
+
+def _sheet_pairs(sheet: pd.DataFrame, predictions: pd.DataFrame, products: dict | None = None):
     """Gold and predicted entities of the labelled rows, matched on (brand, id) when both
-    files have a brand column, else on id."""
-    s = sheet[sheet["gold_entities"].fillna("").astype(str).str.strip() != ""]
+    files have a brand column, else on id. Only `gold_entities` is read from the sheet
+    (`ai_suggested_entities` and notes are ignored)."""
+    s = sheet[sheet[GOLD_COLUMN].fillna("").astype(str).str.strip() != ""]
     keys = ["brand", "id"] if "brand" in s and "brand" in predictions else ["id"]
     p = predictions.drop_duplicates(keys)
     pred = dict(zip(p[keys].astype(str).agg("\x1f".join, axis=1), p["entities"]))
     wanted = s[keys].astype(str).agg("\x1f".join, axis=1)
-    gold = [[] if g.strip() == "-" else parse_entities(g) for g in s["gold_entities"].astype(str)]
-    return gold, [parse_entities(pred.get(k, "")) for k in wanted]
+    gold = [parse_label(g, products) for g in s[GOLD_COLUMN].astype(str)]
+    return gold, [canonical_products(parse_entities(pred.get(k, "")), products) for k in wanted]
 
 
-def score_ner_sheet(sheet: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:
+def score_ner_sheet(sheet: pd.DataFrame, predictions: pd.DataFrame, products: dict | None = None) -> pd.DataFrame:
     """`sheet`: the filled annotation file; `predictions`: id + entities (model output).
     Rows the annotator marked with a '-' in gold_entities mean "no entities"; empty rows are skipped."""
-    return score_ner(*_sheet_pairs(sheet, predictions))
+    return score_ner(*_sheet_pairs(sheet, predictions, products))
 
 
-def confusion_from_sheet(sheet: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:
-    return ner_confusion(*_sheet_pairs(sheet, predictions))
+def confusion_from_sheet(sheet: pd.DataFrame, predictions: pd.DataFrame, products: dict | None = None) -> pd.DataFrame:
+    return ner_confusion(*_sheet_pairs(sheet, predictions, products))
+
+
+def ai_agreement(sheet: pd.DataFrame, products: dict | None = None) -> dict:
+    """How far the human labels moved from the AI suggestions: among rows with gold_entities
+    filled in, the number whose entity set (normalized like the scoring) differs from
+    ai_suggested_entities. {} when the sheet has no AI column."""
+    if AI_COLUMN not in sheet:
+        return {}
+    s = sheet[sheet[GOLD_COLUMN].fillna("").astype(str).str.strip() != ""]
+    differ = sum(entity_set(parse_label(g, products)) != entity_set(parse_label(a, products))
+                 for g, a in zip(s[GOLD_COLUMN].astype(str), s[AI_COLUMN].fillna("").astype(str)))
+    return {"labelled": int(len(s)), "differ": int(differ), "same": int(len(s) - differ)}
+
+
+LENGTH_BANDS = [(1, 5), (6, 15), (16, 40), (41, None)]
+
+
+def sensible_by_length(sheet: pd.DataFrame, bands=LENGTH_BANDS) -> pd.DataFrame:
+    """Share of sensible topic assignments per text-length band (words in `text`)."""
+    s = sheet.assign(_ok=sheet["topic_makes_sense"].map(_yes_no)).dropna(subset=["_ok"])
+    words = s["text"].fillna("").astype(str).str.split().str.len()
+    rows = []
+    for lo, hi in bands:
+        g = s[(words >= lo) & ((words <= hi) if hi else True)]
+        rows.append({"words": f"{lo}-{hi}" if hi else f"{lo}+", "labelled": len(g), "sensible": int(g["_ok"].sum()),
+                     "sensible_%": round(100 * float(g["_ok"].mean()), 1) if len(g) else None})
+    return pd.DataFrame(rows)
+
+
+def better_topic_counts(sheet: pd.DataFrame) -> pd.DataFrame:
+    """Suggested better topics, most frequent first, with the topic's label when the sheet has it."""
+    b = sheet.get("better_topic", pd.Series(dtype=str)).fillna("").astype(str).str.strip()
+    counts = b[b != ""].value_counts().rename_axis("better_topic").reset_index(name="times")
+    labels = dict(zip(sheet["topic"].astype(str), sheet["topic_label"])) if "topic_label" in sheet else {}
+    counts["topic_label"] = counts["better_topic"].map(labels).fillna("")
+    return counts

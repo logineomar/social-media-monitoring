@@ -622,7 +622,8 @@ def main() -> None:
         print(f"  wrote {topic_path}")
     ner_path = val / "ner_validation_sheet.csv"
     if not args.skip_ner and (args.new_sheets or needs_new_sheet(ner_path, NER_SHEET_COLUMNS,
-                                                                 ["gold_entities", "notes"])):  # same rule
+                                                                 ["gold_entities", "notes",
+                                                                  "ai_suggested_entities"])):  # same rule
         ner_sheet(df, acfg.get("ner_validation_per_brand", 20), acfg.get("validation_split", "test"), seed).to_csv(
             ner_path, index=False, encoding="utf-8-sig")
         print(f"  wrote {ner_path}")
