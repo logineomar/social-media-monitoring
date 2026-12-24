@@ -11,14 +11,14 @@ Emirates,LOC,Europe,25
 Emirates,LOC,London,24
 Emirates,ORG,PIA,18
 Emirates,ORG,Qatar Airways,17
-Emirates,ORG,ICE,17
 Emirates,ORG,Qantas,14
-Emirates,ORG,EK,13
 Emirates,ORG,Etihad,13
 Emirates,ORG,Singapore Airlines,11
 Emirates,ORG,Air India,10
 Emirates,ORG,Lufthansa,8
 Emirates,ORG,United,7
+Emirates,ORG,JAL,7
+Emirates,ORG,Airline,7
 Emirates,PER,Sam,56
 Emirates,PER,Dan,43
 Emirates,PER,Emily,28
@@ -53,12 +53,12 @@ Qatar Airways,ORG,Emirates,125
 Qatar Airways,ORG,Etihad,22
 Qatar Airways,ORG,IndiGo,16
 Qatar Airways,ORG,Google,15
-Qatar Airways,ORG,Avios,15
 Qatar Airways,ORG,Singapore Airlines,14
 Qatar Airways,ORG,Airline,9
 Qatar Airways,ORG,British Airways,9
 Qatar Airways,ORG,Ryanair,7
 Qatar Airways,ORG,American Airlines,7
+Qatar Airways,ORG,Lufthansa,7
 Qatar Airways,PER,Josh,61
 Qatar Airways,PER,Harry,20
 Qatar Airways,PER,Dan,16
@@ -96,9 +96,9 @@ Etihad,ORG,City,42
 Etihad,ORG,Qatar Airways,23
 Etihad,ORG,Manchester City,20
 Etihad,ORG,Air India,19
-Etihad,ORG,Ethihad,17
-Etihad,ORG,Ethiad,16
-Etihad,ORG,EY,15
+Etihad,ORG,Singapore Airlines,15
+Etihad,ORG,Air Arabia,15
+Etihad,ORG,EPL,15
 Etihad,PER,Dennis,26
 Etihad,PER,Dan,13
 Etihad,PER,أوسي,11

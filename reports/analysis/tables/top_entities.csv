@@ -26,9 +26,9 @@ ORG,Qantas,25
 ORG,Airline,23
 ORG,Google,22
 ORG,United,21
-ORG,EK,20
 ORG,PIA,20
 ORG,Manchester City,20
+ORG,Ryanair,18
 PER,Dan,72
 PER,Josh,62
 PER,Sam,61
@@ -58,4 +58,4 @@ PRODUCT,Avios,65
 PRODUCT,Shower Spa,63
 PRODUCT,Etihad Guest,49
 PRODUCT,Skywards,33
-PRODUCT,Privilege Club,18
+PRODUCT,ICE entertainment,20

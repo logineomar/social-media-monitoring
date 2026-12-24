@@ -733,18 +733,18 @@
   "ner": {
     "mentions_with_entity_%": 41.4,
     "mentions_with_entity_%_by_brand_own_name_left_out": {
-      "Emirates": 33.5,
-      "Etihad": 33.3,
+      "Emirates": 33.4,
+      "Etihad": 33.1,
       "Qatar Airways": 36.5
     },
     "entities_by_type": {
-      "LOC": 6620,
-      "ORG": 5666,
-      "PRODUCT": 3554,
-      "PER": 1760
+      "LOC": 6588,
+      "ORG": 5617,
+      "PRODUCT": 3571,
+      "PER": 1758
     },
     "products_by_brand": {
-      "Emirates": 1165,
+      "Emirates": 1181,
       "Qatar Airways": 803,
       "Etihad": 740
     }

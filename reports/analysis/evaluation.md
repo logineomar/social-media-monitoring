@@ -72,4 +72,32 @@ Raw outliers vs the rest: not available. The sheet and mentions_analysis.csv kee
 
 ## NER against the hand-labelled test set
 
-Not labelled yet: fill in `gold_entities`.
+60 of 60 mentions hand-labelled. Exact match on (entity, type) after normalization; products are compared by their canonical name in the product list.
+
+| Type | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| PER | 0.429 | 1.0 | 0.6 | 3 | 4 | 0 |
+| ORG | 0.7 | 0.583 | 0.636 | 14 | 6 | 10 |
+| LOC | 0.769 | 0.741 | 0.755 | 20 | 6 | 7 |
+| PRODUCT | 0.857 | 0.6 | 0.706 | 12 | 2 | 8 |
+| ALL (micro) | 0.731 | 0.662 | 0.695 | 49 | 18 | 25 |
+
+Per airline (micro-averaged over all types):
+
+| Airline | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| Emirates | 0.654 | 0.68 | 0.667 | 17 | 9 | 8 |
+| Etihad | 0.727 | 0.667 | 0.696 | 16 | 6 | 8 |
+| Qatar Airways | 0.842 | 0.64 | 0.727 | 16 | 3 | 9 |
+
+Confusion matrix of entity types (rows: true type, columns: predicted type):
+
+| true \ predicted | PER | ORG | LOC | PRODUCT | MISSED |
+|---|---|---|---|---|---|
+| PER | 3 | 0 | 0 | 0 | 0 |
+| ORG | 0 | 14 | 4 | 0 | 6 |
+| LOC | 0 | 2 | 18 | 0 | 7 |
+| PRODUCT | 0 | 0 | 0 | 12 | 8 |
+| NOT AN ENTITY | 4 | 4 | 2 | 2 | 0 |
+
+Gold labels were checked row by row against AI suggestions (`ai_suggested_entities`, not scored): the human labels differ from the suggestion in **6 of 60** labelled rows.

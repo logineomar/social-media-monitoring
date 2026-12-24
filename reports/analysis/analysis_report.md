@@ -496,7 +496,7 @@ By language:
 
 ## 6. Named entities
 
-41.4% of mentions contain at least one entity. In the counts below each mention's own airline name is left out (rival airlines stay: they are competitor mentions); products are kept. Mentions with an entity after that, per airline: Emirates 33.5%, Etihad 33.3%, Qatar Airways 36.5%.
+41.4% of mentions contain at least one entity. In the counts below each mention's own airline name (and its code and misspellings, e.g. EK, Ethihad) is left out (rival airlines stay: they are competitor mentions); products are kept. Mentions with an entity after that, per airline: Emirates 33.4%, Etihad 33.1%, Qatar Airways 36.5%.
 
 ### Per airline
 
@@ -516,14 +516,14 @@ By language:
 | LOC | London | 24 |
 | ORG | PIA | 18 |
 | ORG | Qatar Airways | 17 |
-| ORG | ICE | 17 |
 | ORG | Qantas | 14 |
-| ORG | EK | 13 |
 | ORG | Etihad | 13 |
 | ORG | Singapore Airlines | 11 |
 | ORG | Air India | 10 |
 | ORG | Lufthansa | 8 |
 | ORG | United | 7 |
+| ORG | JAL | 7 |
+| ORG | Airline | 7 |
 | PER | Sam | 56 |
 | PER | Dan | 43 |
 | PER | Emily | 28 |
@@ -565,12 +565,12 @@ By language:
 | ORG | Etihad | 22 |
 | ORG | IndiGo | 16 |
 | ORG | Google | 15 |
-| ORG | Avios | 15 |
 | ORG | Singapore Airlines | 14 |
 | ORG | Airline | 9 |
 | ORG | British Airways | 9 |
 | ORG | Ryanair | 7 |
 | ORG | American Airlines | 7 |
+| ORG | Lufthansa | 7 |
 | PER | Josh | 61 |
 | PER | Harry | 20 |
 | PER | Dan | 16 |
@@ -615,9 +615,9 @@ By language:
 | ORG | Qatar Airways | 23 |
 | ORG | Manchester City | 20 |
 | ORG | Air India | 19 |
-| ORG | Ethihad | 17 |
-| ORG | Ethiad | 16 |
-| ORG | EY | 15 |
+| ORG | Singapore Airlines | 15 |
+| ORG | Air Arabia | 15 |
+| ORG | EPL | 15 |
 | PER | Dennis | 26 |
 | PER | Dan | 13 |
 | PER | أوسي | 11 |
@@ -672,9 +672,9 @@ By language:
 | ORG | Airline | 23 |
 | ORG | Google | 22 |
 | ORG | United | 21 |
-| ORG | EK | 20 |
 | ORG | PIA | 20 |
 | ORG | Manchester City | 20 |
+| ORG | Ryanair | 18 |
 | PER | Dan | 72 |
 | PER | Josh | 62 |
 | PER | Sam | 61 |
@@ -704,7 +704,7 @@ By language:
 | PRODUCT | Shower Spa | 63 |
 | PRODUCT | Etihad Guest | 49 |
 | PRODUCT | Skywards | 33 |
-| PRODUCT | Privilege Club | 18 |
+| PRODUCT | ICE entertainment | 20 |
 
 ![](figures/top_entities.png)
 
@@ -784,4 +784,32 @@ Raw outliers vs the rest: not available. The sheet and mentions_analysis.csv kee
 
 ### NER against the hand-labelled test set
 
-Not labelled yet: fill in `gold_entities`.
+60 of 60 mentions hand-labelled. Exact match on (entity, type) after normalization; products are compared by their canonical name in the product list.
+
+| Type | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| PER | 0.429 | 1.0 | 0.6 | 3 | 4 | 0 |
+| ORG | 0.7 | 0.583 | 0.636 | 14 | 6 | 10 |
+| LOC | 0.769 | 0.741 | 0.755 | 20 | 6 | 7 |
+| PRODUCT | 0.857 | 0.6 | 0.706 | 12 | 2 | 8 |
+| ALL (micro) | 0.731 | 0.662 | 0.695 | 49 | 18 | 25 |
+
+Per airline (micro-averaged over all types):
+
+| Airline | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| Emirates | 0.654 | 0.68 | 0.667 | 17 | 9 | 8 |
+| Etihad | 0.727 | 0.667 | 0.696 | 16 | 6 | 8 |
+| Qatar Airways | 0.842 | 0.64 | 0.727 | 16 | 3 | 9 |
+
+Confusion matrix of entity types (rows: true type, columns: predicted type):
+
+| true \ predicted | PER | ORG | LOC | PRODUCT | MISSED |
+|---|---|---|---|---|---|
+| PER | 3 | 0 | 0 | 0 | 0 |
+| ORG | 0 | 14 | 4 | 0 | 6 |
+| LOC | 0 | 2 | 18 | 0 | 7 |
+| PRODUCT | 0 | 0 | 0 | 12 | 8 |
+| NOT AN ENTITY | 4 | 4 | 2 | 2 | 0 |
+
+Gold labels were checked row by row against AI suggestions (`ai_suggested_entities`, not scored): the human labels differ from the suggestion in **6 of 60** labelled rows.
