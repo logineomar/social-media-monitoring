@@ -7,3 +7,6 @@ pandas>=2.0
 pytest>=8.0
 truststore>=0.9
 google-play-scraper>=1.2
+
+scipy>=1.11
+matplotlib>=3.8
