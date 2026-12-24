@@ -18,3 +18,11 @@ Run again (from this folder):
 
 **Dates:** charts and alerts use the day a text was *written*. All 27,489 texts were collected on 7-13 December 2026, and 97% were
 written before that. So alerts before 7 December are a test on past data, not live alerts, and older months are only a sample.
+
+## Test on new days (14-21 December 2026)
+
+4,416 texts collected after the 13 December version were labelled with the same model and the same rules (nothing was changed).
+1,076 usable texts were written on these days. Result: **no alert**, and one spike listed as "one channel": Emirates, 19 December,
+52 negative of 127 YouTube comments, 98% of them under one Dj's Aviation video about the delayed engines of a new aircraft.
+
+    python sentiment_alerts.py --mentions mentions_with_sentiment_to_21dec.csv --out results_new_days --start 2026-12-14
