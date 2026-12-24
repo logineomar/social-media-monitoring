@@ -9,3 +9,6 @@ logs/
 data/external/
 dataset/
 data/snapshots/**/*.jsonl
+
+# final sentiment model (1.1 GB, too big for GitHub)
+models/xlmr_final/

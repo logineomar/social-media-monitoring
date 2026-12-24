@@ -35,5 +35,14 @@ written before that. So alerts before 7 December are a test on past data, not li
     pip install streamlit torch transformers scipy matplotlib
     streamlit run app.py
 
-The model is too big for GitHub (1.1 GB). Put its folder `xlmr_final` in `models/`, next to or inside the project folder. Without it, the
+### Get the model
+
+The model is too big for GitHub (1.1 GB), so it is on Google Drive: **[download xlmr_final.zip](https://drive.google.com/drive/folders/1YHKhbURE2CpdrP5285m2Fs6b7ZgPwEdL?usp=sharing)**
+
+1. Download `xlmr_final.zip` and unzip it.
+2. Put the folder `xlmr_final` inside `models/`, so that this file exists: `models/xlmr_final/model.safetensors`
+   (not `models/xlmr_final/xlmr_final/...`).
+3. Start the app. It finds the model by itself, and git ignores this folder.
+
+Only the page "Try a text" needs the model. Without it, the
 pages "Compare the airlines" and "Reputation alerts" still work. The app only predicts; it never trains.

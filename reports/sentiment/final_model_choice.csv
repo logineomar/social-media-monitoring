@@ -1,0 +1,7 @@
+model,mean_val_f1,runs,std
+"zero-shot + own data, lr 2e-05",0.739,3,0.01
+"zero-shot + own data, lr 1e-05",0.725,3,0.0132
+"version 2 + own data, lr 2e-05",0.7177,3,0.0114
+"version 2 + own data, lr 1e-05",0.7021,3,0.0029
+"version 2, not adapted",0.6584,1,
+"zero-shot, not adapted",0.6382,1,
