@@ -5,16 +5,11 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from sentiment_alerts import prepare
+from topics import TOPICS
 
 R = "results/"
 BRANDS = {"Emirates": "#257de0", "Qatar Airways": "#f47230", "Etihad": "#00b894"}
 NEG, NEU, POS, INK, SOFT, GRID = "#ec4647", "#d9d9d9", "#257de0", "#191919", "#666666", "#e6e6e6"
-TOPICS = {0: "Airline in general", 1: "App is easy to use", 2: "App in general", 3: "Love / beautiful", 4: "App login and crashes",
-          5: "Man City sponsorship", 6: "Emotional reactions", 7: "Religious phrases", 8: "Enjoyed the video", 9: "Premium economy",
-          10: "Flights and cancellations", 11: "Food", 12: "Seats", 13: "Customer service", 14: "Business class", 15: "Video reviewers",
-          16: "Alcohol", 17: "AI and logo", 18: "Headphones", 19: "Bad experience", 20: "Family", 21: "Music", 22: "Christmas",
-          23: "Racing and champions", 24: "Dates and age", 25: "Virtual windows", 26: "Check-in", 27: "Loyalty and partners",
-          28: "Currency", 29: "UK chat"}
 plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10, "text.color": INK, "axes.labelcolor": SOFT, "xtick.color": SOFT,
                      "ytick.color": INK, "axes.edgecolor": GRID, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.titlelocation": "left", "axes.titlesize": 11, "axes.titleweight": "bold", "savefig.dpi": 160})

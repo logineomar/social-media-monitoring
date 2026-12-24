@@ -5,6 +5,9 @@
 | `sentiment_alerts.py` | applies the 30% negative threshold and finds the alerts (all rules are explained at the top) |
 | `test_sentiment_alerts.py` | 8 tests: `python test_sentiment_alerts.py` |
 | `make_charts.py` | makes the 4 charts |
+| `app.py`, `sentiment_model.py`, `topics.py` | the demo app (3 pages), the model loader and the topic names |
+| `test_app.py` | opens every page of the app: `python test_app.py` |
+| `make_new_days_chart.py` | makes the 14-21 December chart |
 | `mt_topics.csv` | copy of Mariam's (MT) `mentions_analysis.csv`, joined on brand + id |
 | `results/mentions_final_sentiment.csv` | all 27,489 mentions; use the column `final_sentiment` |
 | `results/alerts.csv` | the unusual periods, with example texts |
@@ -26,3 +29,11 @@ written before that. So alerts before 7 December are a test on past data, not li
 52 negative of 127 YouTube comments, 98% of them under one Dj's Aviation video about the delayed engines of a new aircraft.
 
     python sentiment_alerts.py --mentions mentions_with_sentiment_to_21dec.csv --out results_new_days --start 2026-12-14
+
+## Demo app
+
+    pip install streamlit torch transformers scipy matplotlib
+    streamlit run app.py
+
+The model is too big for GitHub (1.1 GB). Put its folder `xlmr_final` in `models/`, next to or inside the project folder. Without it, the
+pages "Compare the airlines" and "Reputation alerts" still work. The app only predicts; it never trains.
