@@ -1,0 +1,249 @@
+﻿group,keyword,score,mentions
+Outliers (no clear topic),india,6.06,12
+Outliers (no clear topic),goat,5.45,7
+Outliers (no clear topic),ice,4.43,7
+Outliers (no clear topic),miles,4.15,8
+Outliers (no clear topic),family,3.92,10
+Outliers (no clear topic),bro,3.81,10
+Outliers (no clear topic),home,3.32,8
+Outliers (no clear topic),kids,3.2,8
+"T0: best airline, airline world, airlines",a380,180.37,309
+"T0: best airline, airline world, airlines",plane,161.91,271
+"T0: best airline, airline world, airlines",best airline,103.12,128
+"T0: best airline, airline world, airlines",airport,69.5,119
+"T0: best airline, airline world, airlines",aircraft,64.76,106
+"T0: best airline, airline world, airlines",air,59.18,166
+"T0: best airline, airline world, airlines",pilot,55.44,94
+"T0: best airline, airline world, airlines",best airlines,53.15,64
+"T10: flights, airlines, cancellations",اللغه العربيه,11.23,15
+"T10: flights, airlines, cancellations",saudi,10.84,21
+"T10: flights, airlines, cancellations",السعوديه,9.81,14
+"T10: flights, airlines, cancellations",gulf,8.25,16
+"T10: flights, airlines, cancellations",israel,7.7,16
+"T10: flights, airlines, cancellations",iran,7.45,22
+"T10: flights, airlines, cancellations",العربيه,7.24,9
+"T10: flights, airlines, cancellations",الرياض والدمام,6.66,11
+"T11: food, meals",food,58.98,122
+"T11: food, meals",meal,23.36,45
+"T11: food, meals",meals,11.75,23
+"T11: food, meals",caviar,7.53,14
+"T11: food, meals",snacks,6.76,12
+"T11: food, meals",chicken,6.56,12
+"T11: food, meals",breakfast,5.62,9
+"T11: food, meals",veg meal,5.59,9
+"T12: seat, المقعد",seats,66.25,112
+"T12: seat, المقعد",seat,44.07,83
+"T12: seat, المقعد",cabin,39.29,66
+"T12: seat, المقعد",crew,29.12,60
+"T12: seat, المقعد",lounge,27.88,48
+"T12: seat, المقعد",cabin crew,22.89,36
+"T12: seat, المقعد",class,8.35,38
+"T12: seat, المقعد",a380,7.85,18
+"T13: customer service, service customer, services",service,129.57,215
+"T13: customer service, service customer, services",customer,24.97,50
+"T13: customer service, service customer, services",services,19.32,30
+"T13: customer service, service customer, services",good service,19.1,23
+"T13: customer service, service customer, services",staff,18.33,33
+"T13: customer service, service customer, services",company,12.31,21
+"T13: customer service, service customer, services",excellent service,11.39,15
+"T13: customer service, service customer, services",excellent,10.26,18
+"T14: business class, class business, class experience",class,93.4,243
+"T14: business class, class business, class experience",business,59.28,143
+"T14: business class, class business, class experience",business class,54.69,102
+"T14: business class, class business, class experience",first class,51.16,96
+"T14: business class, class business, class experience",first,6.91,21
+"T14: business class, class business, class experience",best business class,5.37,8
+"T14: business class, class business, class experience",experience,4.05,11
+"T14: business class, class business, class experience",q suites,3.01,4
+"T15: sam chui, josh cahill, bloke",josh,16.71,46
+"T15: sam chui, josh cahill, bloke",bro,7.31,17
+"T15: sam chui, josh cahill, bloke",guy,6.13,17
+"T15: sam chui, josh cahill, bloke",chui,5.62,12
+"T15: sam chui, josh cahill, bloke",sam chui,5.1,10
+"T15: sam chui, josh cahill, bloke",brother,4.42,8
+"T15: sam chui, josh cahill, bloke",sam,3.84,10
+"T15: sam chui, josh cahill, bloke",josh cahill,3.71,7
+"T16: تشرب كحول, الكحول, alcohol",كحول,20.55,26
+"T16: تشرب كحول, الكحول, alcohol",shower,13.14,24
+"T16: تشرب كحول, الكحول, alcohol",champagne,11.85,17
+"T16: تشرب كحول, الكحول, alcohol",wine,8.98,14
+"T16: تشرب كحول, الكحول, alcohol",تشرب كحول,8.78,10
+"T16: تشرب كحول, الكحول, alcohol",coffee,7.91,12
+"T16: تشرب كحول, الكحول, alcohol",تشرب,7.14,9
+"T16: تشرب كحول, الكحول, alcohol",cup,6.28,12
+"T17: ai, اسامه, logo",ai,36.58,90
+"T17: ai, اسامه, logo",animation,8.09,13
+"T17: ai, اسامه, logo",fake,4.73,7
+"T17: ai, اسامه, logo",ad,4.46,11
+"T17: ai, اسامه, logo",real,4.24,7
+"T17: ai, اسامه, logo",game,3.87,6
+"T17: ai, اسامه, logo",cgi,3.66,10
+"T17: ai, اسامه, logo",slop,3.6,8
+"T18: headphones, earplugs, bluetooth",headphones,30.83,45
+"T18: headphones, earplugs, bluetooth",wifi,24.5,42
+"T18: headphones, earplugs, bluetooth",starlink,8.83,16
+"T18: headphones, earplugs, bluetooth",free wifi,8.82,13
+"T18: headphones, earplugs, bluetooth",free headphones,8.64,12
+"T18: headphones, earplugs, bluetooth",starlink wifi,6.53,9
+"T18: headphones, earplugs, bluetooth",earplugs,3.57,6
+"T18: headphones, earplugs, bluetooth",wi-fi,3.52,7
+"T19: bad experience, سيئ, سيء",bad,9.0,13
+"T19: bad experience, سيئ, سيء",experience,6.71,15
+"T19: bad experience, سيئ, سيء",bad experience,5.0,6
+"T19: bad experience, سيئ, سيء",terrible,4.2,6
+"T19: bad experience, سيئ, سيء",سئ,3.73,5
+"T19: bad experience, سيئ, سيء",poor,3.73,6
+"T19: bad experience, سيئ, سيء",سيئ,3.42,4
+"T19: bad experience, سيئ, سيء",worst experience,3.42,4
+"T1: easy use, use convenient, using",app,319.0,521
+"T1: easy use, use convenient, using",easy,110.24,167
+"T1: easy use, use convenient, using",easy use,64.33,84
+"T1: easy use, use convenient, using",use,48.54,95
+"T1: easy use, use convenient, using",great app,33.69,43
+"T1: easy use, use convenient, using",good app,28.38,35
+"T1: easy use, use convenient, using",user,26.1,46
+"T1: easy use, use convenient, using",application,24.25,42
+"T20: wife, married, name",girl,7.62,18
+"T20: wife, married, name",wife,7.52,14
+"T20: wife, married, name",name,4.25,11
+"T20: wife, married, name",actress,3.09,5
+"T20: wife, married, name",lucky,3.05,5
+"T20: wife, married, name",cute,2.79,4
+"T20: wife, married, name",رحلاتها,2.63,4
+"T20: wife, married, name",hailey,2.34,4
+"T21: music, song, concert",music,17.58,35
+"T21: music, song, concert",song,9.99,20
+"T21: music, song, concert",sound,3.53,7
+"T21: music, song, concert",masterpiece,3.0,6
+"T21: music, song, concert",fardan,2.64,7
+"T21: music, song, concert",plane,1.92,5
+"T21: music, song, concert",hans,1.92,7
+"T21: music, song, concert",música,1.91,3
+"T22: merry christmas, christmas happy, christmas fly",christmas,28.58,40
+"T22: merry christmas, christmas happy, christmas fly",merry christmas,8.87,11
+"T22: merry christmas, christmas happy, christmas fly",santa,7.69,14
+"T22: merry christmas, christmas happy, christmas fly",merry,5.1,12
+"T22: merry christmas, christmas happy, christmas fly",happy,4.47,11
+"T22: merry christmas, christmas happy, christmas fly",holiday,4.42,8
+"T22: merry christmas, christmas happy, christmas fly",december,3.8,8
+"T22: merry christmas, christmas happy, christmas fly",year,3.07,6
+"T23: champion, racing, للطيارات",grand,8.95,32
+"T23: champion, racing, للطيارات",prix,3.61,19
+"T23: champion, racing, للطيارات",max,3.43,9
+"T23: champion, racing, للطيارات",f1,3.34,6
+"T23: champion, racing, للطيارات",times,3.04,8
+"T23: champion, racing, للطيارات",engines,2.84,5
+"T23: champion, racing, للطيارات",car,2.62,5
+"T23: champion, racing, للطيارات",السيارات,2.26,3
+"T24: years going, date, old yet",years,5.18,13
+"T24: years going, date, old yet",time,5.06,13
+"T24: years going, date, old yet",day,4.98,10
+"T24: years going, date, old yet",year,4.15,9
+"T24: years going, date, old yet",date,3.3,7
+"T24: years going, date, old yet",soon,2.79,4
+"T24: years going, date, old yet",season,2.6,5
+"T24: years going, date, old yet",november,2.53,4
+"T25: virtual windows, view virtual, real windows",virtual windows,9.01,16
+"T25: virtual windows, view virtual, real windows",windows,7.23,17
+"T25: virtual windows, view virtual, real windows",simulator,6.97,12
+"T25: virtual windows, view virtual, real windows",microsoft flight simulator,4.43,5
+"T25: virtual windows, view virtual, real windows",window,3.78,9
+"T25: virtual windows, view virtual, real windows",plane,3.45,7
+"T25: virtual windows, view virtual, real windows",flight simulator,3.15,4
+"T25: virtual windows, view virtual, real windows",window blind,2.03,3
+"T26: easy check, check easy, check check",check,4.7,8
+"T26: easy check, check easy, check check",checking,3.53,6
+"T26: easy check, check easy, check check",app,3.35,9
+"T26: easy check, check easy, check check",checkin,3.12,6
+"T26: easy check, check easy, check check",online,2.87,7
+"T26: easy check, check easy, check check",easy,2.65,5
+"T26: easy check, check easy, check check",easy check,2.46,3
+"T26: easy check, check easy, check check",check-in,2.37,4
+"T27: loyalty programme, partnership, indigo",partnership,11.22,27
+"T27: loyalty programme, partnership, indigo",loyalty,6.87,14
+"T27: loyalty programme, partnership, indigo",loyalty partnership,5.57,9
+"T27: loyalty programme, partnership, indigo",indigo,5.33,11
+"T27: loyalty programme, partnership, indigo",hyatt,4.5,10
+"T27: loyalty programme, partnership, indigo",rugby,2.52,5
+"T27: loyalty programme, partnership, indigo",guest,1.84,5
+"T27: loyalty programme, partnership, indigo",indigo launch loyalty partnership,1.71,2
+"T28: change currency, currency change, currencies",currency,11.67,21
+"T28: change currency, currency change, currencies",payment,3.74,7
+"T28: change currency, currency change, currencies",prices,2.25,5
+"T28: change currency, currency change, currencies",app,2.23,8
+"T28: change currency, currency change, currencies",currency selection,1.77,3
+"T28: change currency, currency change, currencies",nothing,1.35,3
+"T28: change currency, currency change, currencies",aed,1.34,5
+"T28: change currency, currency change, currencies",cash,1.33,2
+"T29: harry, uk, brit",harry,7.74,13
+"T29: harry, uk, brit",uk,1.21,2
+"T29: harry, uk, brit",enjoy harry,0.84,1
+"T29: harry, uk, brit",awesome harry,0.82,1
+"T29: harry, uk, brit",love harry,0.78,1
+"T29: harry, uk, brit",hi harry bon voyage,0.77,1
+"T29: harry, uk, brit",whole uk,0.72,1
+"T29: harry, uk, brit",alex,0.71,2
+"T2: airline app, airlines, flights",app,167.57,469
+"T2: airline app, airlines, flights",ticket,61.83,123
+"T2: airline app, airlines, flights",booking,37.65,83
+"T2: airline app, airlines, flights",airport,25.66,54
+"T2: airline app, airlines, flights",refund,20.76,48
+"T2: airline app, airlines, flights",worst airline app,20.59,25
+"T2: airline app, airlines, flights",tickets,20.23,45
+"T2: airline app, airlines, flights",seats,19.43,43
+"T3: love, beautiful, اجمل",experience,61.53,102
+"T3: love, beautiful, اجمل",love,55.96,90
+"T3: love, beautiful, اجمل",good,44.44,60
+"T3: love, beautiful, اجمل",best,42.87,56
+"T3: love, beautiful, اجمل",excellent,28.05,39
+"T3: love, beautiful, اجمل",wow,22.33,35
+"T3: love, beautiful, اجمل",always,22.24,34
+"T3: love, beautiful, اجمل",amazing,19.8,27
+"T4: log app, login, apps",app,360.61,749
+"T4: log app, login, apps",account,59.62,134
+"T4: log app, login, apps",login,45.52,88
+"T4: log app, login, apps",otp,38.67,98
+"T4: log app, login, apps",worst app,36.24,46
+"T4: log app, login, apps",password,27.55,55
+"T4: log app, login, apps",log,17.8,43
+"T4: log app, login, apps",phone,16.18,40
+"T5: man city, premier league, city's",city,51.33,150
+"T5: man city, premier league, city's",premier league,38.08,79
+"T5: man city, premier league, city's",league,24.32,58
+"T5: man city, premier league, city's",man city,21.54,49
+"T5: man city, premier league, city's",club,18.0,41
+"T5: man city, premier league, city's",football,9.9,24
+"T5: man city, premier league, city's",sponsor,8.09,18
+"T5: man city, premier league, city's",man,7.6,31
+"T6: cry, sorry, كمستكا",dream,11.79,17
+"T6: cry, sorry, كمستكا",comment,9.71,21
+"T6: cry, sorry, كمستكا",life,9.12,19
+"T6: cry, sorry, كمستكا",bro,8.88,18
+"T6: cry, sorry, كمستكا",lol,7.13,16
+"T6: cry, sorry, كمستكا",wow,7.01,15
+"T6: cry, sorry, كمستكا",شيرين,6.1,9
+"T6: cry, sorry, كمستكا",time,6.09,20
+"T7: ماشاء الله, ماشاءالله, اللهم",الله,45.16,66
+"T7: ماشاء الله, ماشاءالله, اللهم",شاء الله,13.38,20
+"T7: ماشاء الله, ماشاءالله, اللهم",bhai,10.57,15
+"T7: ماشاء الله, ماشاءالله, اللهم",god,7.95,15
+"T7: ماشاء الله, ماشاءالله, اللهم",ماشاءالله,7.69,10
+"T7: ماشاء الله, ماشاءالله, اللهم",allah,6.57,11
+"T7: ماشاء الله, ماشاءالله, اللهم",ماشاء الله,6.33,8
+"T7: ماشاء الله, ماشاءالله, اللهم",الله وبحمده,6.32,7
+"T8: enjoyed, channel, airlines",great video,25.13,47
+"T8: enjoyed, channel, airlines",nice video,9.01,17
+"T8: enjoyed, channel, airlines",camera,7.04,14
+"T8: enjoyed, channel, airlines",a380,7.02,14
+"T8: enjoyed, channel, airlines",channel,6.28,14
+"T8: enjoyed, channel, airlines",plane,5.86,11
+"T8: enjoyed, channel, airlines",youtube,5.6,12
+"T8: enjoyed, channel, airlines",ice,4.78,9
+"T9: premium economy, economy premium, economy class",economy,67.66,147
+"T9: premium economy, economy premium, economy class",premium economy,28.38,49
+"T9: premium economy, economy premium, economy class",money,23.6,54
+"T9: premium economy, economy premium, economy class",premium,19.57,42
+"T9: premium economy, economy premium, economy class",business,18.27,48
+"T9: premium economy, economy premium, economy class",price,16.6,33
+"T9: premium economy, economy premium, economy class",rich,13.37,22
+"T9: premium economy, economy premium, economy class",luxury,13.36,22

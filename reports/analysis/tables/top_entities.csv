@@ -1,0 +1,61 @@
+﻿type,entity,mentions
+LOC,Dubai,456
+LOC,Doha,279
+LOC,Abu Dhabi,212
+LOC,Qatar,170
+LOC,UAE,116
+LOC,London,107
+LOC,India,99
+LOC,Singapore,84
+LOC,Emirates,80
+LOC,US,75
+LOC,قطر,71
+LOC,Australia,70
+LOC,UK,69
+LOC,Europe,63
+LOC,Middle East,57
+ORG,Emirates,289
+ORG,PL,54
+ORG,Man City,47
+ORG,City,42
+ORG,Qatar Airways,40
+ORG,Singapore Airlines,40
+ORG,Air India,35
+ORG,Etihad,35
+ORG,Qantas,25
+ORG,Airline,23
+ORG,Google,22
+ORG,United,21
+ORG,PIA,20
+ORG,Manchester City,20
+ORG,Ryanair,18
+PER,Dan,72
+PER,Josh,62
+PER,Sam,61
+PER,Emily,28
+PER,Dennis,26
+PER,اوسي,22
+PER,Harry,20
+PER,شيرين,18
+PER,أسامة,17
+PER,Adam,15
+PER,Sam Chui,15
+PER,Josh Cahill,14
+PER,Yann,14
+PER,Hans Zimmer,14
+PER,Bro,11
+PRODUCT,Business Class,617
+PRODUCT,Airbus A380,607
+PRODUCT,Economy Class,498
+PRODUCT,First Class,474
+PRODUCT,Airbus A350,237
+PRODUCT,Airport Lounge,205
+PRODUCT,Boeing 777,204
+PRODUCT,Qsuite,162
+PRODUCT,Premium Economy,159
+PRODUCT,Wi-Fi,112
+PRODUCT,Avios,65
+PRODUCT,Shower Spa,63
+PRODUCT,Etihad Guest,49
+PRODUCT,Skywards,33
+PRODUCT,ICE entertainment,20

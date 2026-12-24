@@ -1,4 +1,5 @@
-"""Demo app (MI). Run from this folder: streamlit run app.py"""
+"""Demo app (MI; the Topics, Audience, Entities, Personas and Evaluation pages are MT's). Run from this folder: streamlit run app.py"""
+import json
 from pathlib import Path
 
 import altair as alt
@@ -10,11 +11,16 @@ from sentiment_model import LABELS, SentimentModel, final_label, model_dir
 from topics import LAST_TOPIC_DAY, NOT_AIRLINE, TOPICS
 
 HERE = Path(__file__).resolve().parent
+MT_DIR = HERE.parent / "reports" / "analysis"      # Part 2 (MT): precomputed outputs only
+MT_TABLES = MT_DIR / "tables"
+MT_HOME_OFFSET = {"Emirates": 4, "Qatar Airways": 3, "Etihad": 4}   # Dubai, Doha, Abu Dhabi
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 COLORS = {"negative": "#ec4647", "neutral": "#bdbdbd", "positive": "#257de0"}
 BRANDS = ["Emirates", "Qatar Airways", "Etihad"]
 SOURCES = {"social": "YouTube comments", "reviews": "App reviews", "news": "News headlines"}
 LEVELS = {"HIGH": "#ec4647", "WATCH": "#f2a600", "one channel": "#8c8c8c"}
-PAGES = {"Try a text": "💬", "Compare the airlines": "📊", "Reputation alerts": "🚨"}
+PAGES = {"Try a text": "💬", "Compare the airlines": "📊", "Reputation alerts": "🚨",
+         "Topics": "🧭", "Audience": "👥", "Entities": "🏷️", "Personas & recommendations": "🎯", "Evaluation": "🧪"}   # last five: MT (Part 2)
 MIN_TOPIC_TEXTS = 10
 CSS = """
 <style>
@@ -201,6 +207,289 @@ def alerts(d):
         "prob_negative": st.column_config.NumberColumn("Negative probability", format="percent")})
 
 
+# ---------- Mariam Tarek (MT), Part 2: topics, audience, entities, personas, evaluation ----------
+# These pages only read the precomputed outputs in reports/analysis/ (no model, no embeddings).
+
+def mt_file(name):
+    return MT_DIR / name
+
+
+@st.cache_data
+def mt_table(name):
+    return pd.read_csv(MT_TABLES / name, encoding="utf-8-sig")
+
+
+def mt_brand(key):
+    return st.radio("Airline", BRANDS, horizontal=True, key=key)
+
+
+def mt_missing(*names):
+    missing = [n for n in names if not (MT_TABLES / n).exists()]
+    if missing:
+        st.warning("Not found in reports/analysis/tables: " + ", ".join(missing) + ". Run `python analyze.py` (or the Kaggle notebook) first.")
+    return bool(missing)
+
+
+def mt_section(text, heading, start_at=None):
+    """The markdown under `heading` (### level), up to the next ### or ## heading."""
+    if start_at:
+        text = text[text.find(start_at):]
+    at = text.find(heading + "\n")
+    if at < 0:
+        return ""
+    body = text[at + len(heading) + 1:]
+    ends = [i for i in (body.find("\n### "), body.find("\n## ")) if i >= 0]
+    return body[:min(ends)].strip() if ends else body.strip()
+
+
+def mt_topics():
+    banner("🧭 Topics", "What each airline's audience talks about: one BERTopic model (30 topics) for the three airlines.")
+    if mt_missing("topics.csv", "topic_share_by_brand.csv", "distinctive_topics.csv", "presentation_topics.csv"):
+        return
+    brand = mt_brand("mt_topics_brand")
+    share, topics = mt_table("topic_share_by_brand.csv"), mt_table("topics.csv")
+    s = share[share["brand"] == brand]
+    known = s[s["topic"] >= 0]
+    a, b, c = st.columns(3)
+    card(a, "topics", "Topics", len(topics[topics["topic"] >= 0]), "one model for all airlines", delta_color="off", delta_arrow="off")
+    card(b, brand.lower().replace(" ", "_"), f"{brand}: biggest topic", f"{known['share_%'].max():.0f}%", known.nlargest(1, "share_%")["topic_label"].iloc[0], delta_color="off", delta_arrow="off")
+    card(c, "outliers", "No clear topic", f"{s.loc[s['topic'] < 0, 'share_%'].sum():.1f}%", f"of {brand}'s mentions", delta_color="off", delta_arrow="off")
+
+    st.subheader(f"Topic share for {brand}")
+    t = known.nlargest(15, "share_%")
+    base = alt.Chart(t).encode(y=alt.Y("topic_label:N", sort="-x", title=None, axis=alt.Axis(labelLimit=330)), x=alt.X("share_%:Q", title="% of the airline's mentions"),
+                               tooltip=[alt.Tooltip("topic_label", title="Topic"), alt.Tooltip("share_%", title="%"), alt.Tooltip("rows", title="Mentions")])
+    show((base.mark_bar(color="#257de0", cornerRadiusEnd=4, size=18) + base.mark_text(align="left", dx=4).encode(text=alt.Text("share_%:Q", format=".1f"))).properties(height=28 * len(t) + 30))
+    st.caption("The 15 biggest topics of this airline. Mentions = YouTube comments and replies, app reviews and news, without low-content comments.")
+
+    st.subheader("Distinctive topics")
+    d = mt_table("distinctive_topics.csv")
+    st.dataframe(d[d["brand"] == brand][["topic_label", "share_%", "others_mean_%", "lift"]], hide_index=True, width="stretch", column_config={
+        "topic_label": st.column_config.TextColumn("Topic", width="large"), "share_%": f"% at {brand}", "others_mean_%": "% at the other two", "lift": "Lift"})
+    left = mt_table("topics_left_out.csv") if (MT_TABLES / "topics_left_out.csv").exists() else pd.DataFrame()
+    st.caption("Topics that are much more common for this airline than for the other two (lift = its share / the others' mean share). "
+               + (f"{len(left)} topics are left out: junk or mostly from one video ({', '.join('T' + left['topic'].astype(str))})." if len(left) else ""))
+
+    st.subheader("Slide heatmap: 15 topics × 3 airlines")
+    p = mt_table("presentation_topics.csv").melt(id_vars=["topic", "topic_label", "size", "spread"], value_vars=BRANDS, var_name="brand", value_name="share")
+    order = mt_table("presentation_topics.csv")["topic_label"].tolist()
+    base = alt.Chart(p).encode(x=alt.X("brand:N", sort=BRANDS, title=None, axis=alt.Axis(orient="top", labelAngle=0)),
+                               y=alt.Y("topic_label:N", sort=order, title=None, axis=alt.Axis(labelLimit=330)))
+    show((base.mark_rect(stroke="white", strokeWidth=2).encode(color=alt.Color("share:Q", scale=alt.Scale(scheme="blues"), legend=None),
+                                                              tooltip=[alt.Tooltip("topic_label", title="Topic"), alt.Tooltip("brand", title="Airline"), alt.Tooltip("share", title="% of mentions")])
+          + base.mark_text(fontSize=12).encode(text=alt.Text("share:Q", format=".1f"), color=alt.condition("datum.share > 8", alt.value("white"), alt.value("#14263d"))))
+         .properties(height=30 * len(order) + 40))
+    st.caption("% of each airline's mentions in each topic. The 15 topics that differ most between the airlines (size 100+, not mostly Arabic, not left out).")
+
+    if (MT_TABLES / "sentiment_by_topic.csv").exists():
+        st.subheader("Sentiment per topic")
+        x = mt_table("sentiment_by_topic.csv")
+        x = x[(x["brand"] == brand) & (x["topic"] >= 0) & (x["rows"] >= MIN_TOPIC_TEXTS)]
+        if len(left):
+            x = x[~x["topic"].isin(left["topic"])]
+        x = x.nlargest(12, "rows")
+        m = x.melt(id_vars=["topic_label", "rows"], value_vars=[f"{l}_%" for l in LABELS], var_name="sentiment", value_name="share")
+        m["sentiment"] = m["sentiment"].str[:-2]
+        m["order"] = m["sentiment"].map({l: i for i, l in enumerate(LABELS)})
+        show(alt.Chart(m).mark_bar(size=18, stroke="white", strokeWidth=1).encode(
+            y=alt.Y("topic_label:N", sort=x.sort_values("negative_%", ascending=False)["topic_label"].tolist(), title=None,
+                    axis=alt.Axis(labelLimit=330, labelOverlap=False, labelPadding=6)),
+            x=alt.X("share:Q", title="% of the topic's mentions", scale=alt.Scale(domain=[0, 100], nice=False, clamp=True)), order="order:Q",
+            color=alt.Color("sentiment:N", title=None, scale=alt.Scale(domain=LABELS, range=list(COLORS.values())), legend=alt.Legend(orient="bottom")),
+            tooltip=[alt.Tooltip("topic_label", title="Topic"), alt.Tooltip("sentiment", title="Sentiment"), alt.Tooltip("share", title="%"), alt.Tooltip("rows", title="Mentions")]
+        ).properties(height=alt.Step(32)))
+        st.caption(f"Sentiment labels from Part 3 (MI), joined on brand + id; {int(x['rows'].sum()):,} mentions in the {len(x)} biggest topics shown, most negative first. "
+                   "Junk and single-video topics are left out, as in the distinctive table.")
+
+    st.subheader("All topics")
+    tt = topics[topics["topic"] >= 0].merge(s[["topic", "share_%"]].rename(columns={"share_%": "brand_share"}), on="topic", how="left")
+    tt["left_out"] = tt["topic"].isin(left["topic"]) if len(left) else False
+    st.dataframe(tt[["label", "size", "share_%", "brand_share", "keybert_words", "left_out"]], hide_index=True, width="stretch", column_config={
+        "label": st.column_config.TextColumn("Topic", width="medium"), "size": "Mentions", "share_%": "% of all", "brand_share": f"% at {brand}",
+        "keybert_words": st.column_config.TextColumn("Top words", width="large"), "left_out": "Left out"})
+
+
+def mt_audience():
+    banner("👥 Audience", "Where and when each airline's audience is active, and which channels lead the conversation.")
+    if mt_missing("brand_overview.csv", "comments_by_hour_utc.csv", "comments_by_weekday.csv", "by_channel.csv", "engagement_by_content_type.csv"):
+        return
+    brand = mt_brand("mt_audience_brand")
+    o = mt_table("brand_overview.csv").set_index("brand").loc[brand]
+    a, b, c, d = st.columns(4)
+    card(a, brand.lower().replace(" ", "_"), "Audience comments", f"{int(o['audience_comments_replies']):,}", "YouTube comments and replies", delta_color="off", delta_arrow="off")
+    card(b, "official", "On the official channel", f"{o['official_channel_%']:.0f}%", "the rest is on other creators", delta_color="off", delta_arrow="off")
+    card(c, "arabic", "In Arabic", f"{o['arabic_audience_%']:.0f}%", "of audience comments", delta_color="off", delta_arrow="off")
+    card(d, "peak", "Busiest hours", str(o["peak_local"]).split(" ")[0], f"home time ({str(o['peak_local']).split(' ', 1)[-1].strip('()')})", delta_color="off", delta_arrow="off")
+
+    st.subheader("When: YouTube comments by hour")
+    h = mt_table("comments_by_hour_utc.csv")
+    h = h[h["brand"] == brand].assign(local=lambda x: (x["hour"] + MT_HOME_OFFSET[brand]) % 24)
+    show(alt.Chart(h).mark_bar(color="#257de0", cornerRadiusEnd=3).encode(
+        x=alt.X("local:O", title=f"Hour of the day, home time (UTC+{MT_HOME_OFFSET[brand]})"), y=alt.Y("comments:Q", title="Comments"),
+        tooltip=[alt.Tooltip("local", title="Hour"), "comments"]).properties(height=240))
+    w = mt_table("comments_by_weekday.csv")
+    w = w[w["brand"] == brand]
+    show(alt.Chart(w).mark_bar(color="#1d5fae", cornerRadiusEnd=3, size=34).encode(
+        x=alt.X("weekday:N", sort=WEEKDAYS, title=None), y=alt.Y("comments:Q", title="Comments"), tooltip=["weekday", "comments"]).properties(height=220))
+    st.caption("Each video's first 48 hours are skipped, so the creator's upload time does not decide the peak. Weekdays are UTC days.")
+
+    st.subheader("When, per platform")
+    rows = [{"platform": "YouTube (audience comments)", "busiest 3 hours (home time)": str(o["peak_local"]).split(" ")[0], "busiest day": o["busiest_day"], "countries": "worldwide"}]
+    if (MT_TABLES / "insights_store_timing.csv").exists():
+        st_ = mt_table("insights_store_timing.csv")
+        for r in st_[st_["brand"] == brand].itertuples():
+            rows.append({"platform": {"google_play": "Google Play reviews", "app_store": "App Store reviews"}.get(r.source, r.source),
+                         "busiest 3 hours (home time)": r.peak_local, "busiest day": r.busiest_day, "countries": r.countries})
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+    st.subheader("Who: top YouTube channels")
+    ch = mt_table("by_channel.csv")
+    ch = ch[(ch["brand"] == brand) & (ch["source"] == "youtube") & (ch["audience_comments"] > 0)].nlargest(10, "audience_comments")
+    ch["who"] = ch["official"].map({True: "official channel", False: "independent creator"})
+    show(alt.Chart(ch).mark_bar(cornerRadiusEnd=4, size=20).encode(
+        y=alt.Y("channel:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260)), x=alt.X("audience_comments:Q", title="Audience comments"),
+        color=alt.Color("who:N", title=None, scale=alt.Scale(domain=["official channel", "independent creator"], range=["#f47230", "#257de0"]), legend=alt.Legend(orient="bottom")),
+        tooltip=["channel", "audience_comments", alt.Tooltip("popular_%", title="% with 10+ likes"), alt.Tooltip("ar_share", title="% Arabic")]
+    ).properties(height=30 * len(ch) + 40))
+    st.dataframe(ch[["channel", "audience_comments", "popular_%", "ar_share", "videos", "official"]], hide_index=True, width="stretch", column_config={
+        "channel": "Channel", "audience_comments": "Audience comments", "popular_%": "% with 10+ likes", "ar_share": "% Arabic", "videos": "Videos", "official": "Official"})
+    st.caption("Comments were collected up to a fixed number per video, so this shows where the talk happens, not exact audience size. "
+               "Rank creators by '% with 10+ likes', not total likes: one viral comment can hold half of a video's likes.")
+
+    st.subheader("Engagement by content type")
+    e = mt_table("engagement_by_content_type.csv")
+    st.dataframe(e[e["brand"] == brand].drop(columns="brand"), hide_index=True, width="stretch", column_config={"popular_%": "% with 10+"})
+    st.caption("Compare one kind across the airlines, not kinds with each other: likes, 'helpful' votes and news are different units.")
+
+
+def mt_entities():
+    banner("🏷️ Entities", "People, places, organisations and products the audience names (multilingual NER plus a product list).")
+    if mt_missing("top_entities_by_brand.csv"):
+        return
+    brand = mt_brand("mt_entities_brand")
+    e = mt_table("top_entities_by_brand.csv")
+    e = e[e["brand"] == brand]
+    names = {"PER": "People", "LOC": "Places", "PRODUCT": "Products", "ORG": "Organisations"}
+    for col, (typ, name) in zip([*st.columns(2), *st.columns(2)], names.items()):
+        x = e[e["type"] == typ].nlargest(10, "mentions")
+        with col:
+            st.subheader(name)
+            if x.empty:
+                st.info("None found.")
+                continue
+            base = alt.Chart(x).encode(y=alt.Y("entity:N", sort="-x", title=None, axis=alt.Axis(labelLimit=200)), x=alt.X("mentions:Q", title="Mentions"), tooltip=["entity", "mentions"])
+            show((base.mark_bar(color="#257de0", cornerRadiusEnd=4, size=16) + base.mark_text(align="left", dx=4).encode(text="mentions:Q")).properties(height=26 * len(x) + 30))
+    ner = (mt_json("eval_summary.json") or {}).get("ner", {})
+    st.caption(f"The airline's own name and religious phrases are left out of the counts. Each mention counts once."
+               + (f" On 60 hand-labelled test mentions the NER scores F1 {ner['f1']:.2f} (precision {ner['precision']:.2f}, recall {ner['recall']:.2f})." if ner.get("labelled") else ""))
+
+
+@st.cache_data
+def mt_json(name):
+    path = MT_TABLES / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+@st.cache_data
+def mt_text(name):
+    path = mt_file(name)
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def mt_personas():
+    banner("🎯 Personas & recommendations", "Who the audience is, where it is, and what to do about it on each platform.")
+    if mt_missing("insights_personas.csv"):
+        return
+    brand = mt_brand("mt_personas_brand")
+    p = mt_table("insights_personas.csv")
+    p = p[p["brand"] == brand]
+    names = {"aviation_enthusiasts": "Cabin & creator watchers", "app_users": "App users", "arabic_speakers": "Arabic-speaking audience", "sports_fans": "Sports fans"}
+    for col, (key, name) in zip(st.columns(4), names.items()):
+        r = p[p["persona"] == key]
+        if len(r):
+            card(col, f"persona_{key}", name, f"{r['share_of_audience_%'].iloc[0]:.0f}%", f"{int(r['rows'].iloc[0]):,} of {int(r['audience_rows'].iloc[0]):,}", delta_color="off", delta_arrow="off")
+    st.caption("Share of the airline's audience (YouTube comments and replies plus app reviews). Personas can overlap. "
+               "'Sports fans' is mostly one news video (Etihad and Man City), so it is an event, not a stable group.")
+    t = p.assign(persona=p["persona"].map(names).fillna(p["persona"]))
+    st.dataframe(t[["persona", "share_of_audience_%", "youtube_%", "google_play_%", "app_store_%", "arabic_%", "top_topics", "top_channels"]], hide_index=True, width="stretch", column_config={
+        "persona": "Persona", "share_of_audience_%": "% of audience", "youtube_%": "% YouTube", "google_play_%": "% Google Play", "app_store_%": "% App Store",
+        "arabic_%": "% Arabic", "top_topics": st.column_config.TextColumn("Top topics", width="large"), "top_channels": st.column_config.TextColumn("Top channels", width="medium")})
+
+    text = mt_text("audience_insights.md")
+    recs = mt_section(text, f"### {brand}", start_at="## 5. Recommendations")
+    if recs:
+        st.subheader(f"Recommendations for {brand}")
+        st.markdown(recs)
+    platform = mt_section(text, "### Per platform", start_at="## 5. Recommendations")
+    if platform:
+        with st.expander("Recommendations per platform (all airlines)"):
+            st.markdown(platform)
+    st.caption("From reports/analysis/audience_insights.md; the names in brackets are the tables each claim comes from.")
+
+
+def mt_evaluation():
+    banner("🧪 Evaluation", "How good the topics and entities are: automatic coherence, and hand-checked samples of 60 test mentions each.")
+    if mt_missing("model_comparison.csv"):
+        return
+    summary = mt_json("eval_summary.json") or {}
+    mc = mt_table("model_comparison.csv")
+    tc, ner = summary.get("topic_check", {}), summary.get("ner", {})
+    a, b, c = st.columns(3)
+    card(a, "bertopic", "BERTopic coherence (c_v, test)", f"{mc['c_v_test'].iloc[0]:.3f}", f"NPMI {mc['c_npmi_test'].iloc[0]:.3f}", delta_color="off", delta_arrow="off")
+    if tc.get("labelled"):
+        card(b, "topic_check", "Mentions in a sensible topic", f"{tc['sensible_%']:.0f}%", f"{tc['sensible']} of {tc['labelled']} checked by hand", delta_color="off", delta_arrow="off")
+    if ner.get("labelled"):
+        card(c, "ner", "NER F1 (exact match)", f"{ner['f1']:.2f}", f"precision {ner['precision']:.2f}, recall {ner['recall']:.2f}", delta_color="off", delta_arrow="off")
+
+    st.subheader("BERTopic vs LDA on the test split")
+    m = mc.melt(id_vars=["model"], value_vars=["c_v_test", "c_npmi_test"], var_name="metric", value_name="value")
+    m["metric"] = m["metric"].map({"c_v_test": "c_v (0 to 1)", "c_npmi_test": "NPMI (-1 to 1)"})
+    show(alt.Chart(m).mark_bar(size=16, cornerRadiusEnd=3).encode(
+        y=alt.Y("model:N", title=None, axis=alt.Axis(labelLimit=260)), yOffset="metric:N", x=alt.X("value:Q", title="Coherence (higher is better)"),
+        color=alt.Color("metric:N", title=None, scale=alt.Scale(range=["#257de0", "#f47230"]), legend=alt.Legend(orient="bottom")),
+        tooltip=["model", "metric", alt.Tooltip("value", format=".3f")]).properties(height=260))
+    st.dataframe(mc, hide_index=True, width="stretch")
+    st.caption("Both models were fitted on the train split. LDA scores higher on c_v, BERTopic on NPMI; coherence only measures word co-occurrence, which is why topics were also checked by hand.")
+
+    st.subheader("BERTopic variants")
+    if (MT_TABLES / "bertopic_variant_sweep_96462db.csv").exists():
+        g = mt_table("bertopic_variant_sweep_96462db.csv")
+        st.dataframe(g, hide_index=True, width="stretch", column_config={"largest_topic_%": "Largest topic %", "c_v_val": "c_v (val)", "c_npmi_val": "NPMI (val)"})
+    if (MT_TABLES / "bertopic_variant_fixed.csv").exists():
+        f = mt_table("bertopic_variant_fixed.csv").iloc[0]
+        st.caption(f"Grid of run 96462db, chosen on val. No variant met the 15% limit for the largest topic, so the variant with the best val coherence was fixed: "
+                   f"{f['variant']}, N = {int(f['nr_topics'])} (c_v {f['c_v_val']:.3f}, largest topic {f['largest_topic_%']:.1f}%).")
+
+    st.subheader("Hand check of topic assignments")
+    if tc.get("labelled"):
+        c1, c2 = st.columns(2)
+        with c1:
+            st.dataframe(mt_table("eval_topic_by_airline.csv"), hide_index=True, width="stretch", column_config={"brand": "Airline", "sensible_%": "% sensible"})
+        with c2:
+            st.dataframe(mt_table("eval_topic_by_length.csv"), hide_index=True, width="stretch", column_config={"words": "Words in the mention", "sensible_%": "% sensible"})
+        with st.expander("Per topic"):
+            st.dataframe(mt_table("eval_topic_by_topic.csv"), hide_index=True, width="stretch")
+        best = tc.get("most_suggested_better_topic")
+        st.caption(f"{tc['sensible']} of {tc['labelled']} test mentions sit in a topic that makes sense."
+                   + (f" Most suggested better topic: {best['topic_label']} ({best['times']} times)." if best else "")
+                   + " Clear themes (login, easy to use) are near-perfect; long mentions that mix several themes are the weakest.")
+    else:
+        st.info("The topic sheet is not scored yet: run `python evaluate.py`.")
+
+    st.subheader("NER against hand-labelled entities")
+    if ner.get("labelled"):
+        c1, c2 = st.columns(2)
+        with c1:
+            st.dataframe(mt_table("eval_ner_by_type.csv"), hide_index=True, width="stretch")
+        with c2:
+            st.dataframe(mt_table("eval_ner_by_airline.csv"), hide_index=True, width="stretch", column_config={"brand": "Airline"})
+        ag = ner.get("ai_agreement") or {}
+        st.caption(f"{ner['labelled']} test mentions; exact match on entity and type. "
+                   + (f"Labels were AI-suggested from the text, then checked row by row by a person, who changed {ag['differ']} of {ag['labelled']} rows." if ag else ""))
+    else:
+        st.info("The NER sheet is not scored yet: run `python evaluate.py`.")
+
+
 st.markdown(CSS, unsafe_allow_html=True)
 st.sidebar.title("✈️ Airline reputation monitor")
 page = st.sidebar.radio("Page", list(PAGES), format_func=lambda p: f"{PAGES[p]}  {p}", label_visibility="collapsed")
@@ -209,5 +498,15 @@ if page == "Try a text":
     try_text()
 elif page == "Compare the airlines":
     compare(get_data())
-else:
+elif page == "Reputation alerts":
     alerts(get_data())
+elif page == "Topics":
+    mt_topics()
+elif page == "Audience":
+    mt_audience()
+elif page == "Entities":
+    mt_entities()
+elif page == "Personas & recommendations":
+    mt_personas()
+elif page == "Evaluation":
+    mt_evaluation()

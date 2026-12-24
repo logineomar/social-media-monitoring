@@ -308,3 +308,37 @@ tests/               256 unit tests (no internet or API keys needed)
 docs/                methodology.md, data_dictionary.md, relevance_labelling_guide.md
 reports/             stats.md, eda_summary.md, figures/, *_results.json
 ```
+
+## 6. Part 2: audience and topic analysis (owner: MT)
+
+Reads `data/processed/mentions.jsonl` and finds **where and when** the audience talks about the brand,
+**what** it talks about (topics, keywords) and **which** products, places, people and organizations it names.
+Methodology and evaluation: [docs/analysis_methodology.md](docs/analysis_methodology.md).
+
+```powershell
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build, before requirements.txt
+pip install -r requirements.txt
+python analyze.py             # about 15 min on a laptop CPU the first time (downloads ~1.5 GB of models)
+python analyze.py --skip-ner  # faster; embeddings and NER output are cached in .cache/ and reused
+python evaluate.py            # scores the manual checks once the validation sheets are filled in
+```
+
+| Output | Contents |
+|---|---|
+| `reports/analysis/analysis_report.md` | recommendations, audience statistics, topics, keywords, entities, coherence |
+| `reports/analysis/figures/*.png` | charts for the report and slides |
+| `reports/analysis/html/*.html` | interactive BERTopic charts (topic map, words per topic, hierarchy) |
+| `reports/analysis/tables/*.csv` | every table in the report |
+| `reports/analysis/validation/*.csv` | sheets for the manual topic check and the NER test set |
+| `data/processed/mentions_analysis.csv` | per mention: topic, keywords, entities (join on `id`) |
+
+**Manual checks** (needed for the evaluation):
+1. `topic_validation_sheet.csv`: write `y` or `n` in `fits_topic` for each row.
+2. `ner_validation_sheet.csv`: write every entity in `gold_entities` as `Dubai | LOC ; Tim Clark | PER ; A380 | PRODUCT`
+   (types PER, ORG, LOC, PRODUCT), or `-` if there are none. Don't look at the model's output while doing this.
+3. Run `python evaluate.py`, which writes `reports/analysis/evaluation.md`.
+
+The sheets are never overwritten by `analyze.py` (unless `--new-sheets` is passed), so labels are not lost.
+
+Settings are under `"analysis"` in `config.json`: models, minimum topic size, train/test split, product aliases,
+entities to ignore, and how many hours after a video's upload to skip in timing statistics.

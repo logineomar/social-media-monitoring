@@ -221,5 +221,104 @@
         "قطاع الطيران الإماراتي"
       ]
     }
+  },
+  "analysis": {
+    "seed": 42,
+    "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "ner_model": "Davlan/xlm-roberta-base-ner-hrl",
+    "min_topic_size": 15,
+    "nr_topics_options": [30, 40, 50],
+    "outlier_threshold": 0.35,
+    "exclude_first_hours_after_upload": 48,
+    "lda_topic_range": [5, 20],
+    "lda_topic_step": 3,
+    "keywords_top_n": 5,
+    "keyword_method": "mmr",
+    "keyword_diversity": 0.5,
+    "keyword_extra_stopwords": ["airline", "airlines", "flight", "flights", "fly", "flying"],
+    "distinctive_min_rows": 20,
+    "sanity_check_topic_words": ["city", "manchester", "football", "league", "premier", "club", "مانشستر", "سيتي"],
+    "validation_per_brand": 20,
+    "validation_split": "test",
+    "ner_validation_per_brand": 20,
+    "ner_ignore": ["god", "allah", "lord", "jesus", "الله", "محمد", "ربنا"],
+    "own_airline_names": {"Emirates": ["EK"], "Qatar Airways": ["QR"], "Etihad": ["EY", "Ethihad", "Ethiad"]},
+    "entity_type_fixes": {"ICE": {"name": "ICE entertainment", "type": "PRODUCT"}, "Avios": {"name": "Avios", "type": "PRODUCT"}},
+    "extra_topic_stopwords": ["video", "videos", "like", "one", "much", "really", "would", "even", "see", "watch", "watching", "please", "thanks", "thank"],
+    "airline_proxies": {
+      "airline": [
+        "emirate", "emrites", "emirtes", "emerites", "emerates", "emirets", "emarites", "emriates", "flyemirates",
+        "ethihad", "ethiad", "eithad", "ethaid", "itihad", "eitihad", "efihad",
+        "qatari", "qater", "quatar", "katar", "qutar", "qtar", "qatarairways", "qatarairlines", "etihadairways", "emiratesairline", "emiratesairlines",
+        "airway", "ek", "qr", "ey",
+        "الاماراتيه", "الاماراتي", "اماراتي", "والامارات", "بالامارات", "للامارات", "والاتحاد",
+        "القطري", "قطري", "قطريه", "للقطريه", "عالقطريه"
+      ],
+      "place": [
+        "dubai", "dubi", "abu dhabi", "abudhabi", "abudabi", "dhabi", "doha", "dxb", "auh", "doh",
+        "دبي", "لدبي", "ابوظبي", "أبو ظبي", "ظبي", "بوظبي", "الدوحة", "دوحة", "قطر", "بقطر"
+      ],
+      "glue": ["airline", "airlines", "airways", "airway", "طيران", "الطيران", "خطوط", "الخطوط", "الجوية", "للطيران"],
+      "mask_only": ["أبو"],
+      "keep": ["qr code", "qr codes", "united arab emirates", "الإمارات العربية المتحدة", "الامارات العربية"],
+      "placeholders": {
+        "airline": {"en": "the airline", "ar": "شركة الطيران"},
+        "place": {"en": "the city", "ar": "المدينة"}
+      }
+    },
+    "distinctive_exclude": [
+      {"words": ["never", "gonna"], "reason": "song lyrics (\"never gonna give you up\") quoted in comments, not a theme"},
+      {"words": ["hehehe"], "reason": "laughter and remarks on the filming / thumbnail, not about the airline"},
+      {"words": ["ai"], "any": ["cgi", "irl"], "reason": "\"is this AI / CGI or real\" remarks on the video, not about the airline"},
+      {"words": ["cute", "adorable"], "reason": "reactions to a child in a video, not about the airline"},
+      {"words": ["crying", "tears"], "reason": "emotional reactions (crying, tears) to a video, not about the airline"},
+      {"words": ["wife", "married"], "reason": "remarks about a wife / a girl in a video (\"lucky girl\", \"cute\", names), not about the airline"},
+      {"words": ["music"], "any": ["zimmer", "concert"], "reason": "music and boarding music (Hans Zimmer); 31% of it from one video, so its lead for Qatar Airways mostly reflects one comment section (caveat: the boarding music itself is a real Qatar Airways theme)"},
+      {"any": ["best best", "simply best"], "reason": "\"best best\" / \"simply best\": praise with no subject, not a theme"}
+    ],
+    "presentation_topics": {"n": 15, "min_size": 100},
+    "single_video_min": 40,
+    "personas": {
+      "_note": "topic ids of the final run (7bd7594, tables/topics.csv); update them if the topic model is refitted",
+      "aviation_enthusiasts": {"sources": ["youtube"], "topics": [8, 9, 11, 12, 14, 15, 16, 18, 25]},
+      "app_users": {"sources": ["google_play", "app_store"]},
+      "arabic_speakers": {"lang": "ar"},
+      "sports_fans": {"topics": [5, 23]}
+    },
+    "topic_variants": {
+      "inputs": ["placeholder", "deleted"],
+      "merges": ["embeddings", "ctfidf"],
+      "max_largest_topic_%": 15
+    },
+    "bertopic_variant": {
+      "input": "deleted",
+      "merge": "embeddings",
+      "nr_topics": 30,
+      "chosen_from": "tables/bertopic_variant_sweep_96462db.csv"
+    },
+    "products": {
+      "Airbus A380": ["a380", "a 380", "airbus 380"],
+      "Airbus A350": ["a350", "a 350", "airbus 350"],
+      "Boeing 777": ["777", "777-300er", "777x", "777اكس", "b777", "boeing 777"],
+      "First Class": ["first class", "الدرجة الأولى", "درجة أولى"],
+      "Business Class": ["business class", "درجة رجال الأعمال", "درجة الأعمال", "بيزنس"],
+      "Premium Economy": ["premium economy", "السياحية الممتازة"],
+      "Economy Class": ["economy class", "economy", "الدرجة السياحية", "درجة سياحية"],
+      "Shower Spa": ["shower spa", "shower"],
+      "Onboard Lounge": ["onboard lounge", "on board lounge", "bar lounge", "onboard bar"],
+      "Airport Lounge": ["lounge", "لاونج", "اللاونج", "صالة كبار الزوار", "صالة رجال الأعمال", "صالة الدرجة الأولى"],
+      "Skywards": ["skywards", "سكاي واردز"],
+      "ICE entertainment": ["ice entertainment", "emirates ice"],
+      "Inflight entertainment": ["inflight entertainment", "in-flight entertainment"],
+      "Chauffeur service": ["chauffeur", "سائق خاص"],
+      "Wi-Fi": ["wi-fi", "wifi"],
+      "Qsuite": ["qsuite", "qsuites", "q suite", "q suites", "q-suite", "q-suites", "كيو سويت"],
+      "Privilege Club": ["privilege club", "qatar privilege club", "نادي الامتياز"],
+      "Avios": ["avios", "افيوس"],
+      "Etihad Guest": ["etihad guest", "ضيف الاتحاد"],
+      "The Residence": ["the residence"],
+      "The Apartment": ["the apartment", "first apartment", "first apartments"],
+      "Business Studio": ["business studio"]
+    }
   }
 }

@@ -1,0 +1,22 @@
+﻿scope,brand,kind,unit,rows,popular_%,median,mean,max
+audience comments,Emirates,comment,likes,6175,6.4,0.0,6.8,3345
+audience comments,Emirates,reply,likes,1209,5.3,0.0,2.1,82
+all mentions,Emirates,article,none (news has no engagement),319,,0.0,0.0,0
+all mentions,Emirates,comment,likes,6185,6.5,0.0,6.8,3345
+all mentions,Emirates,reply,likes,1807,4.0,0.0,2.2,370
+all mentions,Emirates,review,helpful votes,2212,1.9,0.0,0.9,50
+all mentions,Emirates,video,likes,91,,637.0,6991.3,108981
+audience comments,Qatar Airways,comment,likes,4697,9.3,0.0,24.3,33277
+audience comments,Qatar Airways,reply,likes,1062,7.1,0.0,4.8,1494
+all mentions,Qatar Airways,article,none (news has no engagement),403,,0.0,0.0,0
+all mentions,Qatar Airways,comment,likes,4707,9.3,0.0,24.3,33277
+all mentions,Qatar Airways,reply,likes,1413,5.8,0.0,4.2,1494
+all mentions,Qatar Airways,review,helpful votes,2063,12.8,0.0,10.8,1842
+all mentions,Qatar Airways,video,likes,80,,538.0,41254.9,2852404
+audience comments,Etihad,reply,likes,1204,9.4,1.0,4.0,150
+audience comments,Etihad,comment,likes,4001,9.3,0.0,20.1,8610
+all mentions,Etihad,article,none (news has no engagement),340,,0.0,0.0,0
+all mentions,Etihad,comment,likes,4011,9.4,0.0,20.1,8610
+all mentions,Etihad,reply,likes,1468,8.2,0.0,3.5,150
+all mentions,Etihad,review,helpful votes,2316,1.1,0.0,0.5,52
+all mentions,Etihad,video,likes,74,,948.0,21401.8,1039232

@@ -1,0 +1,4 @@
+model,topics,c_v_test,c_npmi_test,diversity,c_v_val,c_v_train,raw_outliers_test_%
+"BERTopic (N=30, chosen on val)",30,0.4779,-0.182,0.873,0.4662,0.5627,49.7
+"LDA (k=17, chosen on val)",17,0.5156,-0.2529,0.953,0.49,0.5417,
+"LDA (k=30, same N as BERTopic)",30,0.431,-0.3234,0.95,0.4087,0.4862,

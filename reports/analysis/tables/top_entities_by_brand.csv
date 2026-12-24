@@ -1,0 +1,121 @@
+﻿brand,type,entity,mentions
+Emirates,LOC,Dubai,364
+Emirates,LOC,Qatar,64
+Emirates,LOC,UAE,47
+Emirates,LOC,Iran,30
+Emirates,LOC,Australia,27
+Emirates,LOC,US,26
+Emirates,LOC,Sydney,26
+Emirates,LOC,India,25
+Emirates,LOC,Europe,25
+Emirates,LOC,London,24
+Emirates,ORG,PIA,18
+Emirates,ORG,Qatar Airways,17
+Emirates,ORG,Qantas,14
+Emirates,ORG,Etihad,13
+Emirates,ORG,Singapore Airlines,11
+Emirates,ORG,Air India,10
+Emirates,ORG,Lufthansa,8
+Emirates,ORG,United,7
+Emirates,ORG,JAL,7
+Emirates,ORG,Airline,7
+Emirates,PER,Sam,56
+Emirates,PER,Dan,43
+Emirates,PER,Emily,28
+Emirates,PER,شيرين,14
+Emirates,PER,اوسي,10
+Emirates,PER,عمرو,10
+Emirates,PER,Rudolph,7
+Emirates,PER,Santa,7
+Emirates,PER,Tim Clark,7
+Emirates,PER,Kevin,7
+Emirates,PRODUCT,Airbus A380,351
+Emirates,PRODUCT,First Class,236
+Emirates,PRODUCT,Business Class,217
+Emirates,PRODUCT,Economy Class,201
+Emirates,PRODUCT,Premium Economy,123
+Emirates,PRODUCT,Airbus A350,101
+Emirates,PRODUCT,Boeing 777,93
+Emirates,PRODUCT,Airport Lounge,75
+Emirates,PRODUCT,Skywards,32
+Emirates,PRODUCT,Shower Spa,25
+Qatar Airways,LOC,Doha,251
+Qatar Airways,LOC,قطر,69
+Qatar Airways,LOC,London,42
+Qatar Airways,LOC,Dubai,38
+Qatar Airways,LOC,Singapore,35
+Qatar Airways,LOC,India,34
+Qatar Airways,LOC,Emirates,29
+Qatar Airways,LOC,استراليا,28
+Qatar Airways,LOC,الدوحة,26
+Qatar Airways,LOC,US,24
+Qatar Airways,ORG,Emirates,125
+Qatar Airways,ORG,Etihad,22
+Qatar Airways,ORG,IndiGo,16
+Qatar Airways,ORG,Google,15
+Qatar Airways,ORG,Singapore Airlines,14
+Qatar Airways,ORG,Airline,9
+Qatar Airways,ORG,British Airways,9
+Qatar Airways,ORG,Ryanair,7
+Qatar Airways,ORG,American Airlines,7
+Qatar Airways,ORG,Lufthansa,7
+Qatar Airways,PER,Josh,61
+Qatar Airways,PER,Harry,20
+Qatar Airways,PER,Dan,16
+Qatar Airways,PER,Sam Chui,15
+Qatar Airways,PER,Adam,14
+Qatar Airways,PER,Hans Zimmer,14
+Qatar Airways,PER,Josh Cahill,10
+Qatar Airways,PER,Jayden,9
+Qatar Airways,PER,Max,8
+Qatar Airways,PER,Hailey,7
+Qatar Airways,PRODUCT,Business Class,182
+Qatar Airways,PRODUCT,Airbus A380,161
+Qatar Airways,PRODUCT,Qsuite,149
+Qatar Airways,PRODUCT,Economy Class,134
+Qatar Airways,PRODUCT,First Class,92
+Qatar Airways,PRODUCT,Airbus A350,82
+Qatar Airways,PRODUCT,Boeing 777,78
+Qatar Airways,PRODUCT,Avios,64
+Qatar Airways,PRODUCT,Airport Lounge,55
+Qatar Airways,PRODUCT,Wi-Fi,51
+Etihad,LOC,Abu Dhabi,191
+Etihad,LOC,Qatar,106
+Etihad,LOC,UAE,64
+Etihad,LOC,Dubai,54
+Etihad,LOC,Emirates,51
+Etihad,LOC,London,41
+Etihad,LOC,India,40
+Etihad,LOC,UK,40
+Etihad,LOC,Manchester,32
+Etihad,LOC,US,25
+Etihad,ORG,Emirates,164
+Etihad,ORG,PL,54
+Etihad,ORG,Man City,47
+Etihad,ORG,City,42
+Etihad,ORG,Qatar Airways,23
+Etihad,ORG,Manchester City,20
+Etihad,ORG,Air India,19
+Etihad,ORG,Singapore Airlines,15
+Etihad,ORG,Air Arabia,15
+Etihad,ORG,EPL,15
+Etihad,PER,Dennis,26
+Etihad,PER,Dan,13
+Etihad,PER,أوسي,11
+Etihad,PER,Paddy,11
+Etihad,PER,أسامة,9
+Etihad,PER,أسامة،,7
+Etihad,PER,Burnham,7
+Etihad,PER,Alex,6
+Etihad,PER,Alexander,4
+Etihad,PER,Habibi,4
+Etihad,PRODUCT,Business Class,218
+Etihad,PRODUCT,Economy Class,163
+Etihad,PRODUCT,First Class,146
+Etihad,PRODUCT,Airbus A380,95
+Etihad,PRODUCT,Airport Lounge,75
+Etihad,PRODUCT,Airbus A350,54
+Etihad,PRODUCT,Etihad Guest,49
+Etihad,PRODUCT,Wi-Fi,41
+Etihad,PRODUCT,Shower Spa,36
+Etihad,PRODUCT,Boeing 777,33

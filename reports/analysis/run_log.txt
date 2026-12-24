@@ -1,0 +1,24 @@
+[     1s] Loaded 27489 mentions
+[     6s] Audience statistics done
+[     6s] Topic input: 22732 of 27489 rows
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2656.78it/s]
+[    23s] Embedding model on cuda:0
+[    26s] Embeddings (deleted) loaded from cache (texts unchanged)
+[    26s] Names masked (deleted) in 6152 of 22682 documents
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797544114.485748     144 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+2026-12-17 21:49:40,784 - BERTopic - WARNING: Using a custom list of topic assignments may lead to errors if topic reduction techniques are used afterwards. Make sure that manually assigning topics is the last step in the pipeline.Note that topic embeddings will also be created through weightedc-TF-IDF embeddings instead of centroid embeddings.
+[   134s] BERTopic variant chosen: deleted + merge by embeddings, N=30 (175 clusters)
+[   138s] BERTopic: 30 topics, test c_v=0.4779, NPMI=-0.182
+2026-12-17 21:50:44,793 - BERTopic - WARNING: Using a custom list of topic assignments may lead to errors if topic reduction techniques are used afterwards. Make sure that manually assigning topics is the last step in the pipeline.Note that topic embeddings will also be created through weightedc-TF-IDF embeddings instead of centroid embeddings.
+[   169s] Reproducibility: {'clusters': {'identical_%': 100.0, 'adjusted_rand_index': 1.0, 'topics': [30, 30]}, 'after_outlier_reduction': {'identical_%': 100.0, 'adjusted_rand_index': 1.0, 'topics': [30, 30]}}
+[   182s] Topic share per airline done
+[   355s] LDA: best k=17 by val c_v; test c_v=0.5156
+[   388s] LDA at BERTopic's N (k=30): test c_v=0.431
+[   437s] Keywords done
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2571.55it/s]
+[   606s] NER done
+  wrote /kaggle/working/social-media-monitoring/reports/analysis/validation/topic_validation_sheet.csv
+  wrote /kaggle/working/social-media-monitoring/reports/analysis/validation/ner_validation_sheet.csv
+[   608s] Done. Report: /kaggle/working/social-media-monitoring/reports/analysis/analysis_report.md

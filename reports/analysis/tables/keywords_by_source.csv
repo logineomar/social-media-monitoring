@@ -1,0 +1,76 @@
+﻿group,keyword,score,mentions
+app_store,app,220.47,506
+app_store,service,23.99,60
+app_store,worst app,20.21,29
+app_store,best airline,16.88,22
+app_store,account,15.46,41
+app_store,otp,13.41,35
+app_store,excellent,13.15,26
+app_store,booking,12.72,31
+app_store,ticket,11.72,27
+app_store,terrible,11.41,31
+app_store,seats,10.33,23
+app_store,experience,10.16,35
+app_store,customer,9.22,25
+app_store,login,8.95,22
+app_store,airport,8.78,19
+google_play,app,632.91,1254
+google_play,service,131.24,247
+google_play,easy,111.58,170
+google_play,experience,92.61,203
+google_play,easy use,64.22,84
+google_play,account,60.27,138
+google_play,best airline,54.87,69
+google_play,use,54.75,112
+google_play,good,51.98,75
+google_play,excellent,47.94,85
+google_play,login,40.27,77
+google_play,best airlines,36.08,43
+google_play,application,35.58,74
+google_play,booking,34.77,75
+google_play,great app,32.37,42
+news_rss,partnership,12.55,31
+news_rss,a380,9.65,18
+news_rss,الخطوط الجويه,7.92,25
+news_rss,routes,7.85,15
+news_rss,loyalty,6.87,14
+news_rss,travel,6.68,17
+news_rss,الرياض والدمام,6.66,11
+news_rss,economy,6.52,17
+news_rss,class,6.24,25
+news_rss,indigo,5.73,12
+news_rss,cancellations,5.38,14
+news_rss,طيران,5.25,21
+news_rss,loyalty partnership,5.24,8
+news_rss,route,5.01,11
+news_rss,premier league,4.97,11
+newsapi,grand,6.2,18
+newsapi,roundtrip,3.95,11
+newsapi,thailand,3.7,7
+newsapi,taxes,3.5,15
+newsapi,times,3.04,8
+newsapi,philadelphia,2.04,7
+newsapi,good sale,2.01,9
+newsapi,friday free,1.93,4
+newsapi,prix,1.91,9
+newsapi,discounted flights,1.68,3
+newsapi,driver tyre strategies,1.61,2
+newsapi,india,1.56,5
+newsapi,tyre strategy,1.55,2
+newsapi,result,1.47,3
+newsapi,uzbekistansample travel date,1.3,2
+youtube,a380,195.19,346
+youtube,plane,190.91,340
+youtube,class,136.1,473
+youtube,business,122.6,355
+youtube,economy,104.23,281
+youtube,business class,95.71,249
+youtube,airport,81.57,147
+youtube,first class,80.98,201
+youtube,seats,70.99,130
+youtube,love,68.13,150
+youtube,food,66.92,165
+youtube,air,65.86,193
+youtube,aircraft,65.79,110
+youtube,seat,63.62,137
+youtube,wow,62.18,141

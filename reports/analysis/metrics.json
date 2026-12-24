@@ -1,0 +1,752 @@
+{
+  "mentions": 27489,
+  "seed": 42,
+  "audience": {
+    "overview": [
+      {
+        "brand": "Emirates",
+        "mentions": 10614,
+        "audience_comments_replies": 7384,
+        "replies": 1209,
+        "creator_rows_left_out": 608,
+        "low_content": 1559,
+        "low_content_%": 21.1,
+        "audience_with_opinion": 5825,
+        "reviews": 2212,
+        "news": 319,
+        "official_channel_%": 26.8,
+        "arabic_audience_%": 17.2,
+        "peak_utc": "13-16",
+        "peak_local": "17-20 (UTC+4)",
+        "busiest_day": "Sunday"
+      },
+      {
+        "brand": "Qatar Airways",
+        "mentions": 8666,
+        "audience_comments_replies": 5759,
+        "replies": 1062,
+        "creator_rows_left_out": 361,
+        "low_content": 1181,
+        "low_content_%": 20.5,
+        "audience_with_opinion": 4578,
+        "reviews": 2063,
+        "news": 403,
+        "official_channel_%": 12.5,
+        "arabic_audience_%": 21.9,
+        "peak_utc": "17-20",
+        "peak_local": "20-23 (UTC+3)",
+        "busiest_day": "Sunday"
+      },
+      {
+        "brand": "Etihad",
+        "mentions": 8209,
+        "audience_comments_replies": 5205,
+        "replies": 1204,
+        "creator_rows_left_out": 274,
+        "low_content": 774,
+        "low_content_%": 14.9,
+        "audience_with_opinion": 4431,
+        "reviews": 2316,
+        "news": 340,
+        "official_channel_%": 6.2,
+        "arabic_audience_%": 11.8,
+        "peak_utc": "15-18",
+        "peak_local": "19-22 (UTC+4)",
+        "busiest_day": "Tuesday"
+      }
+    ],
+    "share_of_voice": [
+      {
+        "metric": "ratings_count",
+        "date": "2026-12-13",
+        "brand": "Qatar Airways",
+        "value": 139243.0,
+        "share": 0.36681216955608886
+      },
+      {
+        "metric": "ratings_count",
+        "date": "2026-12-13",
+        "brand": "Emirates",
+        "value": 131335.0,
+        "share": 0.34597987897882787
+      },
+      {
+        "metric": "ratings_count",
+        "date": "2026-12-13",
+        "brand": "Etihad",
+        "value": 109025.0,
+        "share": 0.28720795146508327
+      },
+      {
+        "metric": "top_videos_views_relevant",
+        "date": "2026-12-13",
+        "brand": "Qatar Airways",
+        "value": 359350281.0,
+        "share": 0.4746349577601568
+      },
+      {
+        "metric": "top_videos_views_relevant",
+        "date": "2026-12-13",
+        "brand": "Emirates",
+        "value": 349149086.0,
+        "share": 0.46116107443813953
+      },
+      {
+        "metric": "top_videos_views_relevant",
+        "date": "2026-12-13",
+        "brand": "Etihad",
+        "value": 48609386.0,
+        "share": 0.06420396780170365
+      }
+    ],
+    "recommendations": {
+      "Emirates": [
+        "The audience discusses Emirates mostly under independent YouTube creators' videos, e.g. **Nonstop Dan**, **Luxury Travel Club**, **Ossy Flies I اوسي يطير**. Sponsor or partner with such creators and target in-stream ads at their videos. (Comment counts per channel are capped by the collection, so they show where talk happens, not exactly how large each audience is.)",
+        "The most engaged Emirates audience is on **Dasha**: 22.2% of its audience comments get 10+ likes. A good place to reply to comments and seed discussion.",
+        "27% of Emirates's YouTube audience comments are on its own channel (**Emirates**) and 73% on other creators' videos, so monitoring only the official channel would miss most of the conversation.",
+        "Emirates's audience comments peak between **13:00 and 16:00 UTC** (17:00-20:00 Dubai time), 15.7% of comments in 3 hours (measured on comments written more than 48 hours after their video was posted, so upload times don't distort it). Schedule posts and ad bursts to go live just before this window.",
+        "Activity is spread fairly evenly over the week (busiest day only 10% above the quietest); Sunday and Saturday are slightly busier.",
+        "For Emirates, 39% of news and 17% of audience comments are in Arabic. Use Arabic for regional press and Gulf-targeted ads; where the Arabic share of comments is low, the Arabic-speaking audience is under-represented in the YouTube data.",
+        "Comments about **T25: virtual windows, view virtual, real windows** are the most likely to be popular for Emirates (14.9% get 10+ likes). Make more content on this theme."
+      ],
+      "Qatar Airways": [
+        "The audience discusses Qatar Airways mostly under independent YouTube creators' videos, e.g. **Josh Cahill**, **The Points Guy | Departures**, **Adam W**. Sponsor or partner with such creators and target in-stream ads at their videos. (Comment counts per channel are capped by the collection, so they show where talk happens, not exactly how large each audience is.)",
+        "The most engaged Qatar Airways audience is on **Josh Cahill**: 22.9% of its audience comments get 10+ likes. A good place to reply to comments and seed discussion.",
+        "13% of Qatar Airways's YouTube audience comments are on its own channel (**Qatar Airways**) and 87% on other creators' videos, so monitoring only the official channel would miss most of the conversation.",
+        "Qatar Airways's audience comments peak between **17:00 and 20:00 UTC** (20:00-23:00 Doha time), 17.0% of comments in 3 hours (measured on comments written more than 48 hours after their video was posted, so upload times don't distort it). Schedule posts and ad bursts to go live just before this window.",
+        "Activity is spread fairly evenly over the week (busiest day only 25% above the quietest); Sunday and Saturday are slightly busier.",
+        "For Qatar Airways, 31% of news and 22% of audience comments are in Arabic. Use Arabic for regional press and Gulf-targeted ads; where the Arabic share of comments is low, the Arabic-speaking audience is under-represented in the YouTube data.",
+        "Comments about **T15: sam chui, josh cahill, bloke** are the most likely to be popular for Qatar Airways (20.9% get 10+ likes). Make more content on this theme."
+      ],
+      "Etihad": [
+        "The audience discusses Etihad mostly under independent YouTube creators' videos, e.g. **Lounge Guru**, **Sky Sports News**, **Ossy Flies I اوسي يطير**. Sponsor or partner with such creators and target in-stream ads at their videos. (Comment counts per channel are capped by the collection, so they show where talk happens, not exactly how large each audience is.)",
+        "The most engaged Etihad audience is on **Sky Sports News**: 20.4% of its audience comments get 10+ likes. A good place to reply to comments and seed discussion.",
+        "6% of Etihad's YouTube audience comments are on its own channel (**Etihad Airways**) and 94% on other creators' videos, so monitoring only the official channel would miss most of the conversation.",
+        "Etihad's audience comments peak between **15:00 and 18:00 UTC** (19:00-22:00 Abu Dhabi time), 16.5% of comments in 3 hours (measured on comments written more than 48 hours after their video was posted, so upload times don't distort it). Schedule posts and ad bursts to go live just before this window.",
+        "Activity is spread fairly evenly over the week (busiest day only 13% above the quietest); Tuesday and Saturday are slightly busier.",
+        "For Etihad, 14% of news and 12% of audience comments are in Arabic. Use Arabic for regional press and Gulf-targeted ads; where the Arabic share of comments is low, the Arabic-speaking audience is under-represented in the YouTube data.",
+        "Comments about **T5: man city, premier league, city's** are the most likely to be popular for Etihad (20.6% get 10+ likes). Make more content on this theme."
+      ]
+    }
+  },
+  "topic_input": {
+    "rows": 22732,
+    "left_out_creator": 1243,
+    "left_out_low_content": 3514,
+    "by_brand": {
+      "Emirates": 8447,
+      "Etihad": 7161,
+      "Qatar Airways": 7124
+    }
+  },
+  "split": {
+    "rows": {
+      "train": 14917,
+      "val": 4248,
+      "test": 3567
+    },
+    "documents": {
+      "train": 14917,
+      "val": 4246,
+      "test": 3519
+    },
+    "ids_under_two_brands": 50,
+    "text_in_earlier_split_left_out": 10,
+    "scored_documents": {
+      "train": 14917,
+      "val": 4237,
+      "test": 3518
+    }
+  },
+  "embedding_mask": {
+    "deleted": {
+      "documents": 22682,
+      "changed": 6152,
+      "changed_%": 27.1
+    }
+  },
+  "bertopic": {
+    "topics": 30,
+    "fitted_on": "train",
+    "min_topic_size": 15,
+    "outlier_threshold": 0.35,
+    "clusters_before_merging": 175,
+    "variant": {
+      "input": "deleted",
+      "merge": "embeddings",
+      "nr_topics": 30,
+      "largest_topic_%_train_val": 24.8,
+      "fallback": false,
+      "fixed_in_config": true,
+      "chosen_from": "tables/bertopic_variant_sweep_96462db.csv"
+    },
+    "variant_rule": "fixed in config.json (analysis.bertopic_variant): names deleted, merge by embeddings, N = 30",
+    "variant_sweep": [
+      {
+        "variant": "deleted + merge by embeddings",
+        "input": "deleted",
+        "merge": "embeddings",
+        "nr_topics": 30,
+        "topics": 30,
+        "c_v_val": 0.4662,
+        "c_npmi_val": -0.1762,
+        "diversity": 0.873,
+        "largest_topic_%": 24.8,
+        "clusters_before_merging": 175,
+        "qualifies": true,
+        "chosen": true
+      }
+    ],
+    "nr_topics_options": [
+      30
+    ],
+    "nr_topics_chosen": 30,
+    "nr_topics_chosen_by": "c_v on val",
+    "nr_topics_sweep": [
+      {
+        "nr_topics": 30,
+        "topics": 30,
+        "c_v_val": 0.4662,
+        "c_npmi_val": -0.1762,
+        "diversity": 0.873,
+        "largest_topic_%": 24.8,
+        "clusters_before_merging": 175,
+        "chosen": true
+      }
+    ],
+    "raw_outliers_%_by_split": {
+      "train": 38.1,
+      "val": 48.8,
+      "test": 49.7
+    },
+    "c_v_test": 0.4779,
+    "c_npmi_test": -0.182,
+    "diversity": 0.873,
+    "c_v_val": 0.4662,
+    "c_v_train": 0.5627,
+    "c_npmi_train": 0.0158,
+    "outliers_by_split": {
+      "train": {
+        "documents": 14917,
+        "before_reduction_%": 38.1,
+        "after_reduction_%": 2.9
+      },
+      "val": {
+        "documents": 4246,
+        "before_reduction_%": 48.8,
+        "after_reduction_%": 4.1
+      },
+      "test": {
+        "documents": 3519,
+        "before_reduction_%": 49.7,
+        "after_reduction_%": 4.8
+      }
+    },
+    "outliers_all_rows_%": 3.4,
+    "c_v_per_topic_test": {
+      "0": 0.653,
+      "1": 0.6951,
+      "2": 0.7111,
+      "3": 0.4759,
+      "4": 0.7885,
+      "5": 0.4961,
+      "6": 0.4532,
+      "7": 0.3518,
+      "8": 0.3657,
+      "9": 0.6443,
+      "10": 0.4432,
+      "11": 0.366,
+      "12": 0.6213,
+      "13": 0.653,
+      "14": 0.7493,
+      "15": 0.2242,
+      "16": 0.1934,
+      "17": 0.4021,
+      "18": 0.4524,
+      "19": 0.4183,
+      "20": 0.5778,
+      "21": 0.4005,
+      "22": 0.274,
+      "23": 0.2771,
+      "24": 0.4774,
+      "25": 0.4497,
+      "26": 0.3483,
+      "27": 0.4878,
+      "28": 0.3714,
+      "29": 0.5157
+    },
+    "flagged_topics": [
+      {
+        "topic": 5,
+        "label": "T5: man city, premier league, city's",
+        "size": 698,
+        "flag": "74.1% from one video (youtube_video_Lzbgv_T-7ag)"
+      },
+      {
+        "topic": 22,
+        "label": "T22: merry christmas, christmas happy, christmas fly",
+        "size": 108,
+        "flag": "55.6% from one video (youtube_video_vz0quVV7kak)"
+      },
+      {
+        "topic": 25,
+        "label": "T25: virtual windows, view virtual, real windows",
+        "size": 88,
+        "flag": "42.0% from one video (youtube_video_4lsRlrfafo8)"
+      },
+      {
+        "topic": 29,
+        "label": "T29: harry, uk, brit",
+        "size": 28,
+        "flag": "64.3% from one video (youtube_video_Su4UxQeMq_o)"
+      }
+    ],
+    "left_out_of_distinctive": [
+      {
+        "topic": 5,
+        "label": "T5: man city, premier league, city's",
+        "size": 698,
+        "reason": "74.1% from one video"
+      },
+      {
+        "topic": 17,
+        "label": "T17: ai, اسامه, logo",
+        "size": 411,
+        "reason": "\"is this AI / CGI or real\" remarks on the video, not about the airline"
+      },
+      {
+        "topic": 20,
+        "label": "T20: wife, married, name",
+        "size": 257,
+        "reason": "remarks about a wife / a girl in a video (\"lucky girl\", \"cute\", names), not about the airline"
+      },
+      {
+        "topic": 21,
+        "label": "T21: music, song, concert",
+        "size": 133,
+        "reason": "music and boarding music (Hans Zimmer); 31% of it from one video, so its lead for Qatar Airways mostly reflects one comment section (caveat: the boarding music itself is a real Qatar Airways theme)"
+      },
+      {
+        "topic": 22,
+        "label": "T22: merry christmas, christmas happy, christmas fly",
+        "size": 108,
+        "reason": "55.6% from one video"
+      },
+      {
+        "topic": 25,
+        "label": "T25: virtual windows, view virtual, real windows",
+        "size": 88,
+        "reason": "42.0% from one video"
+      },
+      {
+        "topic": 29,
+        "label": "T29: harry, uk, brit",
+        "size": 28,
+        "reason": "64.3% from one video"
+      }
+    ]
+  },
+  "reproducibility": {
+    "clusters": {
+      "identical_%": 100.0,
+      "adjusted_rand_index": 1.0,
+      "topics": [
+        30,
+        30
+      ]
+    },
+    "after_outlier_reduction": {
+      "identical_%": 100.0,
+      "adjusted_rand_index": 1.0,
+      "topics": [
+        30,
+        30
+      ]
+    }
+  },
+  "topic_share": {
+    "outliers_%_by_brand": {
+      "Emirates": 3.63,
+      "Etihad": 3.64,
+      "Qatar Airways": 2.88
+    },
+    "distinctive": [
+      {
+        "brand": "Emirates",
+        "topic": 1,
+        "topic_label": "T1: easy use, use convenient, using",
+        "rows": 882,
+        "share_%": 10.44,
+        "others_mean_%": 2.75,
+        "lift": 3.8
+      },
+      {
+        "brand": "Emirates",
+        "topic": 26,
+        "topic_label": "T26: easy check, check easy, check check",
+        "rows": 42,
+        "share_%": 0.5,
+        "others_mean_%": 0.24,
+        "lift": 2.1
+      },
+      {
+        "brand": "Emirates",
+        "topic": 3,
+        "topic_label": "T3: love, beautiful, اجمل",
+        "rows": 781,
+        "share_%": 9.25,
+        "others_mean_%": 5.65,
+        "lift": 1.6
+      },
+      {
+        "brand": "Emirates",
+        "topic": 14,
+        "topic_label": "T14: business class, class business, class experience",
+        "rows": 181,
+        "share_%": 2.14,
+        "others_mean_%": 1.45,
+        "lift": 1.5
+      },
+      {
+        "brand": "Emirates",
+        "topic": 24,
+        "topic_label": "T24: years going, date, old yet",
+        "rows": 95,
+        "share_%": 1.12,
+        "others_mean_%": 0.88,
+        "lift": 1.3
+      },
+      {
+        "brand": "Etihad",
+        "topic": 4,
+        "topic_label": "T4: log app, login, apps",
+        "rows": 930,
+        "share_%": 12.99,
+        "others_mean_%": 4.84,
+        "lift": 2.7
+      },
+      {
+        "brand": "Etihad",
+        "topic": 11,
+        "topic_label": "T11: food, meals",
+        "rows": 244,
+        "share_%": 3.41,
+        "others_mean_%": 1.36,
+        "lift": 2.5
+      },
+      {
+        "brand": "Etihad",
+        "topic": 28,
+        "topic_label": "T28: change currency, currency change, currencies",
+        "rows": 26,
+        "share_%": 0.36,
+        "others_mean_%": 0.15,
+        "lift": 2.4
+      },
+      {
+        "brand": "Etihad",
+        "topic": 19,
+        "topic_label": "T19: bad experience, سيئ, سيء",
+        "rows": 146,
+        "share_%": 2.04,
+        "others_mean_%": 1.01,
+        "lift": 2.0
+      },
+      {
+        "brand": "Etihad",
+        "topic": 2,
+        "topic_label": "T2: airline app, airlines, flights",
+        "rows": 781,
+        "share_%": 10.91,
+        "others_mean_%": 6.38,
+        "lift": 1.7
+      },
+      {
+        "brand": "Qatar Airways",
+        "topic": 15,
+        "topic_label": "T15: sam chui, josh cahill, bloke",
+        "rows": 229,
+        "share_%": 3.21,
+        "others_mean_%": 1.25,
+        "lift": 2.6
+      },
+      {
+        "brand": "Qatar Airways",
+        "topic": 23,
+        "topic_label": "T23: champion, racing, للطيارات",
+        "rows": 54,
+        "share_%": 0.76,
+        "others_mean_%": 0.4,
+        "lift": 1.9
+      },
+      {
+        "brand": "Qatar Airways",
+        "topic": 18,
+        "topic_label": "T18: headphones, earplugs, bluetooth",
+        "rows": 86,
+        "share_%": 1.21,
+        "others_mean_%": 0.74,
+        "lift": 1.6
+      },
+      {
+        "brand": "Qatar Airways",
+        "topic": 7,
+        "topic_label": "T7: ماشاء الله, ماشاءالله, اللهم",
+        "rows": 375,
+        "share_%": 5.26,
+        "others_mean_%": 4.1,
+        "lift": 1.3
+      },
+      {
+        "brand": "Qatar Airways",
+        "topic": 2,
+        "topic_label": "T2: airline app, airlines, flights",
+        "rows": 655,
+        "share_%": 9.19,
+        "others_mean_%": 7.24,
+        "lift": 1.3
+      }
+    ],
+    "presentation_topics": [
+      {
+        "topic": 1,
+        "topic_label": "T1: easy use, use convenient, using",
+        "size": 1275,
+        "spread": 1.55,
+        "Emirates": 10.44,
+        "Etihad": 2.22,
+        "Qatar Airways": 3.28
+      },
+      {
+        "topic": 4,
+        "topic_label": "T4: log app, login, apps",
+        "size": 1647,
+        "spread": 1.44,
+        "Emirates": 2.12,
+        "Etihad": 12.99,
+        "Qatar Airways": 7.55
+      },
+      {
+        "topic": 15,
+        "topic_label": "T15: sam chui, josh cahill, bloke",
+        "size": 422,
+        "spread": 1.14,
+        "Emirates": 1.03,
+        "Etihad": 1.48,
+        "Qatar Airways": 3.21
+      },
+      {
+        "topic": 11,
+        "topic_label": "T11: food, meals",
+        "size": 456,
+        "spread": 1.03,
+        "Emirates": 1.41,
+        "Etihad": 3.41,
+        "Qatar Airways": 1.31
+      },
+      {
+        "topic": 23,
+        "topic_label": "T23: champion, racing, للطيارات",
+        "size": 115,
+        "spread": 0.94,
+        "Emirates": 0.27,
+        "Etihad": 0.53,
+        "Qatar Airways": 0.76
+      },
+      {
+        "topic": 2,
+        "topic_label": "T2: airline app, airlines, flights",
+        "size": 1738,
+        "spread": 0.93,
+        "Emirates": 3.58,
+        "Etihad": 10.91,
+        "Qatar Airways": 9.19
+      },
+      {
+        "topic": 19,
+        "topic_label": "T19: bad experience, سيئ, سيء",
+        "size": 302,
+        "spread": 0.84,
+        "Emirates": 0.9,
+        "Etihad": 2.04,
+        "Qatar Airways": 1.12
+      },
+      {
+        "topic": 3,
+        "topic_label": "T3: love, beautiful, اجمل",
+        "size": 1587,
+        "spread": 0.72,
+        "Emirates": 9.25,
+        "Etihad": 4.32,
+        "Qatar Airways": 6.98
+      },
+      {
+        "topic": 18,
+        "topic_label": "T18: headphones, earplugs, bluetooth",
+        "size": 201,
+        "spread": 0.62,
+        "Emirates": 0.65,
+        "Etihad": 0.84,
+        "Qatar Airways": 1.21
+      },
+      {
+        "topic": 16,
+        "topic_label": "T16: تشرب كحول, الكحول, alcohol",
+        "size": 259,
+        "spread": 0.56,
+        "Emirates": 0.75,
+        "Etihad": 1.34,
+        "Qatar Airways": 1.4
+      },
+      {
+        "topic": 7,
+        "topic_label": "T7: ماشاء الله, ماشاءالله, اللهم",
+        "size": 1029,
+        "spread": 0.5,
+        "Emirates": 5.17,
+        "Etihad": 3.03,
+        "Qatar Airways": 5.26
+      },
+      {
+        "topic": 14,
+        "topic_label": "T14: business class, class business, class experience",
+        "size": 388,
+        "spread": 0.49,
+        "Emirates": 2.14,
+        "Etihad": 1.31,
+        "Qatar Airways": 1.59
+      },
+      {
+        "topic": 9,
+        "topic_label": "T9: premium economy, economy premium, economy class",
+        "size": 734,
+        "spread": 0.47,
+        "Emirates": 3.62,
+        "Etihad": 3.74,
+        "Qatar Airways": 2.25
+      },
+      {
+        "topic": 8,
+        "topic_label": "T8: enjoyed, channel, airlines",
+        "size": 634,
+        "spread": 0.39,
+        "Emirates": 3.18,
+        "Etihad": 2.09,
+        "Qatar Airways": 3.02
+      },
+      {
+        "topic": 13,
+        "topic_label": "T13: customer service, service customer, services",
+        "size": 387,
+        "spread": 0.31,
+        "Emirates": 1.85,
+        "Etihad": 1.35,
+        "Qatar Airways": 1.88
+      }
+    ],
+    "sanity_check_man_city": [
+      {
+        "topic": 5,
+        "label": "T5: man city, premier league, city's",
+        "rows": 698,
+        "rows_by_brand": {
+          "Emirates": 39,
+          "Etihad": 591,
+          "Qatar Airways": 68
+        },
+        "etihad_%_of_topic": 84.7
+      },
+      {
+        "topic": 27,
+        "label": "T27: loyalty programme, partnership, indigo",
+        "rows": 73,
+        "rows_by_brand": {
+          "Emirates": 23,
+          "Etihad": 27,
+          "Qatar Airways": 23
+        },
+        "etihad_%_of_topic": 37.0
+      }
+    ]
+  },
+  "lda": {
+    "sweep": [
+      {
+        "k": 5,
+        "c_v_val": 0.4702,
+        "c_npmi_val": -0.1586,
+        "diversity": 1.0
+      },
+      {
+        "k": 8,
+        "c_v_val": 0.4412,
+        "c_npmi_val": -0.1644,
+        "diversity": 0.95
+      },
+      {
+        "k": 11,
+        "c_v_val": 0.4682,
+        "c_npmi_val": -0.1907,
+        "diversity": 0.945
+      },
+      {
+        "k": 14,
+        "c_v_val": 0.43,
+        "c_npmi_val": -0.1808,
+        "diversity": 0.957
+      },
+      {
+        "k": 17,
+        "c_v_val": 0.49,
+        "c_npmi_val": -0.2526,
+        "diversity": 0.953
+      },
+      {
+        "k": 20,
+        "c_v_val": 0.4588,
+        "c_npmi_val": -0.2308,
+        "diversity": 0.935
+      }
+    ],
+    "best_k": 17,
+    "chosen_by": "c_v on val",
+    "c_v_test": 0.5156,
+    "c_npmi_test": -0.2529,
+    "diversity": 0.953,
+    "c_v_train": 0.5417,
+    "c_npmi_train": -0.0872
+  },
+  "lda_same_n": {
+    "k": 30,
+    "c_v_test": 0.431,
+    "c_npmi_test": -0.3234,
+    "diversity": 0.95,
+    "c_v_val": 0.4087,
+    "c_v_train": 0.4862
+  },
+  "keywords": {
+    "method": "mmr",
+    "diversity": 0.5,
+    "documents_with_pos_noun_phrases_%": 66.7,
+    "documents_without_candidates": 114
+  },
+  "ner": {
+    "mentions_with_entity_%": 41.4,
+    "mentions_with_entity_%_by_brand_own_name_left_out": {
+      "Emirates": 33.4,
+      "Etihad": 33.1,
+      "Qatar Airways": 36.5
+    },
+    "entities_by_type": {
+      "LOC": 6588,
+      "ORG": 5617,
+      "PRODUCT": 3571,
+      "PER": 1758
+    },
+    "products_by_brand": {
+      "Emirates": 1181,
+      "Qatar Airways": 803,
+      "Etihad": 740
+    }
+  }
+}

@@ -1,0 +1,2 @@
+nr_topics,topics,c_v_val,c_npmi_val,diversity,largest_topic_%,clusters_before_merging,chosen
+30,30,0.4662,-0.1762,0.873,24.8,175,True
