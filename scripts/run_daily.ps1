@@ -6,12 +6,17 @@
 # After collect + preprocess, if both succeeded and the tests pass, the data files in
 # data/processed/ (mentions, rejected, brand_metrics) are committed as "daily data <date>" and
 # pushed, so teammates get them. Nothing else is committed. A failed push is logged, not retried.
+# The log and the commit are named after the SCHEDULED day (scripts/daily_slot.ps1): a run of the
+# 21:00 slot of 14 Dec that only starts at 00:41 on 15 Dec is still "daily data 2026-12-14".
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $python = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path $python)) { $python = "python" }
 New-Item -ItemType Directory -Force (Join-Path $root "logs") | Out-Null
-$log = Join-Path $root ("logs\collect_" + (Get-Date -Format "yyyyMMdd") + ".log")
+. (Join-Path $PSScriptRoot "daily_slot.ps1")
+$hour, $minute = Get-ScheduleTime
+$day = Get-ScheduledDay -Now (Get-Date) -Hour $hour -Minute $minute
+$log = Join-Path $root ("logs\collect_" + $day.Replace("-", "") + ".log")
 
 function Write-Log([string]$msg) {
     Add-Content -Path $log -Encoding utf8 -Value ((Get-Date -Format "yyyy-MM-dd HH:mm:ss") + " DAILY " + $msg)
@@ -55,7 +60,7 @@ cmd /c "`"$git`" add -- $paths >> `"$log`" 2>&1"
 cmd /c "`"$git`" diff --cached --quiet -- $paths"
 if ($LASTEXITCODE -eq 0) { Write-Log "NO COMMIT: the data files did not change"; exit 0 }
 
-$msg = "daily data " + (Get-Date -Format "yyyy-MM-dd")
+$msg = "daily data " + $day
 # A commit with paths records only those paths, even if other changes are staged.
 cmd /c "`"$git`" commit -q -m `"$msg`" -- $paths >> `"$log`" 2>&1"
 if ($LASTEXITCODE -ne 0) { Write-Log "COMMIT FAILED (exit $LASTEXITCODE)"; exit 1 }
