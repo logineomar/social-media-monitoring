@@ -982,6 +982,68 @@
 2026-12-21,2026-12-21T19:04:23+00:00,Etihad,google_play,reviews_count,,2714
 2026-12-21,2026-12-21T19:04:23+00:00,Etihad,google_play,average_rating,,3.542707
 2026-12-21,2026-12-21T19:04:23+00:00,Etihad,google_play,installs,,4052309
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,ratings_count,ae,15006
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,average_rating,ae,4.6654
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,ratings_count,sa,2154
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,average_rating,sa,4.61327
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,ratings_count,eg,894
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,average_rating,eg,4.81208
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,ratings_count,gb,8256
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,average_rating,gb,4.57352
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,ratings_count,us,9806
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,app_store,average_rating,us,4.52672
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,google_play,ratings_count,,95292
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,google_play,reviews_count,,5460
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,google_play,average_rating,,4.8044257
+2026-12-24,2026-12-24T11:54:23+00:00,Emirates,google_play,installs,,11895424
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,search_total_results,Qatar Airways,1000000
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,top_videos_views,Qatar Airways,165378614
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,search_total_results,Qatar Airways flight,1000000
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,top_videos_views,Qatar Airways flight,148290265
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,search_total_results,الخطوط الجوية القطرية,702176
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,top_videos_views,الخطوط الجوية القطرية,2480582
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,search_total_results,تجربة الخطوط القطرية,309795
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,top_videos_views,تجربة الخطوط القطرية,5594848
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,search_total_results,درجة رجال الأعمال القطرية,1000000
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,youtube,top_videos_views,درجة رجال الأعمال القطرية,10396463
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,ratings_count,ae,2695
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,average_rating,ae,4.70427
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,ratings_count,sa,4637
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,average_rating,sa,4.63231
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,ratings_count,eg,835
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,average_rating,eg,4.73174
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,ratings_count,gb,14294
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,average_rating,gb,4.51854
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,ratings_count,us,48009
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,app_store,average_rating,us,4.66023
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,google_play,ratings_count,,69001
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,google_play,reviews_count,,198
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,google_play,average_rating,,4.1100917
+2026-12-24,2026-12-24T12:23:44+00:00,Qatar Airways,google_play,installs,,15847931
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,search_total_results,Etihad Airways,1000000
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,top_videos_views,Etihad Airways,25848809
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,search_total_results,Etihad flight,1000000
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,top_videos_views,Etihad flight,13515840
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,search_total_results,طيران الاتحاد,943020
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,top_videos_views,طيران الاتحاد,1133759
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,search_total_results,تجربة طيران الاتحاد,628163
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,top_videos_views,تجربة طيران الاتحاد,1260246
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,search_total_results,درجة رجال الأعمال طيران الاتحاد,799968
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,youtube,top_videos_views,درجة رجال الأعمال طيران الاتحاد,2153806
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,ratings_count,ae,32101
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,average_rating,ae,4.6035
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,ratings_count,sa,4764
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,average_rating,sa,4.54093
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,ratings_count,eg,798
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,average_rating,eg,4.58145
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,ratings_count,gb,22543
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,average_rating,gb,4.558
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,ratings_count,us,18175
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,app_store,average_rating,us,4.44248
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,google_play,ratings_count,,30660
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,google_play,reviews_count,,2715
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,google_play,average_rating,,3.5440211
+2026-12-24,2026-12-24T12:24:42+00:00,Etihad,google_play,installs,,4056098
 2026-12-07,2026-12-07T18:14:32+00:00,Emirates,youtube,top_videos_views_relevant,Emirates airline,109018164
 2026-12-07,2026-12-07T18:25:53+00:00,Emirates,youtube,top_videos_views_relevant,Emirates airline,108450095
 2026-12-07,2026-12-07T19:51:16+00:00,Emirates,youtube,top_videos_views_relevant,Emirates airline,111024245
@@ -1076,6 +1138,7 @@
 2026-12-19,2026-12-19T19:20:22+00:00,Etihad,youtube,top_videos_views_relevant,Etihad Airways,16904077
 2026-12-20,2026-12-20T19:03:25+00:00,Etihad,youtube,top_videos_views_relevant,Etihad Airways,16445927
 2026-12-21,2026-12-21T19:03:17+00:00,Etihad,youtube,top_videos_views_relevant,Etihad Airways,14868196
+2026-12-24,2026-12-24T12:23:45+00:00,Etihad,youtube,top_videos_views_relevant,Etihad Airways,25848809
 2026-12-08,2026-12-08T17:07:39+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,43823506
 2026-12-08,2026-12-08T19:34:29+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,15336417
 2026-12-11,2026-12-11T10:53:34+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,15406965
@@ -1090,6 +1153,7 @@
 2026-12-19,2026-12-19T19:20:28+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,14975271
 2026-12-20,2026-12-20T19:03:32+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,14423453
 2026-12-21,2026-12-21T19:03:22+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,15375194
+2026-12-24,2026-12-24T12:23:51+00:00,Etihad,youtube,top_videos_views_relevant,Etihad flight,13515840
 2026-12-08,2026-12-08T17:07:53+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1705338
 2026-12-08,2026-12-08T19:34:42+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1641299
 2026-12-11,2026-12-11T10:53:45+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1631581
@@ -1104,6 +1168,7 @@
 2026-12-19,2026-12-19T19:20:39+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1660820
 2026-12-20,2026-12-20T19:03:42+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1662406
 2026-12-21,2026-12-21T19:03:32+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1699012
+2026-12-24,2026-12-24T12:24:03+00:00,Etihad,youtube,top_videos_views_relevant,تجربة طيران الاتحاد,1255729
 2026-12-08,2026-12-08T17:08:01+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,10389791
 2026-12-08,2026-12-08T19:34:50+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,1969399
 2026-12-11,2026-12-11T10:53:49+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,10530024
@@ -1118,6 +1183,7 @@
 2026-12-19,2026-12-19T19:20:44+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,10440117
 2026-12-20,2026-12-20T19:03:47+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,2237572
 2026-12-21,2026-12-21T19:03:37+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,1858036
+2026-12-24,2026-12-24T12:24:07+00:00,Etihad,youtube,top_videos_views_relevant,درجة رجال الأعمال طيران الاتحاد,2153806
 2026-12-08,2026-12-08T17:07:48+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,910088
 2026-12-08,2026-12-08T19:34:34+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,910151
 2026-12-11,2026-12-11T10:53:38+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,12625296
@@ -1132,6 +1198,7 @@
 2026-12-19,2026-12-19T19:20:33+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,1220463
 2026-12-20,2026-12-20T19:03:36+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,1567942
 2026-12-21,2026-12-21T19:03:27+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,1127914
+2026-12-24,2026-12-24T12:23:57+00:00,Etihad,youtube,top_videos_views_relevant,طيران الاتحاد,1133759
 2026-12-08,2026-12-08T17:05:42+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,166748597
 2026-12-08,2026-12-08T19:33:13+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,166720306
 2026-12-11,2026-12-11T10:51:59+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,145323029
@@ -1146,6 +1213,7 @@
 2026-12-19,2026-12-19T19:19:01+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,145833558
 2026-12-20,2026-12-20T19:02:04+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,149413832
 2026-12-21,2026-12-21T19:02:10+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,10271814
+2026-12-24,2026-12-24T11:54:33+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways flight,148277158
 2026-12-08,2026-12-08T17:05:30+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,167664171
 2026-12-08,2026-12-08T19:32:55+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,169120571
 2026-12-11,2026-12-11T10:51:46+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,165851683
@@ -1160,6 +1228,7 @@
 2026-12-19,2026-12-19T19:18:51+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,162661856
 2026-12-20,2026-12-20T19:01:54+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,148285182
 2026-12-21,2026-12-21T19:01:58+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,146558377
+2026-12-24,2026-12-24T11:54:25+00:00,Qatar Airways,youtube,top_videos_views_relevant,Qatar Airways,165365507
 2026-12-08,2026-12-08T17:05:56+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,21756212
 2026-12-08,2026-12-08T19:33:21+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,6435811
 2026-12-11,2026-12-11T10:52:21+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,21406327
@@ -1174,6 +1243,7 @@
 2026-12-19,2026-12-19T19:19:10+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,22394102
 2026-12-20,2026-12-20T19:02:13+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,4800669
 2026-12-21,2026-12-21T19:02:18+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,4154993
+2026-12-24,2026-12-24T11:54:41+00:00,Qatar Airways,youtube,top_videos_views_relevant,الخطوط الجوية القطرية,2480582
 2026-12-08,2026-12-08T17:06:05+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,5854026
 2026-12-08,2026-12-08T19:33:28+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,5928581
 2026-12-11,2026-12-11T10:52:26+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,5509163
@@ -1188,6 +1258,7 @@
 2026-12-19,2026-12-19T19:19:16+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,4361545
 2026-12-20,2026-12-20T19:02:21+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,3990020
 2026-12-21,2026-12-21T19:02:25+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,5482506
+2026-12-24,2026-12-24T11:54:45+00:00,Qatar Airways,youtube,top_videos_views_relevant,تجربة الخطوط القطرية,5357796
 2026-12-08,2026-12-08T17:06:21+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,3863488
 2026-12-08,2026-12-08T19:33:34+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,4305302
 2026-12-11,2026-12-11T10:52:32+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,12421830
@@ -1202,3 +1273,4 @@
 2026-12-19,2026-12-19T19:19:23+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,3319464
 2026-12-20,2026-12-20T19:02:29+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,4115899
 2026-12-21,2026-12-21T19:02:32+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,3665085
+2026-12-24,2026-12-24T11:54:51+00:00,Qatar Airways,youtube,top_videos_views_relevant,درجة رجال الأعمال القطرية,5037261
